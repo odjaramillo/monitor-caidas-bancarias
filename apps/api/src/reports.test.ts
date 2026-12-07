@@ -2,6 +2,7 @@ import pg from 'pg';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import type { Db } from './db.js';
+import { createMemoryStatusStore } from './status-store.js';
 import { TEST_DATABASE_URL } from './testing/database.js';
 
 const valid = { origin: 'banesco', destination: 'mercantil', type: 'sale_no_llega' };
@@ -16,7 +17,7 @@ function pgError(code: string, message = 'database error') {
 }
 
 async function post(db: Db, payload: unknown) {
-  const app = buildApp({ db, getStatus: () => undefined }, { logger: false });
+  const app = buildApp({ db, statusStore: createMemoryStatusStore() }, { logger: false });
   const res = await app.inject({ method: 'POST', url: '/reports', payload: payload as object });
   await app.close();
   return res;
@@ -43,7 +44,10 @@ describe('POST /reports validation', () => {
   });
 
   it('rejects a body that is not JSON with 400', async () => {
-    const app = buildApp({ db: untouched, getStatus: () => undefined }, { logger: false });
+    const app = buildApp(
+      { db: untouched, statusStore: createMemoryStatusStore() },
+      { logger: false }
+    );
     const res = await app.inject({
       method: 'POST',
       url: '/reports',
@@ -105,7 +109,10 @@ describe('POST /reports with PostgreSQL', () => {
   beforeEach(async () => {
     client = await pool.connect();
     await client.query('begin');
-    app = buildApp({ db: autocommit(client), getStatus: () => undefined }, { logger: false });
+    app = buildApp(
+      { db: autocommit(client), statusStore: createMemoryStatusStore() },
+      { logger: false }
+    );
     await app.ready();
   });
   afterEach(async () => {

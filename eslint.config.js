@@ -52,6 +52,28 @@ export default ts.config(
     }
   },
   {
+    // The API reads the environment in one place: loadConfig in config.ts (issue #113).
+    // The two entry points pass process.env to it. Tests and test helpers set their own values.
+    files: ['apps/api/src/**/*.ts'],
+    ignores: [
+      '**/*.test.ts',
+      'apps/api/src/testing/**',
+      'apps/api/src/config.ts',
+      'apps/api/src/server.ts',
+      'apps/api/src/seed-demo.ts'
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[object.name='process'][property.name='env']",
+          message:
+            'Read the environment in loadConfig (config.ts) and pass the value as a dependency.'
+        }
+      ]
+    }
+  },
+  {
     // levels.ts holds the level rules. Its tests need no database and no server (issue #115).
     files: ['apps/api/src/levels.ts'],
     rules: {

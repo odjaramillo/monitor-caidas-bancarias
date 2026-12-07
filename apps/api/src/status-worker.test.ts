@@ -1,6 +1,7 @@
 import pg from 'pg';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from './db.js';
+import { createMemoryStatusStore, type StatusStore } from './status-store.js';
 import { createStatusWorker, type WorkerLog } from './status-worker.js';
 import { TEST_DATABASE_URL } from './testing/database.js';
 
@@ -30,6 +31,12 @@ function fakeDb(
   return { db: { query } as unknown as Db, query };
 }
 
+// Each test starts with an empty store, as the server does at boot.
+let store: StatusStore;
+beforeEach(() => {
+  store = createMemoryStatusStore();
+});
+
 function silentLog() {
   return { error: vi.fn<WorkerLog['error']>() };
 }
@@ -42,10 +49,10 @@ describe('createStatusWorker', () => {
     vi.useRealTimers();
   });
 
-  it('has no status before the first pass', () => {
-    const worker = createStatusWorker({ db: fakeDb().db, intervalMs: 1000, log: silentLog() });
+  it('has no status before the first pass', async () => {
+    createStatusWorker({ db: fakeDb().db, intervalMs: 1000, log: silentLog(), store });
 
-    expect(worker.getStatus()).toBeUndefined();
+    expect(await store.get()).toBeUndefined();
   });
 
   it('computes the status of every pair in one pass of three queries', async () => {
@@ -53,11 +60,11 @@ describe('createStatusWorker', () => {
     const { db, query } = fakeDb([
       { origin: 'banesco', destination: 'mercantil', created_at: recent }
     ]);
-    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog() });
+    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog(), store });
 
     await worker.runOnce();
 
-    const status = worker.getStatus();
+    const status = await store.get();
     expect(query).toHaveBeenCalledTimes(3);
     expect(status?.updatedAt).toBe(NOW.toISOString());
     expect(status?.pairs).toHaveLength(4);
@@ -71,7 +78,7 @@ describe('createStatusWorker', () => {
 
   it('asks only for the reports inside the window', async () => {
     const { db, query } = fakeDb();
-    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog() });
+    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog(), store });
 
     await worker.runOnce();
 
@@ -90,11 +97,11 @@ describe('createStatusWorker', () => {
       })),
       [{ origin: 'banesco', destination: 'mercantil', days: 7, reports: 7 * 4 * 6 }]
     );
-    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog() });
+    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog(), store });
 
     await worker.runOnce();
 
-    expect(worker.getStatus()?.pairs[0]).toMatchObject({
+    expect((await store.get())?.pairs[0]).toMatchObject({
       origin: 'banesco',
       destination: 'mercantil',
       level: 'normal',
@@ -114,16 +121,16 @@ describe('createStatusWorker', () => {
       })),
       [{ origin: 'banesco', destination: 'mercantil', days: 2, reports: 400 }]
     );
-    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog() });
+    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog(), store });
 
     await worker.runOnce();
 
-    expect(worker.getStatus()?.pairs[0]?.level).toBe('muchos_reportes');
+    expect((await store.get())?.pairs[0]?.level).toBe('muchos_reportes');
   });
 
   it('asks for the history of the last 14 days, leaving out the current hour', async () => {
     const { db, query } = fakeDb();
-    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog() });
+    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog(), store });
 
     await worker.runOnce();
 
@@ -140,7 +147,7 @@ describe('createStatusWorker', () => {
 
   it('runs a pass at start and then once per interval', async () => {
     const { db, query } = fakeDb();
-    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog() });
+    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog(), store });
 
     worker.start();
     await vi.advanceTimersByTimeAsync(0);
@@ -157,9 +164,9 @@ describe('createStatusWorker', () => {
   it('logs a failed pass, keeps the last status and keeps the interval running', async () => {
     const { db, query } = fakeDb();
     const log = silentLog();
-    const worker = createStatusWorker({ db, intervalMs: 1000, log });
+    const worker = createStatusWorker({ db, intervalMs: 1000, log, store });
     await worker.runOnce();
-    const before = worker.getStatus();
+    const before = await store.get();
 
     query.mockRejectedValueOnce(new Error('connection refused'));
     vi.setSystemTime(new Date(NOW.getTime() + 1000));
@@ -169,7 +176,7 @@ describe('createStatusWorker', () => {
       expect.objectContaining({ err: expect.any(Error) }),
       expect.any(String)
     );
-    expect(worker.getStatus()).toBe(before);
+    expect(await store.get()).toBe(before);
 
     worker.start();
     await vi.advanceTimersByTimeAsync(0);
@@ -180,8 +187,26 @@ describe('createStatusWorker', () => {
       sql.includes('from banks') ? { rows: BANKS } : { rows: [] }
     );
     await vi.advanceTimersByTimeAsync(1000);
-    expect(worker.getStatus()?.updatedAt).toBe(new Date(NOW.getTime() + 3000).toISOString());
+    expect((await store.get())?.updatedAt).toBe(new Date(NOW.getTime() + 3000).toISOString());
     await worker.stop();
+  });
+
+  it('logs a failed save, keeps the last status and does not throw', async () => {
+    const { db } = fakeDb();
+    const log = silentLog();
+    const worker = createStatusWorker({ db, intervalMs: 1000, log, store });
+    await worker.runOnce();
+    const before = await store.get();
+
+    vi.spyOn(store, 'set').mockRejectedValueOnce(new Error('store unavailable'));
+    vi.setSystemTime(new Date(NOW.getTime() + 1000));
+    await worker.runOnce();
+
+    expect(log.error).toHaveBeenCalledWith(
+      expect.objectContaining({ err: expect.any(Error) }),
+      'status pass failed'
+    );
+    expect(await store.get()).toBe(before);
   });
 
   it('does not start a pass while the previous one is still running', async () => {
@@ -194,7 +219,8 @@ describe('createStatusWorker', () => {
     const worker = createStatusWorker({
       db: { query } as unknown as Db,
       intervalMs: 1000,
-      log: silentLog()
+      log: silentLog(),
+      store
     });
 
     worker.start();
@@ -207,7 +233,7 @@ describe('createStatusWorker', () => {
 
   it('stops the interval and waits for a pass in flight', async () => {
     const { db, query } = fakeDb();
-    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog() });
+    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog(), store });
     worker.start();
     await vi.advanceTimersByTimeAsync(0);
 
@@ -220,7 +246,7 @@ describe('createStatusWorker', () => {
 
   it('ignores a second start', async () => {
     const { db, query } = fakeDb();
-    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog() });
+    const worker = createStatusWorker({ db, intervalMs: 1000, log: silentLog(), store });
 
     worker.start();
     worker.start();
@@ -256,12 +282,13 @@ describe('createStatusWorker against PostgreSQL', () => {
     const worker = createStatusWorker({
       db: client as unknown as Db,
       intervalMs: 1000,
-      log: silentLog()
+      log: silentLog(),
+      store
     });
 
     await worker.runOnce();
 
-    const status = worker.getStatus();
+    const status = await store.get();
     expect(status?.pairs).toHaveLength(100);
     expect(status?.pairs[0]).toMatchObject({
       origin: 'banesco',
@@ -295,10 +322,11 @@ describe('createStatusWorker against PostgreSQL', () => {
     const worker = createStatusWorker({
       db: client as unknown as Db,
       intervalMs: 1000,
-      log: silentLog()
+      log: silentLog(),
+      store
     });
     await worker.runOnce();
-    return worker.getStatus()?.pairs[0];
+    return (await store.get())?.pairs[0];
   }
 
   it('does not flag a pair that is busy at this hour on every earlier day', async () => {

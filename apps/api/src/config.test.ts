@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   ConfigError,
   DEFAULT_DB_POOL_SIZE,
+  DEFAULT_HOST,
+  DEFAULT_LOG_LEVEL,
+  DEFAULT_PORT,
   DEFAULT_STATUS_INTERVAL_MS,
   loadConfig
 } from './config.js';
@@ -13,7 +16,12 @@ describe('loadConfig', () => {
     expect(loadConfig({ DATABASE_URL: url })).toEqual({
       databaseUrl: url,
       dbPoolMax: DEFAULT_DB_POOL_SIZE,
-      statusIntervalMs: DEFAULT_STATUS_INTERVAL_MS
+      statusIntervalMs: DEFAULT_STATUS_INTERVAL_MS,
+      port: DEFAULT_PORT,
+      host: DEFAULT_HOST,
+      logLevel: DEFAULT_LOG_LEVEL,
+      corsOrigin: undefined,
+      commit: undefined
     });
   });
 
@@ -50,4 +58,83 @@ describe('loadConfig', () => {
       );
     }
   );
+});
+
+describe('loadConfig server variables', () => {
+  it('reads PORT, HOST and LOG_LEVEL', () => {
+    const config = loadConfig({
+      DATABASE_URL: url,
+      PORT: '8080',
+      HOST: '127.0.0.1',
+      LOG_LEVEL: 'debug'
+    });
+
+    expect(config).toMatchObject({ port: 8080, host: '127.0.0.1', logLevel: 'debug' });
+  });
+
+  it.each([undefined, '', '  '])(
+    'uses the defaults when PORT, HOST and LOG_LEVEL are %j',
+    (value) => {
+      const config = loadConfig({ DATABASE_URL: url, PORT: value, HOST: value, LOG_LEVEL: value });
+
+      expect(config).toMatchObject({
+        port: DEFAULT_PORT,
+        host: DEFAULT_HOST,
+        logLevel: DEFAULT_LOG_LEVEL
+      });
+    }
+  );
+
+  it.each(['-1', '65536', '30.5', 'http', '3000x'])('rejects PORT=%s', (value) => {
+    expect(() => loadConfig({ DATABASE_URL: url, PORT: value })).toThrow(/PORT must be/);
+  });
+
+  it('accepts the edges of the port range', () => {
+    expect(loadConfig({ DATABASE_URL: url, PORT: '0' }).port).toBe(0);
+    expect(loadConfig({ DATABASE_URL: url, PORT: '65535' }).port).toBe(65535);
+  });
+
+  it.each(['verbose', 'INFO', 'warning'])('rejects LOG_LEVEL=%s', (value) => {
+    expect(() => loadConfig({ DATABASE_URL: url, LOG_LEVEL: value })).toThrow(
+      /LOG_LEVEL must be one of/
+    );
+  });
+
+  it.each(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])(
+    'accepts LOG_LEVEL=%s',
+    (value) => {
+      expect(loadConfig({ DATABASE_URL: url, LOG_LEVEL: value }).logLevel).toBe(value);
+    }
+  );
+});
+
+describe('loadConfig optional variables', () => {
+  it('reads CORS_ORIGIN and RENDER_GIT_COMMIT', () => {
+    const config = loadConfig({
+      DATABASE_URL: url,
+      CORS_ORIGIN: 'https://mcb.vercel.app',
+      RENDER_GIT_COMMIT: '7c10c71a2b3c4d5e6f708192a3b4c5d6e7f80912'
+    });
+
+    expect(config.corsOrigin).toBe('https://mcb.vercel.app');
+    expect(config.commit).toBe('7c10c71a2b3c4d5e6f708192a3b4c5d6e7f80912');
+  });
+
+  it.each([undefined, '', '  '])(
+    'treats CORS_ORIGIN and RENDER_GIT_COMMIT %j as not set',
+    (value) => {
+      const config = loadConfig({
+        DATABASE_URL: url,
+        CORS_ORIGIN: value,
+        RENDER_GIT_COMMIT: value
+      });
+
+      expect(config.corsOrigin).toBeUndefined();
+      expect(config.commit).toBeUndefined();
+    }
+  );
+
+  it('trims the commit', () => {
+    expect(loadConfig({ DATABASE_URL: url, RENDER_GIT_COMMIT: ' abc123\n' }).commit).toBe('abc123');
+  });
 });

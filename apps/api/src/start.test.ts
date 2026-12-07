@@ -20,6 +20,33 @@ describe('createServer', () => {
     expect(res.json()).toEqual({ status: 'ok', database: 'ok' });
   });
 
+  it('hands CORS_ORIGIN and RENDER_GIT_COMMIT from the environment to the app', async () => {
+    const { app } = createServer(
+      {
+        DATABASE_URL: TEST_DATABASE_URL,
+        CORS_ORIGIN: 'https://mcb.vercel.app',
+        RENDER_GIT_COMMIT: '7c10c71'
+      },
+      { logger: false }
+    );
+
+    const res = await app.inject({
+      method: 'GET',
+      url: '/health',
+      headers: { origin: 'https://mcb.vercel.app' }
+    });
+    await app.close();
+
+    expect(res.headers['access-control-allow-origin']).toBe('https://mcb.vercel.app');
+    expect(res.json()).toEqual({ status: 'ok', database: 'ok', commit: '7c10c71' });
+  });
+
+  it('refuses to build the server with an invalid LOG_LEVEL', () => {
+    expect(() => createServer({ DATABASE_URL: TEST_DATABASE_URL, LOG_LEVEL: 'loud' })).toThrow(
+      ConfigError
+    );
+  });
+
   it('closes the database pool when the server closes', async () => {
     const { app, pool } = createServer({ DATABASE_URL: TEST_DATABASE_URL }, { logger: false });
     await app.ready();

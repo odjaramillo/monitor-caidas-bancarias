@@ -8,10 +8,25 @@ export const DEFAULT_STATUS_INTERVAL_MS = 30_000;
 const MIN_STATUS_INTERVAL_MS = 1_000;
 const MAX_STATUS_INTERVAL_MS = 3_600_000;
 
+export const DEFAULT_PORT = 3000;
+// Inside a container, 0.0.0.0 is required so traffic from outside the container reaches the server.
+export const DEFAULT_HOST = '0.0.0.0';
+// The levels of pino, the logger of Fastify.
+const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+export type LogLevel = (typeof LOG_LEVELS)[number];
+export const DEFAULT_LOG_LEVEL: LogLevel = 'info';
+
 export interface Config {
   databaseUrl: string;
   dbPoolMax: number;
   statusIntervalMs: number;
+  port: number;
+  host: string;
+  logLevel: LogLevel;
+  // The one origin the browser may call from. Undefined keeps CORS off.
+  corsOrigin: string | undefined;
+  // The commit Render deployed (RENDER_GIT_COMMIT). Undefined outside Render.
+  commit: string | undefined;
 }
 
 // Thrown when the environment is missing a value the API cannot start without.
@@ -19,7 +34,8 @@ export class ConfigError extends Error {
   override name = 'ConfigError';
 }
 
-// loadConfig reads the environment once at startup, so a missing value stops the API before it listens.
+// loadConfig is the only place that reads the environment (an ESLint rule enforces it). It runs once
+// at startup, so a missing or invalid value stops the API before it listens.
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const databaseUrl = env.DATABASE_URL?.trim();
   if (!databaseUrl) {
@@ -31,8 +47,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     databaseUrl,
     dbPoolMax: parsePoolSize(env.DB_POOL_MAX),
-    statusIntervalMs: parseStatusInterval(env.STATUS_INTERVAL_MS)
+    statusIntervalMs: parseStatusInterval(env.STATUS_INTERVAL_MS),
+    port: parsePort(env.PORT),
+    host: optional(env.HOST) ?? DEFAULT_HOST,
+    logLevel: parseLogLevel(env.LOG_LEVEL),
+    corsOrigin: optional(env.CORS_ORIGIN),
+    commit: optional(env.RENDER_GIT_COMMIT)
   };
+}
+
+// An unset, empty or blank variable counts as not set.
+function optional(raw: string | undefined): string | undefined {
+  return raw?.trim() || undefined;
 }
 
 function parseStatusInterval(raw: string | undefined): number {
@@ -57,4 +83,25 @@ function parsePoolSize(raw: string | undefined): number {
     );
   }
   return size;
+}
+
+function parsePort(raw: string | undefined): number {
+  if (optional(raw) === undefined) return DEFAULT_PORT;
+
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 0 || port > 65_535) {
+    throw new ConfigError(`PORT must be a whole number from 0 to 65535, got "${raw}".`);
+  }
+  return port;
+}
+
+function parseLogLevel(raw: string | undefined): LogLevel {
+  const level = optional(raw);
+  if (level === undefined) return DEFAULT_LOG_LEVEL;
+
+  const known = LOG_LEVELS.find((candidate) => candidate === level);
+  if (!known) {
+    throw new ConfigError(`LOG_LEVEL must be one of ${LOG_LEVELS.join(', ')}, got "${raw}".`);
+  }
+  return known;
 }

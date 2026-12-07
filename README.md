@@ -173,16 +173,16 @@ de prueba. El proceso no corre como `root`.
 Render define `PORT` para cada servicio. La API escucha en `0.0.0.0`: con `127.0.0.1`, ni
 `docker run` ni Render podrían llegar a ella. `HEALTHCHECK` llama a `/health` cada 30 s.
 
-| Variable             | Valor por defecto            | Para qué sirve                                                         |
-| -------------------- | ---------------------------- | ---------------------------------------------------------------------- |
-| `DATABASE_URL`       | sin valor: la API no arranca | URL de PostgreSQL. En producción, la del pooler de Supabase            |
-| `PORT`               | `3000`                       | Puerto en el que escucha la API. Render lo define                      |
-| `HOST`               | `0.0.0.0`                    | Interfaz en la que escucha la API                                      |
-| `LOG_LEVEL`          | `info`                       | Nivel de detalle de los logs: `debug`, `info`, `warn` o `error`        |
-| `CORS_ORIGIN`        | sin valor: CORS apagado      | Dominio del frontend que puede llamar a la API desde el navegador      |
-| `NODE_ENV`           | `production` en la imagen    | El Dockerfile la fija; no hace falta pasarla                           |
-| `DB_POOL_MAX`        | `10`                         | Conexiones a PostgreSQL como máximo, de 1 a 15 (el límite de Supabase) |
-| `STATUS_INTERVAL_MS` | `30000`                      | Cada cuántos milisegundos el worker recalcula el estado                |
+| Variable             | Valor por defecto            | Para qué sirve                                                                                                              |
+| -------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`       | sin valor: la API no arranca | URL de PostgreSQL. En producción, la del pooler de Supabase                                                                 |
+| `PORT`               | `3000`                       | Puerto en el que escucha la API. Render lo define                                                                           |
+| `HOST`               | `0.0.0.0`                    | Interfaz en la que escucha la API                                                                                           |
+| `LOG_LEVEL`          | `info`                       | Nivel de detalle de los logs: `fatal`, `error`, `warn`, `info`, `debug`, `trace` o `silent`. Otro valor detiene el arranque |
+| `CORS_ORIGIN`        | sin valor: CORS apagado      | Dominio del frontend que puede llamar a la API desde el navegador                                                           |
+| `NODE_ENV`           | `production` en la imagen    | El Dockerfile la fija; no hace falta pasarla                                                                                |
+| `DB_POOL_MAX`        | `10`                         | Conexiones a PostgreSQL como máximo, de 1 a 15 (el límite de Supabase)                                                      |
+| `STATUS_INTERVAL_MS` | `30000`                      | Cada cuántos milisegundos el worker recalcula el estado                                                                     |
 
 Los valores reales viven en las variables del servicio de Render, nunca en la imagen ni en el
 repositorio. Para construir y correr la imagen desde la raíz del repositorio:
