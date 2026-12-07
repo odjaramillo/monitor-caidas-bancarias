@@ -36,18 +36,18 @@ Un reporte por cada persona que avisa que un pago falló. Es lo único que crece
 
 ## Qué tiene estado
 
-| Componente | ¿Tiene estado? | Qué pasa si se reinicia o se pierde                                                    |
-| ---------- | -------------- | -------------------------------------------------------------------------------------- |
-| PostgreSQL | Sí             | Es la fuente de verdad. Supabase lo respalda; el plan de recuperación es #40           |
-| Redis      | Temporal       | Caché del estado (#37) y límites (Corte 2). Todo se puede reconstruir desde PostgreSQL |
-| API/worker | No             | Se reinicia sin perder nada: lo que necesita lo lee de PostgreSQL o de Redis           |
-| Frontend   | No             | Son archivos estáticos                                                                 |
+| Componente | ¿Tiene estado? | Qué pasa si se reinicia o se pierde                                                              |
+| ---------- | -------------- | ------------------------------------------------------------------------------------------------ |
+| PostgreSQL | Sí             | Es la fuente de verdad. Supabase lo respalda; el plan de recuperación es #40                     |
+| Redis      | Temporal       | Caché del estado (#37) y contadores de límites (#30). Todo se puede reconstruir desde PostgreSQL |
+| API/worker | No             | Se reinicia sin perder nada: lo que necesita lo lee de PostgreSQL o de Redis                     |
+| Frontend   | No             | Son archivos estáticos                                                                           |
 
 ## Redis: la caché del estado
 
 La API usa Redis solo si `REDIS_URL` está definida (#37). Sin esa variable, el estado vive en la
-memoria del proceso, como antes. Los contadores de límites (#30) llegan después y usarán otras
-llaves.
+memoria del proceso, como antes. Los contadores de los límites (#30) usan otras llaves, que se
+describen más abajo.
 
 | Qué           | Valor                                                                |
 | ------------- | -------------------------------------------------------------------- |
@@ -84,6 +84,44 @@ No hace falta invalidar a mano.
 **Si Redis falla.** Una lectura que falla o no encuentra la llave se responde con la copia en
 memoria, y el error se registra. Una escritura que falla también se registra, y el worker sigue con
 la siguiente pasada. La API arranca aunque Redis no responda.
+
+## Redis: los contadores de límites
+
+Con `REDIS_URL` definida, la API cuenta en Redis los reportes de cada IP y de cada dispositivo (#30).
+Así todas las instancias comparten los contadores. Sin esa variable, cada proceso cuenta en su
+memoria. Las reglas del límite están en [`api.md`](api.md#límites).
+
+| Qué           | Valor                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| Prefijo       | `ratelimit:` en todas las llaves                                                              |
+| Llave de IP   | `ratelimit:ip:<ip>`                                                                           |
+| Llave de par  | `ratelimit:device:<id>:<origin>:<destination>`, con el `X-Device-Id` y los `id` de los bancos |
+| Valor         | Un contador entero: cuántos reportes se aceptaron en la ventana                               |
+| Vida          | Igual a la ventana: `RATE_LIMIT_IP_WINDOW_SECONDS` o `RATE_LIMIT_DEVICE_WINDOW_SECONDS`       |
+| Quién escribe | `POST /reports`, antes de guardar el reporte                                                  |
+| Quién lee     | `POST /reports`; no hay otro lector                                                           |
+
+**Cómo funciona.**
+
+- Son contadores de ventana fija. El primer reporte de una llave la crea y le pone la vida de la
+  ventana. Los siguientes suman 1 sin cambiar esa vida.
+- Un solo script Lua de Redis hace los tres pasos: sumar, poner la vida en el primer reporte y leer
+  cuánto falta. Es atómico, así que una caída entre sumar y poner la vida no deja una llave sin
+  vencimiento.
+- Cuando un reporte no se guarda, la API devuelve su unidad: resta 1 sin bajar de 0, y borra la
+  llave si llega a 0.
+- La API espera como máximo 500 ms a Redis. Si no responde, deja pasar el reporte y lo registra.
+
+**Cómo se invalida.**
+
+- Cada llave vence sola al terminar su ventana.
+- Nadie borra llaves a mano.
+- Todo es reconstruible: una llave perdida solo vuelve a abrir una ventana. La persona podría
+  reportar una vez más de lo permitido, y no se pierde ningún dato.
+
+**Qué datos guarda.** La IP y el `X-Device-Id` solo existen dentro de las llaves de Redis, mientras
+dura la ventana (15 minutos por defecto). PostgreSQL no guarda ninguno de los dos, y el reporte no
+lleva la IP ni el dispositivo.
 
 ## Cómo aplicar el esquema
 

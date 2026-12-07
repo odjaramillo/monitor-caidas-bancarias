@@ -50,12 +50,12 @@ La pantalla nunca dice «el banco está caído». Dice cuántas personas reporta
 artículo 226 de la Ley de Instituciones del Sector Bancario castiga difundir noticias no
 confirmadas sobre un banco ([propuesta](docs/propuesta.md), sección 3).
 
-| Función del MVP                                                  | Corte | Hoy                                                                |
-| ---------------------------------------------------------------- | ----- | ------------------------------------------------------------------ |
-| Estado por par de bancos (R1)                                    | 1 y 2 | En producción. La caché del estado en Redis está hecha (#37)       |
-| Reportar en un toque, sin cuenta (R2)                            | 1 y 2 | En producción. El límite por dispositivo llega en el Corte 2 (#30) |
-| Detalle por banco: últimas 24 horas y pares más afectados (R3)   | 2     | Pendiente (#25)                                                    |
-| Frenar el abuso: límites, CAPTCHA invisible y respuesta 429 (R5) | 2     | Pendiente (#27, #30)                                               |
+| Función del MVP                                                  | Corte | Hoy                                                                     |
+| ---------------------------------------------------------------- | ----- | ----------------------------------------------------------------------- |
+| Estado por par de bancos (R1)                                    | 1 y 2 | En producción. La caché del estado en Redis está hecha (#37)            |
+| Reportar en un toque, sin cuenta (R2)                            | 1 y 2 | En producción. Un reporte por dispositivo, par y 15 minutos (#30)       |
+| Detalle por banco: últimas 24 horas y pares más afectados (R3)   | 2     | Pendiente (#25)                                                         |
+| Frenar el abuso: límites, CAPTCHA invisible y respuesta 429 (R5) | 2     | Parcial: los límites con 429 están hechos (#30). Falta el CAPTCHA (#27) |
 
 Fuera del MVP: cuentas de usuario, comentarios, aplicación móvil nativa, alertas por Telegram (D11)
 y sondeo automático de los servidores de los bancos (D22). El estado de cada requisito está en
@@ -110,27 +110,27 @@ Supabase, Upstash y Render están en la misma región, Oregon (`us-west-2`).
 El navegador descarga el frontend desde la CDN de Vercel y después llama a la API directamente.
 `GET /status` responde con el estado que deja el worker, sin consultar la base: lo lee de la caché de
 Redis si `REDIS_URL` está definida (#37) y, si no, de la memoria del proceso. Los reportes no pasan
-por Redis (D21). El detalle de cada componente está en [Arquitectura](docs/arquitectura.md).
+por Redis (D21); solo los contadores de los límites de reportes viven ahí (#30). El detalle de cada componente está en [Arquitectura](docs/arquitectura.md).
 
-| Capa               | Componente                   | Responsabilidad                                                                                             |
-| ------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Frontend           | SvelteKit estático en Vercel | Muestra el estado de cada par de bancos y el formulario de reporte. No tiene servidor propio (D3)           |
-| Backend/API        | API en Fastify               | Recibe los reportes, los valida, los guarda en PostgreSQL y sirve el estado                                 |
-| Backend/API        | Worker                       | Cada 30 s recalcula el nivel de cada par desde PostgreSQL y lo deja en memoria y, con `REDIS_URL`, en Redis |
-| Persistencia       | Supabase PostgreSQL          | Fuente de verdad: los bancos y los reportes. Solo la API y el worker se conectan                            |
-| Caché              | Upstash Redis                | La caché del estado con 30 s de vida, con `REDIS_URL` (#37). Corte 2: los contadores de límites (#30)       |
-| Servicios Externos | Cloudflare Turnstile         | Corte 2: CAPTCHA invisible contra bots. La API verifica el token antes de guardar (#27)                     |
-| Servicios Externos | Sentry                       | Corte 2: guarda los errores de la API con su contexto (#42)                                                 |
-| Servicios Externos | Better Stack                 | Corte 2: llama a `/health` cada 30 s y mantiene despierta la API (D5, #43)                                  |
-| CI/CD              | GitHub Actions               | Revisa cada PR y despliega la API en Render al fusionar en `main` (D23)                                     |
+| Capa               | Componente                   | Responsabilidad                                                                                                      |
+| ------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Frontend           | SvelteKit estático en Vercel | Muestra el estado de cada par de bancos y el formulario de reporte. No tiene servidor propio (D3)                    |
+| Backend/API        | API en Fastify               | Recibe los reportes, los valida, aplica los límites por dispositivo e IP, los guarda en PostgreSQL y sirve el estado |
+| Backend/API        | Worker                       | Cada 30 s recalcula el nivel de cada par desde PostgreSQL y lo deja en memoria y, con `REDIS_URL`, en Redis          |
+| Persistencia       | Supabase PostgreSQL          | Fuente de verdad: los bancos y los reportes. Solo la API y el worker se conectan                                     |
+| Caché              | Upstash Redis                | La caché del estado con 30 s de vida (#37) y los contadores de los límites (#30), con `REDIS_URL`                    |
+| Servicios Externos | Cloudflare Turnstile         | Corte 2: CAPTCHA invisible contra bots. La API verifica el token antes de guardar (#27)                              |
+| Servicios Externos | Sentry                       | Corte 2: guarda los errores de la API con su contexto (#42)                                                          |
+| Servicios Externos | Better Stack                 | Corte 2: llama a `/health` cada 30 s y mantiene despierta la API (D5, #43)                                           |
+| CI/CD              | GitHub Actions               | Revisa cada PR y despliega la API en Render al fusionar en `main` (D23)                                              |
 
 ### Si algo falla
 
-| Qué falla                                    | Qué pasa                                                                                                         |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| PostgreSQL no responde                       | `POST /reports` responde 503 y el formulario pide intentar de nuevo. `GET /status` sirve el último estado        |
-| El contenedor se reinicia o Render lo duerme | `GET /status` responde 503 hasta la primera pasada del worker. Los reportes siguen en PostgreSQL                 |
-| Redis no responde                            | `GET /status` responde desde la copia en memoria y el worker sigue escribiendo. Los límites (#30) aún no existen |
+| Qué falla                                    | Qué pasa                                                                                                                                              |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PostgreSQL no responde                       | `POST /reports` responde 503 y el formulario pide intentar de nuevo. `GET /status` sirve el último estado                                             |
+| El contenedor se reinicia o Render lo duerme | `GET /status` responde 503 hasta la primera pasada del worker. Los reportes siguen en PostgreSQL                                                      |
+| Redis no responde                            | `GET /status` responde desde la copia en memoria y el worker sigue escribiendo. Los límites dejan pasar los reportes: el respaldo más estricto es #38 |
 
 Ante una falla de la base, la escritura prioriza la consistencia y la lectura, la disponibilidad.
 La tabla completa está en [Arquitectura](docs/arquitectura.md#si-algo-falla).
@@ -174,17 +174,21 @@ de prueba. El proceso no corre como `root`.
 Render define `PORT` para cada servicio. La API escucha en `0.0.0.0`: con `127.0.0.1`, ni
 `docker run` ni Render podrían llegar a ella. `HEALTHCHECK` llama a `/health` cada 30 s.
 
-| Variable             | Valor por defecto                         | Para qué sirve                                                                                                                                                                   |
-| -------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`       | sin valor: la API no arranca              | URL de PostgreSQL. En producción, la del pooler de Supabase                                                                                                                      |
-| `REDIS_URL`          | sin valor: el estado vive solo en memoria | URL `redis://` o `rediss://` de Redis, para la caché del estado (#37). Otro formato detiene el arranque. `compose.yaml` publica un Redis local en el puerto 6379 para desarrollo |
-| `PORT`               | `3000`                                    | Puerto en el que escucha la API. Render lo define                                                                                                                                |
-| `HOST`               | `0.0.0.0`                                 | Interfaz en la que escucha la API                                                                                                                                                |
-| `LOG_LEVEL`          | `info`                                    | Nivel de detalle de los logs: `fatal`, `error`, `warn`, `info`, `debug`, `trace` o `silent`. Otro valor detiene el arranque                                                      |
-| `CORS_ORIGIN`        | sin valor: CORS apagado                   | Dominio del frontend que puede llamar a la API desde el navegador                                                                                                                |
-| `NODE_ENV`           | `production` en la imagen                 | El Dockerfile la fija; no hace falta pasarla                                                                                                                                     |
-| `DB_POOL_MAX`        | `10`                                      | Conexiones a PostgreSQL como máximo, de 1 a 15 (el límite de Supabase)                                                                                                           |
-| `STATUS_INTERVAL_MS` | `30000`                                   | Cada cuántos milisegundos el worker recalcula el estado                                                                                                                          |
+| Variable                           | Valor por defecto                                        | Para qué sirve                                                                                                                                                                                                         |
+| ---------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                     | sin valor: la API no arranca                             | URL de PostgreSQL. En producción, la del pooler de Supabase                                                                                                                                                            |
+| `REDIS_URL`                        | sin valor: el estado y los límites viven solo en memoria | URL `redis://` o `rediss://` de Redis, para la caché del estado (#37) y los contadores de los límites (#30). Otro formato detiene el arranque. `compose.yaml` publica un Redis local en el puerto 6379 para desarrollo |
+| `PORT`                             | `3000`                                                   | Puerto en el que escucha la API. Render lo define                                                                                                                                                                      |
+| `HOST`                             | `0.0.0.0`                                                | Interfaz en la que escucha la API                                                                                                                                                                                      |
+| `LOG_LEVEL`                        | `info`                                                   | Nivel de detalle de los logs: `fatal`, `error`, `warn`, `info`, `debug`, `trace` o `silent`. Otro valor detiene el arranque                                                                                            |
+| `CORS_ORIGIN`                      | sin valor: CORS apagado                                  | Dominio del frontend que puede llamar a la API desde el navegador                                                                                                                                                      |
+| `NODE_ENV`                         | `production` en la imagen                                | El Dockerfile la fija; no hace falta pasarla                                                                                                                                                                           |
+| `DB_POOL_MAX`                      | `10`                                                     | Conexiones a PostgreSQL como máximo, de 1 a 15 (el límite de Supabase)                                                                                                                                                 |
+| `STATUS_INTERVAL_MS`               | `30000`                                                  | Cada cuántos milisegundos el worker recalcula el estado                                                                                                                                                                |
+| `RATE_LIMIT_IP_MAX`                | `60`                                                     | Reportes que acepta una IP en su ventana, de 1 a 10000. Al pasarlo, `POST /reports` responde 429                                                                                                                       |
+| `RATE_LIMIT_IP_WINDOW_SECONDS`     | `900`                                                    | Duración en segundos de la ventana del límite por IP, de 1 a 86400                                                                                                                                                     |
+| `RATE_LIMIT_DEVICE_WINDOW_SECONDS` | `900`                                                    | Duración en segundos de la ventana del límite por dispositivo y par de bancos, de 1 a 86400 (900 son los 15 minutos)                                                                                                   |
+| `TRUST_PROXY_HOPS`                 | `1`                                                      | Proxies delante de la API, de 0 a 5. Render agrega uno. Con `0`, todos los visitantes comparten la dirección del proxy y el límite por IP los contaría juntos                                                          |
 
 Los valores reales viven en las variables del servicio de Render, nunca en la imagen ni en el
 repositorio. Para construir y correr la imagen desde la raíz del repositorio:

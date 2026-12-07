@@ -66,8 +66,8 @@ Evidencia de lo que ya está `parcial` o `hecho`:
   equipo (#3, D13). La API lee `DATABASE_URL` del entorno y no arranca sin ella (#20). gitleaks revisa cada commit
   de todas las ramas y tags en cada PR y en cada push a `main` (#117).
 - **E13.** El CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica (`pnpm audit`, #70).
-  La API rechaza un reporte con campos de más o con valores fuera de las listas (#5). Faltan los límites y
-  las cabeceras.
+  La API rechaza un reporte con campos de más o con valores fuera de las listas (#5). Los límites por dispositivo e IP con
+  respuesta 429 están hechos (#30). Faltan el CAPTCHA (#27) y las cabeceras.
 
 ### Prácticas no aceptables (p. 8)
 
@@ -88,10 +88,16 @@ Estas reglas aplican siempre y no tienen issue propio:
 | R2  | Reportar en un toque y sin cuenta: banco de origen, banco de destino y qué pasó; máximo un reporte por dispositivo, par y 15 minutos         | 1, 2  | #4, #5, #15, #16, #18, #30               | parcial   |
 | R3  | Detalle por banco: reportes de las últimas 24 horas como origen y como destino, y los pares más afectados                                    | 2     | #18, #25, #29                            | parcial   |
 | R4  | Nunca decir "el banco está caído"; decir "N personas reportan problemas con … en los últimos 15 minutos"                                     | 1     | #6, #7, #15                              | hecho     |
-| R5  | Frenar el abuso: límite por dispositivo e IP, CAPTCHA invisible y respuesta 429                                                              | 2     | #27, #30                                 | pendiente |
+| R5  | Frenar el abuso: límite por dispositivo e IP, CAPTCHA invisible y respuesta 429                                                              | 2     | #27, #30                                 | parcial   |
 | R6  | Seguir funcionando si cae PostgreSQL, Redis, el worker o el CAPTCHA (plan de la sección 7 de la [propuesta](propuesta.md))                   | 2     | #26, #38, #54                            | parcial   |
 | R7  | Responder "¿dónde se rompe este pago?" en menos de 5 segundos, en un teléfono con mala señal                                                 | 1     | #7, #16, #18                             | parcial   |
 | R8  | Quincena simulada con k6: de 5 a 500 lecturas y 50 reportes por segundo en 10 minutos, con un banco caído                                    | 2     | #45, #66                                 | pendiente |
+
+Evidencia de R5:
+
+- **R5.** `POST /reports` acepta un reporte por dispositivo, par de bancos y ventana de 15 minutos, y 60
+  reportes por IP y ventana. Al pasarlos, responde 429 con `Retry-After` (#30, [`api.md`](api.md#límites)).
+  Falta el CAPTCHA invisible (#27).
 
 Evidencia de R7:
 

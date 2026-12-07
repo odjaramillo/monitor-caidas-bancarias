@@ -1,7 +1,10 @@
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import { DEFAULT_RATE_LIMIT_IP_MAX, DEFAULT_RATE_LIMIT_WINDOW_SECONDS } from './config.js';
 import type { Db } from './db.js';
 import { registerErrorHandler } from './errors.js';
+import { createRateLimitHooks } from './rate-limit-hook.js';
+import type { RateLimiter } from './rate-limiter.js';
 import { reportRoutes } from './reports.js';
 import type { StatusStore } from './status-store.js';
 
@@ -13,6 +16,12 @@ export interface AppDeps {
   corsOrigin?: string;
   // The commit Render deployed. Without it /health answers without the field. Comes from loadConfig.
   commit?: string;
+  // Counts the reports per IP and per device (#30). Memory in tests, Redis in production.
+  rateLimiter: RateLimiter;
+  // The limits on POST /reports. They default to the values of config.ts.
+  ipMax?: number;
+  ipWindowSeconds?: number;
+  deviceWindowSeconds?: number;
 }
 
 // buildApp creates the server without listening, so tests can call app.inject().
@@ -26,13 +35,28 @@ export function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   });
 
   registerErrorHandler(app);
-  app.register(cors, { origin: deps.corsOrigin ?? false });
+  app.register(cors, {
+    origin: deps.corsOrigin ?? false,
+    // The form sends the device identifier (#30), so the preflight must allow it.
+    allowedHeaders: ['Content-Type', 'X-Device-Id'],
+    // The browser hides Retry-After from a cross-origin page unless the API exposes it.
+    exposedHeaders: ['Retry-After']
+  });
 
   healthRoute(app, deps);
-  reportRoutes(app, deps.db);
+  reportRoutes(app, deps.db, rateLimitHooks(deps));
   statusRoute(app, deps.statusStore);
 
   return app;
+}
+
+function rateLimitHooks(deps: AppDeps) {
+  return createRateLimitHooks({
+    limiter: deps.rateLimiter,
+    ipMax: deps.ipMax ?? DEFAULT_RATE_LIMIT_IP_MAX,
+    ipWindowSeconds: deps.ipWindowSeconds ?? DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
+    deviceWindowSeconds: deps.deviceWindowSeconds ?? DEFAULT_RATE_LIMIT_WINDOW_SECONDS
+  });
 }
 
 // The uptime monitor and the post-deploy check call this route (docs/api.md).

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { ConfigError } from './config.js';
 import { createRedisClient } from './redis.js';
@@ -205,5 +206,148 @@ describe('createServer status cache', () => {
       expect.objectContaining({ err: expect.anything() }),
       'status cache write failed'
     );
+  });
+});
+
+// The real database is not rolled back here, so every saved report is deleted at once.
+async function postReport(
+  server: ReturnType<typeof createServer>,
+  headers: Record<string, string>,
+  remoteAddress = '203.0.113.7'
+) {
+  const res = await server.app.inject({
+    method: 'POST',
+    url: '/reports',
+    payload: { origin: 'banesco', destination: 'mercantil', type: 'no_sale' },
+    remoteAddress,
+    headers
+  });
+  if (res.statusCode === 201) {
+    await server.pool.query('delete from reports where id = $1', [res.json().id]);
+  }
+  return res;
+}
+
+const uniqueAddress = () =>
+  `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.7`;
+
+describe('createServer report limits', () => {
+  const env = { DATABASE_URL: TEST_DATABASE_URL, RATE_LIMIT_IP_MAX: '1' };
+
+  it('limits the reports per IP in memory without REDIS_URL', async () => {
+    const server = createServer(env, { logger: false });
+
+    const first = await postReport(server, {});
+    const second = await postReport(server, {});
+    const other = await postReport(server, {}, '203.0.113.8');
+    await server.app.close();
+
+    expect(server.redis).toBeUndefined();
+    expect([first.statusCode, second.statusCode, other.statusCode]).toEqual([201, 429, 201]);
+    expect(second.headers['retry-after']).toMatch(/^[1-9]\d*$/);
+    expect(second.json()).toMatchObject({ statusCode: 429, error: 'Too Many Requests' });
+  });
+
+  it('counts in Redis with REDIS_URL, so two instances share the limit', async () => {
+    const ip = uniqueAddress();
+    const redisEnv = { ...env, REDIS_URL: TEST_REDIS_URL };
+    const [one, two] = [
+      createServer(redisEnv, { logger: false }),
+      createServer(redisEnv, { logger: false })
+    ];
+    const reader = createRedisClient(TEST_REDIS_URL, { error: () => undefined });
+    await reader.connect();
+    try {
+      await Promise.all([one.app.ready(), two.app.ready()]);
+      await vi.waitFor(() =>
+        expect([one.redis?.isReady, two.redis?.isReady]).toEqual([true, true])
+      );
+
+      const first = await postReport(one, {}, ip);
+      const second = await postReport(two, {}, ip);
+
+      expect([first.statusCode, second.statusCode]).toEqual([201, 429]);
+      expect(await reader.get(`ratelimit:ip:${ip}`)).toBe('1');
+      expect(await reader.pTTL(`ratelimit:ip:${ip}`)).toBeGreaterThan(0);
+    } finally {
+      await reader.del(`ratelimit:ip:${ip}`);
+      await reader.close();
+      await Promise.all([one.app.close(), two.app.close()]);
+    }
+  });
+
+  it('lets the report through and logs when Redis is down', async () => {
+    const server = createServer({ ...env, REDIS_URL: 'redis://127.0.0.1:1' }, { logger: false });
+    const logError = vi.spyOn(server.app.log, 'error');
+    await server.app.ready();
+
+    const first = await postReport(server, {});
+    const second = await postReport(server, {});
+    await server.app.close();
+
+    expect([first.statusCode, second.statusCode]).toEqual([201, 201]);
+    expect(logError).toHaveBeenCalled();
+  });
+
+  it('limits the device and the pair with the window from the environment', async () => {
+    const server = createServer(
+      { DATABASE_URL: TEST_DATABASE_URL, RATE_LIMIT_DEVICE_WINDOW_SECONDS: '120' },
+      { logger: false }
+    );
+    const headers = { 'x-device-id': randomUUID() };
+
+    const first = await postReport(server, headers);
+    const second = await postReport(server, headers);
+    await server.app.close();
+
+    expect([first.statusCode, second.statusCode]).toEqual([201, 429]);
+    expect(Number(second.headers['retry-after'])).toBeLessThanOrEqual(120);
+    expect(second.json().message).toBe('You already reported this pair. Try again later.');
+  });
+});
+
+describe('createServer proxy depth', () => {
+  const env = { DATABASE_URL: TEST_DATABASE_URL, RATE_LIMIT_IP_MAX: '1' };
+  const forwarded = (value: string) => ({ 'x-forwarded-for': value });
+
+  it('counts the client that the proxy forwards by default (one hop)', async () => {
+    const server = createServer(env, { logger: false });
+
+    const first = await postReport(server, forwarded('198.51.100.1'));
+    const other = await postReport(server, forwarded('198.51.100.2'));
+    const again = await postReport(server, forwarded('198.51.100.1'));
+    await server.app.close();
+
+    expect([first.statusCode, other.statusCode, again.statusCode]).toEqual([201, 201, 429]);
+  });
+
+  it('ignores the addresses that a client puts before the one the proxy adds', async () => {
+    const server = createServer(env, { logger: false });
+
+    const first = await postReport(server, forwarded('9.9.9.9, 198.51.100.1'));
+    const forged = await postReport(server, forwarded('8.8.8.8, 198.51.100.1'));
+    await server.app.close();
+
+    expect([first.statusCode, forged.statusCode]).toEqual([201, 429]);
+  });
+
+  it('ignores X-Forwarded-For with TRUST_PROXY_HOPS=0', async () => {
+    const server = createServer({ ...env, TRUST_PROXY_HOPS: '0' }, { logger: false });
+
+    const first = await postReport(server, forwarded('198.51.100.1'));
+    const other = await postReport(server, forwarded('198.51.100.2'));
+    await server.app.close();
+
+    expect([first.statusCode, other.statusCode]).toEqual([201, 429]);
+  });
+
+  it('keeps the proxy depth that the caller sets in opts', async () => {
+    const server = createServer(env, { logger: false, trustProxy: false });
+
+    const first = await postReport(server, forwarded('198.51.100.1'));
+    const other = await postReport(server, forwarded('198.51.100.2'));
+    await server.app.close();
+
+    expect([first.statusCode, other.statusCode]).toEqual([201, 429]);
   });
 });

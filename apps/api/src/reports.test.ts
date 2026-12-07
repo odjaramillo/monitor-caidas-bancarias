@@ -2,6 +2,7 @@ import pg from 'pg';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import type { Db } from './db.js';
+import { createMemoryRateLimiter } from './rate-limiter.js';
 import { createMemoryStatusStore } from './status-store.js';
 import { TEST_DATABASE_URL } from './testing/database.js';
 
@@ -17,7 +18,10 @@ function pgError(code: string, message = 'database error') {
 }
 
 async function post(db: Db, payload: unknown) {
-  const app = buildApp({ db, statusStore: createMemoryStatusStore() }, { logger: false });
+  const app = buildApp(
+    { db, rateLimiter: createMemoryRateLimiter(), statusStore: createMemoryStatusStore() },
+    { logger: false }
+  );
   const res = await app.inject({ method: 'POST', url: '/reports', payload: payload as object });
   await app.close();
   return res;
@@ -45,7 +49,11 @@ describe('POST /reports validation', () => {
 
   it('rejects a body that is not JSON with 400', async () => {
     const app = buildApp(
-      { db: untouched, statusStore: createMemoryStatusStore() },
+      {
+        db: untouched,
+        rateLimiter: createMemoryRateLimiter(),
+        statusStore: createMemoryStatusStore()
+      },
       { logger: false }
     );
     const res = await app.inject({
@@ -110,7 +118,11 @@ describe('POST /reports with PostgreSQL', () => {
     client = await pool.connect();
     await client.query('begin');
     app = buildApp(
-      { db: autocommit(client), statusStore: createMemoryStatusStore() },
+      {
+        db: autocommit(client),
+        rateLimiter: createMemoryRateLimiter(),
+        statusStore: createMemoryStatusStore()
+      },
       { logger: false }
     );
     await app.ready();

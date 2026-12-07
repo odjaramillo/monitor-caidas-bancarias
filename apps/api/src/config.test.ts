@@ -5,7 +5,10 @@ import {
   DEFAULT_HOST,
   DEFAULT_LOG_LEVEL,
   DEFAULT_PORT,
+  DEFAULT_RATE_LIMIT_IP_MAX,
+  DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
   DEFAULT_STATUS_INTERVAL_MS,
+  DEFAULT_TRUST_PROXY_HOPS,
   loadConfig
 } from './config.js';
 
@@ -22,7 +25,11 @@ describe('loadConfig', () => {
       logLevel: DEFAULT_LOG_LEVEL,
       corsOrigin: undefined,
       commit: undefined,
-      redisUrl: undefined
+      redisUrl: undefined,
+      rateLimitIpMax: DEFAULT_RATE_LIMIT_IP_MAX,
+      rateLimitIpWindowSeconds: DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
+      rateLimitDeviceWindowSeconds: DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
+      trustProxyHops: DEFAULT_TRUST_PROXY_HOPS
     });
   });
 
@@ -169,5 +176,78 @@ describe('loadConfig REDIS_URL', () => {
     expect(() =>
       loadConfig({ DATABASE_URL: url, REDIS_URL: 'http://user:secret@host' })
     ).not.toThrow(/secret/);
+  });
+});
+
+describe('loadConfig report limits', () => {
+  it('defaults to 60 reports per IP and one report per device and pair every 15 minutes', () => {
+    const config = loadConfig({ DATABASE_URL: url });
+
+    expect(config).toMatchObject({
+      rateLimitIpMax: 60,
+      rateLimitIpWindowSeconds: 900,
+      rateLimitDeviceWindowSeconds: 900,
+      trustProxyHops: 1
+    });
+  });
+
+  it('treats a blank value as not set', () => {
+    const config = loadConfig({ DATABASE_URL: url, RATE_LIMIT_IP_MAX: ' ', TRUST_PROXY_HOPS: '' });
+
+    expect(config).toMatchObject({ rateLimitIpMax: 60, trustProxyHops: 1 });
+  });
+
+  it('reads the four values from the environment', () => {
+    const config = loadConfig({
+      DATABASE_URL: url,
+      RATE_LIMIT_IP_MAX: '5',
+      RATE_LIMIT_IP_WINDOW_SECONDS: '120',
+      RATE_LIMIT_DEVICE_WINDOW_SECONDS: '300',
+      TRUST_PROXY_HOPS: '2'
+    });
+
+    expect(config).toMatchObject({
+      rateLimitIpMax: 5,
+      rateLimitIpWindowSeconds: 120,
+      rateLimitDeviceWindowSeconds: 300,
+      trustProxyHops: 2
+    });
+  });
+
+  it('accepts the edges of each range', () => {
+    const low = loadConfig({
+      DATABASE_URL: url,
+      RATE_LIMIT_IP_MAX: '1',
+      RATE_LIMIT_IP_WINDOW_SECONDS: '1',
+      RATE_LIMIT_DEVICE_WINDOW_SECONDS: '1',
+      TRUST_PROXY_HOPS: '0'
+    });
+    const high = loadConfig({
+      DATABASE_URL: url,
+      RATE_LIMIT_IP_MAX: '10000',
+      RATE_LIMIT_IP_WINDOW_SECONDS: '86400',
+      RATE_LIMIT_DEVICE_WINDOW_SECONDS: '86400',
+      TRUST_PROXY_HOPS: '5'
+    });
+
+    expect([low.rateLimitIpMax, low.rateLimitIpWindowSeconds, low.trustProxyHops]).toEqual([
+      1, 1, 0
+    ]);
+    expect([high.rateLimitIpMax, high.rateLimitDeviceWindowSeconds, high.trustProxyHops]).toEqual([
+      10000, 86400, 5
+    ]);
+  });
+
+  it.each([
+    ['RATE_LIMIT_IP_MAX', ['0', '10001', '1.5', 'many', '-1']],
+    ['RATE_LIMIT_IP_WINDOW_SECONDS', ['0', '86401', '1.5', 'soon', '-1']],
+    ['RATE_LIMIT_DEVICE_WINDOW_SECONDS', ['0', '86401', '1.5', 'soon', '-1']],
+    ['TRUST_PROXY_HOPS', ['-1', '6', '1.5', 'one']]
+  ])('rejects %s with a value out of range', (name, values) => {
+    for (const value of values) {
+      expect(() => loadConfig({ DATABASE_URL: url, [name]: value })).toThrow(
+        new RegExp(`${name} must be a whole number from \\d+ to \\d+, got "${value}"`)
+      );
+    }
   });
 });
