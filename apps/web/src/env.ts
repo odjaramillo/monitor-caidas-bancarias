@@ -1,4 +1,5 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
+import { optionalEnv } from '#lib/sentry.js';
 import { apiBaseUrl } from '#lib/status.js';
 
 export const variables = defineEnvVars({
@@ -9,5 +10,19 @@ export const variables = defineEnvVars({
     static: true,
     description: 'URL of the API (apps/api). Defaults to the local API.',
     schema: apiBaseUrl
+  },
+  PUBLIC_SENTRY_DSN: {
+    // The browser reports its own errors, so the value goes into the client bundle.
+    public: true,
+    // Fixed at build time: on Vercel it is a build variable. Without it, Sentry stays off.
+    static: true,
+    description: 'DSN of the Sentry project web. Empty or unset turns Sentry off.',
+    schema: optionalEnv
+  },
+  PUBLIC_SENTRY_RELEASE: {
+    public: true,
+    static: true,
+    description: 'Release name that Sentry shows for the web errors. Optional.',
+    schema: optionalEnv
   }
 });
