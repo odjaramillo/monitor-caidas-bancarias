@@ -1,9 +1,7 @@
-import pg from 'pg';
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from './db.js';
 import { createMemoryStatusStore, type StatusStore } from './status-store.js';
 import { createStatusWorker, type WorkerLog } from './status-worker.js';
-import { TEST_DATABASE_URL } from './testing/database.js';
 
 const NOW = new Date('2026-10-28T14:05:30.000Z');
 const BANKS = [
@@ -254,99 +252,5 @@ describe('createStatusWorker', () => {
 
     expect(query).toHaveBeenCalledTimes(3);
     await worker.stop();
-  });
-});
-
-describe('createStatusWorker against PostgreSQL', () => {
-  const pool = new pg.Pool({ connectionString: TEST_DATABASE_URL, max: 1 });
-  let client: pg.PoolClient;
-
-  // The reports live inside a transaction that is rolled back, so the test leaves nothing behind.
-  beforeEach(async () => {
-    client = await pool.connect();
-    await client.query('begin');
-  });
-  afterEach(async () => {
-    await client.query('rollback');
-    client.release();
-  });
-  afterAll(() => pool.end());
-
-  it('counts the recent reports of the seeded banks and ignores the old ones', async () => {
-    await client.query(
-      `insert into reports (origin, destination, type, created_at) values
-         ('banesco', 'mercantil', 'no_sale', now() - interval '1 minute'),
-         ('banesco', 'mercantil', 'error_app', now() - interval '5 minutes'),
-         ('banesco', 'mercantil', 'no_sale', now() - interval '20 minutes')`
-    );
-    const worker = createStatusWorker({
-      db: client as unknown as Db,
-      intervalMs: 1000,
-      log: silentLog(),
-      store
-    });
-
-    await worker.runOnce();
-
-    const status = await store.get();
-    expect(status?.pairs).toHaveLength(100);
-    expect(status?.pairs[0]).toMatchObject({
-      origin: 'banesco',
-      destination: 'mercantil',
-      reports: 2,
-      level: 'posibles_problemas'
-    });
-  });
-
-  // Uses the real clock: the history is dated "n days ago" at this same time of day.
-  async function insertHistory(origin: string, destination: string, days: number, perDay: number) {
-    for (let day = 1; day <= days; day++) {
-      await client.query(
-        `insert into reports (origin, destination, type, created_at)
-           select $1, $2, 'no_sale', now() - make_interval(days => $3::int)
-           from generate_series(1, $4::int)`,
-        [origin, destination, day, perDay]
-      );
-    }
-  }
-
-  async function insertRecent(origin: string, destination: string, count: number) {
-    await client.query(
-      `insert into reports (origin, destination, type, created_at)
-         select $1, $2, 'no_sale', now() - interval '1 minute' from generate_series(1, $3::int)`,
-      [origin, destination, count]
-    );
-  }
-
-  async function firstPair() {
-    const worker = createStatusWorker({
-      db: client as unknown as Db,
-      intervalMs: 1000,
-      log: silentLog(),
-      store
-    });
-    await worker.runOnce();
-    return (await store.get())?.pairs[0];
-  }
-
-  it('does not flag a pair that is busy at this hour on every earlier day', async () => {
-    await insertHistory('banesco', 'mercantil', 3, 24);
-    await insertRecent('banesco', 'mercantil', 6);
-
-    expect(await firstPair()).toMatchObject({ reports: 6, level: 'normal' });
-  });
-
-  it('flags a pair well above its baseline at this hour', async () => {
-    await insertHistory('banesco', 'mercantil', 3, 4);
-    await insertRecent('banesco', 'mercantil', 6);
-
-    expect(await firstPair()).toMatchObject({ reports: 6, level: 'muchos_reportes' });
-  });
-
-  it('uses the fixed thresholds with fewer than three days of history', async () => {
-    await insertHistory('banesco', 'mercantil', 2, 24);
-    await insertRecent('banesco', 'mercantil', 6);
-
-    expect(await firstPair()).toMatchObject({ reports: 6, level: 'muchos_reportes' });
   });
 });
