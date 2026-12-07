@@ -67,6 +67,51 @@ describe('sendReport', () => {
     expect(result).toEqual({ state: 'error', message: REPORT_MESSAGES.rejected });
   });
 
+  it('sends the device id in the X-Device-Id header', async () => {
+    const fetch = fakeFetch(created());
+    const id = '3f1c2b7e-9a4d-4e0b-8c55-1d2e3f4a5b6c';
+
+    await sendReport(fetch, '', report, { deviceId: id });
+
+    expect(fetch).toHaveBeenCalledWith(
+      '/reports',
+      expect.objectContaining({
+        headers: { 'Content-Type': 'application/json', 'X-Device-Id': id }
+      })
+    );
+  });
+
+  const limited = (retryAfter?: string) =>
+    new Response(null, {
+      status: 429,
+      headers: retryAfter === undefined ? {} : { 'Retry-After': retryAfter }
+    });
+
+  it.each([
+    ['1', 'Ya recibimos un reporte tuyo. Intenta de nuevo en 1 segundo.'],
+    ['30', 'Ya recibimos un reporte tuyo. Intenta de nuevo en 30 segundos.'],
+    ['59', 'Ya recibimos un reporte tuyo. Intenta de nuevo en 59 segundos.'],
+    ['60', 'Ya recibimos un reporte tuyo. Intenta de nuevo en 1 minuto.'],
+    ['61', 'Ya recibimos un reporte tuyo. Intenta de nuevo en 2 minutos.'],
+    ['900', 'Ya recibimos un reporte tuyo. Intenta de nuevo en 15 minutos.']
+  ])('tells how long to wait on 429 with Retry-After %s', async (header, message) => {
+    const result = await sendReport(fakeFetch(limited(header)), '', report);
+
+    expect(result).toEqual({ state: 'error', message });
+  });
+
+  it.each([undefined, '', '0', '-5', '1.5', 'soon'])(
+    'gives the generic wait message on 429 when Retry-After is %j',
+    async (header) => {
+      const result = await sendReport(fakeFetch(limited(header)), '', report);
+
+      expect(result).toEqual({
+        state: 'error',
+        message: 'Enviaste demasiados reportes. Intenta de nuevo más tarde.'
+      });
+    }
+  );
+
   it('shows the general error for any other answer', async () => {
     const result = await sendReport(fakeFetch(new Response(null, { status: 500 })), '', report);
 
@@ -142,6 +187,25 @@ describe('createReportForm', () => {
     form.reset();
 
     expect(shown()).toEqual({ state: 'idle' });
+  });
+
+  it('sends the device id of the browser on each submit', async () => {
+    const fetch = fakeFetch(created());
+    const deviceId = vi.fn(() => '3f1c2b7e-9a4d-4e0b-8c55-1d2e3f4a5b6c');
+    const form = createReportForm('', fetch, deviceId);
+
+    expect(deviceId).not.toHaveBeenCalled();
+    await form.submit(report);
+
+    expect(fetch).toHaveBeenCalledWith(
+      '/reports',
+      expect.objectContaining({
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Device-Id': '3f1c2b7e-9a4d-4e0b-8c55-1d2e3f4a5b6c'
+        }
+      })
+    );
   });
 
   it('uses the browser fetch when none is given', () => {

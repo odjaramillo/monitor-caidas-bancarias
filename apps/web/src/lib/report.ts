@@ -1,5 +1,6 @@
 import { writable, type Readable } from 'svelte/store';
 import type { BankId, FailureType } from './banks.js';
+import { getDeviceId } from './device.js';
 
 // The body of POST /reports, as docs/api.md defines it.
 export interface Report {
@@ -21,6 +22,10 @@ export const REPORT_MESSAGES = {
   // 400: the form only offers valid options, so the lists here are older than the API's.
   // Reloading the page brings the new lists.
   rejected: 'No pudimos guardar tu reporte. Recarga la página e intenta de nuevo.',
+  // 429: the device or the network sent too many reports. {time} is the wait, like "30 segundos".
+  wait: 'Ya recibimos un reporte tuyo. Intenta de nuevo en {time}.',
+  // 429 without a usable Retry-After header.
+  limited: 'Enviaste demasiados reportes. Intenta de nuevo más tarde.',
   // Network failure, timeout, CORS block or any other answer.
   error: 'No pudimos enviar tu reporte. Intenta de nuevo.'
 };
@@ -39,23 +44,45 @@ export function canSend(
   return Boolean(origin) && Boolean(destination) && type !== '' && state !== 'sending';
 }
 
+// Turns the Retry-After header (whole seconds) into the 429 message.
+// Under 60 seconds it counts seconds. From 60 seconds it counts minutes, rounded up.
+function limitMessage(retryAfter: string | null): string {
+  const header = retryAfter ?? '';
+  if (!/^[1-9]\d*$/.test(header)) return REPORT_MESSAGES.limited;
+  const seconds = Number(header);
+  const time =
+    seconds < 60
+      ? `${seconds} ${seconds === 1 ? 'segundo' : 'segundos'}`
+      : `${Math.ceil(seconds / 60)} ${seconds <= 60 ? 'minuto' : 'minutos'}`;
+  return REPORT_MESSAGES.wait.replace('{time}', time);
+}
+
+interface SendOptions {
+  signal?: AbortSignal;
+  deviceId?: string;
+}
+
 // Never throws: the form always gets a state to show.
+// The device id goes in the X-Device-Id header. Without it, only the limit per network applies.
 export async function sendReport(
   fetchFn: typeof fetch,
   apiUrl: string,
   report: Report,
-  signal: AbortSignal = AbortSignal.timeout(TIMEOUT_MS)
+  { signal = AbortSignal.timeout(TIMEOUT_MS), deviceId }: SendOptions = {}
 ): Promise<ReportFormState> {
   try {
     const response = await fetchFn(`${apiUrl}/reports`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(deviceId && { 'X-Device-Id': deviceId }) },
       body: JSON.stringify(report),
       signal
     });
     if (response.status === 201) return { state: 'sent' };
     if (response.status === 503) return { state: 'error', message: REPORT_MESSAGES.busy };
     if (response.status === 400) return { state: 'error', message: REPORT_MESSAGES.rejected };
+    if (response.status === 429) {
+      return { state: 'error', message: limitMessage(response.headers.get('Retry-After')) };
+    }
     return { state: 'error', message: REPORT_MESSAGES.error };
   } catch {
     return { state: 'error', message: REPORT_MESSAGES.error };
@@ -68,7 +95,12 @@ export interface ReportForm extends Readable<ReportFormState> {
 }
 
 // The state of the report form. The page shows it and calls submit() and reset().
-export function createReportForm(apiUrl: string, fetchFn: typeof fetch = fetch): ReportForm {
+// deviceId runs on each submit, never while the server renders: it reads localStorage.
+export function createReportForm(
+  apiUrl: string,
+  fetchFn: typeof fetch = fetch,
+  deviceId: () => string = getDeviceId
+): ReportForm {
   const state = writable<ReportFormState>({ state: 'idle' });
   let sending = false;
 
@@ -77,7 +109,7 @@ export function createReportForm(apiUrl: string, fetchFn: typeof fetch = fetch):
     if (sending) return;
     sending = true;
     state.set({ state: 'sending' });
-    state.set(await sendReport(fetchFn, apiUrl, report));
+    state.set(await sendReport(fetchFn, apiUrl, report, { deviceId: deviceId() }));
     sending = false;
   }
 
