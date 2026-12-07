@@ -1,13 +1,13 @@
 import cors from '@fastify/cors';
 import Fastify, { type FastifyServerOptions } from 'fastify';
 import type { Db } from './db.js';
-import type { Status } from './levels.js';
 import { reportRoutes } from './reports.js';
+import type { StatusStore } from './status-store.js';
 
 export interface AppDeps {
   db: Db;
-  // The last status the worker computed, or undefined before the first pass finishes.
-  getStatus: () => Status | undefined;
+  // Holds the last status the worker computed, which is empty before the first pass finishes.
+  statusStore: StatusStore;
 }
 
 // buildApp creates the server without listening, so tests can call app.inject().
@@ -39,9 +39,9 @@ export function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
 
   reportRoutes(app, deps.db);
 
-  // Answers from memory and never queries the database (docs/api.md): the worker keeps it fresh.
+  // Answers from the status store and never queries the database (docs/api.md): the worker keeps it fresh.
   app.get('/status', async (_req, reply) => {
-    const status = deps.getStatus();
+    const status = await deps.statusStore.get();
     if (!status) {
       return reply.code(503).send({
         statusCode: 503,

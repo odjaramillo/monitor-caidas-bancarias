@@ -6,9 +6,9 @@ import {
   WINDOW_MINUTES,
   type Bank,
   type HourlyHistory,
-  type RecentReport,
-  type Status
+  type RecentReport
 } from './levels.js';
+import type { StatusStore } from './status-store.js';
 
 // Reports per pair at the hour of day of $3 (Venezuela time, UTC-4 with no DST) between $1 and $2,
 // in one grouped query for all pairs. $2 is one hour before now, so the reports of the current
@@ -37,22 +37,21 @@ export interface StatusWorkerDeps {
   db: Db;
   intervalMs: number;
   log: WorkerLog;
+  // Where each pass leaves its result. The routes read it from the same store.
+  store: StatusStore;
 }
 
 export interface StatusWorker {
-  // The last computed snapshot, or undefined until the first pass finishes.
-  getStatus(): Status | undefined;
   runOnce(): Promise<void>;
   start(): void;
   // Stops the interval and waits for a pass in flight, so the pool can close right after.
   stop(): Promise<void>;
 }
 
-// createStatusWorker recalculates every pair in one pass (R1) and keeps the result in memory.
+// createStatusWorker recalculates every pair in one pass (R1) and saves the result in the status store.
 // GET /status reads that snapshot, so requests never wait for the database.
 // eslint-disable-next-line max-lines-per-function -- Longer than the cap before #120. Tracking issue: #135.
-export function createStatusWorker({ db, intervalMs, log }: StatusWorkerDeps): StatusWorker {
-  let status: Status | undefined;
+export function createStatusWorker({ db, intervalMs, log, store }: StatusWorkerDeps): StatusWorker {
   let timer: NodeJS.Timeout | undefined;
   let inFlight: Promise<void> | undefined;
 
@@ -80,7 +79,7 @@ export function createStatusWorker({ db, intervalMs, log }: StatusWorkerDeps): S
           { days: row.days, reports: row.reports }
         ])
       );
-      status = computeStatus({
+      const status = computeStatus({
         baselines,
         banks: banks.rows,
         reports: reports.rows.map((row): RecentReport => ({
@@ -90,6 +89,7 @@ export function createStatusWorker({ db, intervalMs, log }: StatusWorkerDeps): S
         })),
         now
       });
+      await store.set(status);
     } catch (err) {
       // Keep the last snapshot: a stale status is better than none, and the next pass retries.
       log.error({ err }, 'status pass failed');
@@ -105,7 +105,6 @@ export function createStatusWorker({ db, intervalMs, log }: StatusWorkerDeps): S
   }
 
   return {
-    getStatus: () => status,
     runOnce,
     start() {
       if (timer) return;

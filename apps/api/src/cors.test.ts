@@ -2,6 +2,7 @@ import type { InjectOptions } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import type { Db } from './db.js';
+import { createMemoryStatusStore } from './status-store.js';
 
 // The CORS rules in docs/api.md: only the origin in CORS_ORIGIN, and the preflight before POST /reports.
 const frontend = 'https://mcb.vercel.app';
@@ -19,7 +20,7 @@ describe('CORS', () => {
   });
 
   async function inject(opts: InjectOptions) {
-    const app = buildApp({ db, getStatus: () => undefined }, { logger: false });
+    const app = buildApp({ db, statusStore: createMemoryStatusStore() }, { logger: false });
     const res = await app.inject(opts);
     await app.close();
     return res;
