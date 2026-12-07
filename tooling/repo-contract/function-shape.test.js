@@ -23,11 +23,7 @@ const SHAPE_RULES = Object.keys(MEASURE_OPTIONS);
 // Functions that were above a cap before #120. Each one carries a disable comment with its
 // tracking issue. Keep this list equal to those comments. It only shrinks: a new entry needs
 // a reason in its PR (ratchet rule of the QA standard).
-const SHAPE_BASELINE = [
-  'apps/api/src/demo-seed.ts: max-lines-per-function',
-  'apps/api/src/status-worker.ts: max-lines-per-function',
-  'apps/api/src/status-worker.ts: max-lines-per-function'
-];
+const SHAPE_BASELINE = [];
 
 const SHAPE_DISABLE = new RegExp(
   `eslint-disable(?:-next-line|-line)?\\s+(${SHAPE_RULES.join('|')})\\b(.*)$`

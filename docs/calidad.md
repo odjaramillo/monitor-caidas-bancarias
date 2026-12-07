@@ -83,13 +83,15 @@ funciones en él o por debajo.
 | ------------------ | --- | ------ | ---- | ----------------------- |
 | Parámetros         | 3   | 4      | 4    | 0                       |
 | Niveles de bloques | 2   | 2      | 3    | 0                       |
-| Líneas por función | 30  | 61     | 31   | 3                       |
+| Líneas por función | 30  | 61     | 31   | 0                       |
 
 Medido el 2026-10-22 en el commit 831a782: 76 funciones en 23 archivos. Cada tope es el p95 más 1.
-Las tres funciones sobre el tope de líneas son anteriores a #120: `createStatusWorker` (61) y su
+Tres funciones quedaron sobre el tope de líneas en esa medición: `createStatusWorker` (61) y su
 función interna `pass` (36) en `apps/api/src/status-worker.ts`, y `seedDemoCommand` (36) en
-`apps/api/src/demo-seed.ts`. Cada una lleva un `eslint-disable-next-line` con su issue de
-seguimiento, y la prueba fija esa lista. No subas un tope para que el lint pase: divide la función.
+`apps/api/src/demo-seed.ts`. Cada una llevaba un `eslint-disable-next-line` con su issue de
+seguimiento. Se partieron en #135, y la lista que fija la prueba quedó vacía: ninguna función
+supera un tope. Un `eslint-disable` nuevo de un tope necesita su razón en el PR. No subas un tope
+para que el lint pase: divide la función.
 Para cambiar un tope, mide otra vez y actualiza esta tabla en el mismo PR.
 
 ## Comandos del CI que `pnpm verify` no corre
