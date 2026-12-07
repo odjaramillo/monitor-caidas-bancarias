@@ -55,6 +55,8 @@ const CONTROLLED_RULES = [
   'Cada paquete del workspace tiene script `test`',
   'Topes de parámetros, anidamiento y largo',
   'Las excepciones a los topes solo bajan',
+  'La API lee el entorno solo en `loadConfig`',
+  'Un solo módulo es dueño del SQL de `reports`',
   'El piso de cobertura sube con la cobertura',
   'Las pruebas de `levels.ts` detectan mutantes'
 ];

@@ -1,6 +1,7 @@
 import pg from 'pg';
 import { effectiveHost, isLocalDatabaseUrl } from './database-url.js';
 import type { Db } from './db.js';
+import { replaceReportsOfPairs } from './reports-repository.js';
 
 // The worker (#6) counts the reports of this window to pick each pair's level.
 export const WINDOW_MINUTES = 15;
@@ -49,28 +50,8 @@ export function buildDemoReports(): DemoReport[] {
 
 // seedDemo replaces the reports of the demo pairs in one statement, so running it twice gives the
 // same levels. Reports of every other pair stay untouched.
-export async function seedDemo(db: Db): Promise<number> {
-  const reports = buildDemoReports();
-  const result = await db.query(
-    `with cleared as (
-       delete from reports r
-       using unnest($1::text[], $2::text[]) as demo(origin, destination)
-       where r.origin = demo.origin and r.destination = demo.destination
-     )
-     insert into reports (origin, destination, type, created_at)
-     select origin, destination, type, now() - make_interval(mins => minutes_ago)
-     from unnest($3::text[], $4::text[], $5::text[], $6::int[])
-       as demo(origin, destination, type, minutes_ago)`,
-    [
-      DEMO_PAIRS.map((pair) => pair.origin),
-      DEMO_PAIRS.map((pair) => pair.destination),
-      reports.map((report) => report.origin),
-      reports.map((report) => report.destination),
-      reports.map((report) => report.type),
-      reports.map((report) => report.minutesAgo)
-    ]
-  );
-  return result.rowCount ?? 0;
+export function seedDemo(db: Db): Promise<number> {
+  return replaceReportsOfPairs(db, DEMO_PAIRS, buildDemoReports());
 }
 
 export interface SeedDemoOptions {

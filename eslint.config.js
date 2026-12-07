@@ -4,6 +4,18 @@ import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 
+const ENV_SELECTOR = {
+  selector: "MemberExpression[object.name='process'][property.name='env']",
+  message: 'Read the environment in loadConfig (config.ts) and pass the value as a dependency.'
+};
+
+// SQL that reads or writes the reports table: "from reports", "into reports", "update reports".
+const REPORTS_SQL = '\\b(from|into|update|join)\\s+reports\\b';
+const SQL_SELECTORS = ['Literal', 'TemplateElement'].map((node) => ({
+  selector: `${node}[${node === 'Literal' ? 'value' : 'value.raw'}=/${REPORTS_SQL}/i]`,
+  message: 'SQL on the reports table belongs in reports-repository.ts. Add a function there.'
+}));
+
 export default ts.config(
   {
     // Stryker writes its report to apps/api/reports.
@@ -54,24 +66,19 @@ export default ts.config(
   {
     // The API reads the environment in one place: loadConfig in config.ts (issue #113).
     // The two entry points pass process.env to it. Tests and test helpers set their own values.
+    // The API also writes SQL on the reports table in one place: reports-repository.ts (issue #149).
+    // A flat config block replaces the whole rule of an earlier block, so each block lists its own selectors.
     files: ['apps/api/src/**/*.ts'],
-    ignores: [
-      '**/*.test.ts',
-      'apps/api/src/testing/**',
-      'apps/api/src/config.ts',
-      'apps/api/src/server.ts',
-      'apps/api/src/seed-demo.ts'
-    ],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "MemberExpression[object.name='process'][property.name='env']",
-          message:
-            'Read the environment in loadConfig (config.ts) and pass the value as a dependency.'
-        }
-      ]
-    }
+    ignores: ['**/*.test.ts', 'apps/api/src/testing/**'],
+    rules: { 'no-restricted-syntax': ['error', ENV_SELECTOR, ...SQL_SELECTORS] }
+  },
+  {
+    files: ['apps/api/src/config.ts', 'apps/api/src/server.ts', 'apps/api/src/seed-demo.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...SQL_SELECTORS] }
+  },
+  {
+    files: ['apps/api/src/reports-repository.ts'],
+    rules: { 'no-restricted-syntax': ['error', ENV_SELECTOR] }
   },
   {
     // levels.ts holds the level rules. Its tests need no database and no server (issue #115).
@@ -83,7 +90,7 @@ export default ts.config(
           patterns: [
             {
               regex:
-                '^(pg|fastify|@fastify/.*|node-pg-migrate)(/.*)?$|^\\.\\.?/(.*/)?(app|config|db|demo-seed|reports|seed-demo|server|start|status-worker|testing/.*)(\\.[jt]s)?$',
+                '^(pg|fastify|@fastify/.*|node-pg-migrate)(/.*)?$|^\\.\\.?/(.*/)?(app|config|db|demo-seed|reports|reports-repository|seed-demo|server|start|status-worker|testing/.*)(\\.[jt]s)?$',
               message:
                 'levels.ts holds pure domain logic, so it must not import a database, HTTP server or I/O module.'
             }
