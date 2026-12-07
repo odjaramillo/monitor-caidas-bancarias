@@ -21,7 +21,8 @@ describe('loadConfig', () => {
       host: DEFAULT_HOST,
       logLevel: DEFAULT_LOG_LEVEL,
       corsOrigin: undefined,
-      commit: undefined
+      commit: undefined,
+      redisUrl: undefined
     });
   });
 
@@ -136,5 +137,37 @@ describe('loadConfig optional variables', () => {
 
   it('trims the commit', () => {
     expect(loadConfig({ DATABASE_URL: url, RENDER_GIT_COMMIT: ' abc123\n' }).commit).toBe('abc123');
+  });
+});
+
+describe('loadConfig REDIS_URL', () => {
+  it.each(['redis://localhost:6379', 'rediss://default:secret@x.upstash.io:6379'])(
+    'reads REDIS_URL=%s as given',
+    (value) => {
+      expect(loadConfig({ DATABASE_URL: url, REDIS_URL: value }).redisUrl).toBe(value);
+    }
+  );
+
+  it.each([undefined, '', '   '])('treats REDIS_URL %j as not set', (value) => {
+    expect(loadConfig({ DATABASE_URL: url, REDIS_URL: value }).redisUrl).toBeUndefined();
+  });
+
+  it.each(['http://localhost:6379', 'localhost:6379', 'not a url'])(
+    'rejects REDIS_URL=%s',
+    (value) => {
+      expect(() => loadConfig({ DATABASE_URL: url, REDIS_URL: value })).toThrow(ConfigError);
+      expect(() => loadConfig({ DATABASE_URL: url, REDIS_URL: value })).toThrow(
+        /REDIS_URL must be/
+      );
+    }
+  );
+
+  it('does not print the rejected value, because it can carry a password', () => {
+    expect(() => loadConfig({ DATABASE_URL: url, REDIS_URL: 'http://user:secret@host' })).toThrow(
+      /REDIS_URL must be/
+    );
+    expect(() =>
+      loadConfig({ DATABASE_URL: url, REDIS_URL: 'http://user:secret@host' })
+    ).not.toThrow(/secret/);
   });
 });
