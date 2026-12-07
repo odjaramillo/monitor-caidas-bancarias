@@ -16,20 +16,21 @@ flowchart LR
   end
   U[Usuario<br/>navegador] -->|HTTPS| F[Frontend<br/>SvelteKit estático<br/>Vercel · CDN]
   U -->|HTTPS · JSON| A
+  U -.->|con PUBLIC_SENTRY_DSN · errores del navegador| S
   U -.->|token del CAPTCHA| T[Cloudflare Turnstile]
   A -.->|con REDIS_URL · protocolo Redis · TLS| R[(Upstash Redis<br/>caché · límites)]
   A -->|protocolo PostgreSQL · TLS| P[(Supabase PostgreSQL<br/>fuente de verdad)]
   W -.->|con REDIS_URL · protocolo Redis · TLS| R
   W -->|protocolo PostgreSQL · TLS| P
   A -.->|verifica el token| T
-  A -.->|errores| S[Sentry]
+  A -.->|con SENTRY_DSN · errores 5xx| S[Sentry]
   B[Better Stack] -.->|GET /health cada 30 s| A
   G[GitHub Actions<br/>CI/CD] -.->|despliegue| R1
 ```
 
 Figura 1. Las líneas continuas son el tráfico de la aplicación hoy. Las punteadas son servicios
-externos, el despliegue, lo que llega en el Corte 2 y la conexión a Redis, que existe solo con
-`REDIS_URL`. Con esa variable, la API y el worker usan Redis para el estado (#37). Sin ella, el
+externos, el despliegue, lo que llega en el Corte 2, y las conexiones a Redis y a Sentry, que existen
+solo con `REDIS_URL` y con `SENTRY_DSN` o `PUBLIC_SENTRY_DSN`. Con `REDIS_URL`, la API y el worker usan Redis para el estado (#37). Sin ella, el
 estado vive en la memoria del proceso. En producción, el equipo define la variable en Render (#64
 crea Upstash con Terraform). La API y el worker leen y escriben el estado por el puerto
 `StatusStore` (#113), así que la caché cambió una implementación y no las rutas. Supabase, Upstash y el servicio de Render están en la
@@ -48,7 +49,7 @@ frontend no tiene servidor propio: son archivos estáticos (D3).
 | PostgreSQL (Supabase) | Fuente de verdad: bancos, reportes y totales por hora                                                                                   | Solo la API y el worker se conectan, con una URL de conexión que vive en las variables de Render                                                                                                                                                                                                                              | Migrada y en producción (#8)                                                                                                                                         |
 | Redis (Upstash)       | Estado temporal: caché del estado con 30 s de vida (#37) y contadores de los límites de reportes, con la vida de su ventana (#30)       | Solo la API y el worker se conectan, con TLS. Todo lo que guarda se puede reconstruir desde PostgreSQL                                                                                                                                                                                                                        | Caché del estado (#37) y contadores de límites (#30) hechos: la API los usa en Redis solo con `REDIS_URL`. Sin ella, cada instancia cuenta los límites en su memoria |
 | Cloudflare Turnstile  | CAPTCHA invisible contra bots                                                                                                           | El navegador obtiene un token; la API lo verifica contra Cloudflare antes de aceptar el reporte                                                                                                                                                                                                                               | Corte 2 (#27)                                                                                                                                                        |
-| Sentry                | Guarda los errores de la API con su contexto                                                                                            | La API le envía cada error por HTTPS                                                                                                                                                                                                                                                                                          | Corte 2 (#42)                                                                                                                                                        |
+| Sentry                | Guarda los errores de la API y del navegador con su ruta y su traza                                                                     | La API le envía por HTTPS cada error que termina en 5xx, y el navegador sus errores sin capturar. Solo si `SENTRY_DSN` o `PUBLIC_SENTRY_DSN` están definidas                                                                                                                                                                  | Hecho en el código (#42). Falta el DSN real y ver un error provocado                                                                                                 |
 | Better Stack          | Monitorea que la API responda y la mantiene despierta (D5)                                                                              | Llama a `GET /health` cada 30 s                                                                                                                                                                                                                                                                                               | Corte 2 (#43)                                                                                                                                                        |
 | GitHub Actions        | CI en cada PR: lint, tipos, pruebas, build y arranque de la imagen, secretos y auditoría. CD al fusionar en `main`                      | Lee el repositorio. El job `deploy` llama al Deploy Hook de Render y prueba `/health` (D23)                                                                                                                                                                                                                                   | CI y CD activos (#41)                                                                                                                                                |
 
@@ -64,6 +65,40 @@ instancias. Cada instancia tendría su propia copia y su propio worker. Además,
 valor por defecto de `DB_POOL_MAX`, 10, pasan las 15 conexiones de Supabase (sección 8 de la
 [propuesta](propuesta.md)). La caché de Redis (#37) ya deja que varias instancias lean el mismo estado, y con `REDIS_URL` también comparten los contadores de los límites (#30). Sin ella, cada instancia contaría los suyos.
 Falta que un solo proceso corra el worker. Así la API queda sin estado propio y se puede escalar en horizontal (#36).
+
+## Errores y logs
+
+**Logs.** El logger de Fastify escribe una línea JSON por evento, con nivel, método, ruta y, al
+terminar cada solicitud, el código de respuesta y su duración (`responseTime`). `LOG_LEVEL` fija el
+nivel. Render los muestra en los logs del servicio.
+
+**Errores.** Sentry tiene un proyecto por componente. El proyecto `api` (Node.js) recibe los errores de
+la API con `SENTRY_DSN`, que se define en Render. El proyecto `web` (Svelte, navegador) recibe los del
+frontend con `PUBLIC_SENTRY_DSN`, que se define en Vercel, en Production y Preview.
+
+- **Qué se envía.** De la API, cada error que termina en 5xx: el error no previsto (500) y el 503 de una
+  base de datos que no responde. Cada evento lleva su traza, la ruta (el patrón, como `/reports`, no la URL
+  con sus parámetros), el método, el código de respuesta y el commit desplegado como `release`. Del
+  navegador, los errores y las promesas rechazadas que nadie captura. Los fallos del proceso de la API
+  (`uncaughtException` y `unhandledRejection`) también los captura el SDK.
+- **Qué no se envía.** Las respuestas 4xx, porque son entradas inválidas y no fallas. Tampoco el cuerpo de
+  la solicitud, las cabeceras, las cookies ni la IP (`dataCollection` apaga cada categoría de datos personales), ni trazas de
+  rendimiento (`tracesSampleRate` es 0).
+- **Sin la variable no hay envío.** Si `SENTRY_DSN` falta o está vacía, la API usa un reportero que no
+  hace nada. Si `PUBLIC_SENTRY_DSN` no estaba al construir el frontend, el navegador no inicializa
+  Sentry. Un fallo de Sentry no cambia la respuesta de la API ni la retrasa.
+- **Al cerrar.** La API espera hasta 2 s a que Sentry envíe lo pendiente antes de terminar el proceso.
+
+**Provocar un error a propósito.** Hace falta el DSN real, así que solo lo puede hacer una persona del
+equipo.
+
+- API: `pnpm --filter api sentry:check` con `SENTRY_DSN` definida en el entorno o en `.env`. Envía un
+  error con la ruta `/sentry-check` y espera a que salga. Sin `SENTRY_DSN`, termina con código 1 y lo
+  dice.
+- Web: en la consola del navegador, sobre el sitio desplegado con `PUBLIC_SENTRY_DSN` ya incluida en el
+  build, ejecuta `setTimeout(() => { throw new Error('Sentry check') })`.
+
+El error aparece en el proyecto `api` o `web` de Sentry con su traza.
 
 ## Los tres flujos
 

@@ -82,13 +82,26 @@ ni tienen secretos, pero sobran.
 | `RATE_LIMIT_IP_WINDOW_SECONDS`     | `900`                                                    | Duración en segundos de la ventana del límite por IP, de 1 a 86400 (#30).                                                                                                                                                                                                                     |
 | `RATE_LIMIT_DEVICE_WINDOW_SECONDS` | `900`                                                    | Duración en segundos de la ventana del límite por dispositivo y par de bancos, de 1 a 86400 (#30). El valor por defecto son 15 minutos: un reporte por dispositivo, par y ventana.                                                                                                            |
 | `TRUST_PROXY_HOPS`                 | `1`                                                      | Cuántos proxies hay delante de la API, de 0 a 5, para que la API lea la IP real de quien llama. Render agrega uno. Con `0`, todos los visitantes comparten la dirección del proxy y el límite por IP los contaría juntos. Un valor mayor que el real deja que quien llama escoja su IP (#30). |
+| `SENTRY_DSN`                       | sin valor: no envía ningún error                         | DSN de Sentry del proyecto `api` (Node.js), una URL `https://`. Con ella, la API envía a Sentry cada error que termina en 5xx. Otro formato detiene el arranque. Se define en Render y no está en `.env.example`                                                                              |
 
 Si falta `DATABASE_URL`, o si `DB_POOL_MAX` no es un número de 1 a 15 (o `STATUS_INTERVAL_MS`, `RATE_LIMIT_IP_MAX`,
 `RATE_LIMIT_IP_WINDOW_SECONDS`, `RATE_LIMIT_DEVICE_WINDOW_SECONDS` o `TRUST_PROXY_HOPS` no son un número válido), la API escribe el motivo y
 termina con código 1 antes de escuchar (#20). `REDIS_URL` es opcional: si falta, la API arranca y el
 estado y los contadores de los límites viven solo en memoria; si no es una URL `redis://` o `rediss://`, la API también termina con
-código 1. Los valores
+código 1. `SENTRY_DSN` también es opcional: si falta o está vacía, la API arranca y no envía ningún error; si no es una URL `https://`, termina con
+código 1 y no imprime el valor. Los valores
 reales nunca van en la imagen ni en el repositorio: en producción viven en las variables del servicio de Render.
+
+Las variables del frontend no entran en la imagen: SvelteKit las lee al construir el sitio, y en
+producción las define Vercel.
+
+| Variable            | Valor por defecto                | Para qué sirve                                                                                                                                                                                               |
+| ------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PUBLIC_SENTRY_DSN` | sin valor: no envía ningún error | DSN de Sentry del proyecto `web` (Svelte, navegador). El prefijo `PUBLIC_` la expone al navegador y su valor se fija al construir. Se define en Vercel, en Production y Preview, y no está en `.env.example` |
+
+`SENTRY_DSN` y `PUBLIC_SENTRY_DSN` no están en `.env.example`: ese archivo no se pudo editar en el PR
+de #42. Hay que agregarlas allí, vacías. Cómo se usan y qué se envía está en
+[Arquitectura](arquitectura.md#errores-y-logs).
 
 ## Construir y ejecutar la imagen en local
 
