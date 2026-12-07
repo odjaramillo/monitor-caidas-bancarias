@@ -268,7 +268,22 @@ describe('loadConfig SENTRY_DSN', () => {
     expect(loadConfig({ DATABASE_URL: url, SENTRY_DSN: ` ${dsn} ` }).sentryDsn).toBe(dsn);
   });
 
-  it.each(['http://x', 'not a url', 'redis://host:6379'])('rejects SENTRY_DSN=%s', (value) => {
+  it.each([
+    'https://public@o0.ingest.us.sentry.io/4508',
+    'https://public:secret@o0.ingest.example.invalid:8443/path/1'
+  ])('reads the Sentry DSN %s', (value) => {
+    expect(loadConfig({ DATABASE_URL: url, SENTRY_DSN: value }).sentryDsn).toBe(value);
+  });
+
+  it.each([
+    'http://x',
+    'not a url',
+    'redis://host:6379',
+    'https://pub:pa.ss@host/1',
+    'https://example.com/',
+    'https://public@host/project',
+    'https://public@host/1?query=1'
+  ])('rejects SENTRY_DSN=%s', (value) => {
     expect(() => loadConfig({ DATABASE_URL: url, SENTRY_DSN: value })).toThrow(ConfigError);
     expect(() => loadConfig({ DATABASE_URL: url, SENTRY_DSN: value })).toThrow(
       /SENTRY_DSN must be an https URL\./

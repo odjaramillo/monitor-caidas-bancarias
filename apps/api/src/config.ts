@@ -198,8 +198,13 @@ function parseSentryDsn(raw: string | undefined): string | undefined {
   const value = optional(raw);
   if (value === undefined) return undefined;
 
-  if (!URL.canParse(value) || new URL(value).protocol !== 'https:') {
+  if (!SENTRY_DSN_FORMAT.test(value)) {
     throw new ConfigError('SENTRY_DSN must be an https URL.');
   }
   return value;
 }
+
+// The format that the Sentry SDK accepts: https, a public key, an optional secret, a host with an
+// optional port, and a path that ends in the numeric project id. The SDK prints a DSN that it
+// rejects to the console, so the API refuses it here first.
+const SENTRY_DSN_FORMAT = /^https:\/\/\w+(?::\w+)?@[\w.-]+(?::\d+)?\/(?:[\w.-]+\/)*\d+$/;

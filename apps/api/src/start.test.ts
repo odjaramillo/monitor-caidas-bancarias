@@ -451,6 +451,31 @@ describe('createServer error reporting', () => {
     stop.mockRestore();
   });
 
+  it('flushes Sentry and closes Redis and the pool even when the worker fails to stop', async () => {
+    const { sdk, asSdk } = fakeSentry();
+    const { app, worker, redis, pool } = createServer(
+      { DATABASE_URL: TEST_DATABASE_URL, REDIS_URL: TEST_REDIS_URL, SENTRY_DSN: dsn },
+      { logger: false },
+      { sdk: asSdk }
+    );
+    if (!redis) throw new Error('expected a Redis client');
+    const stop = vi.spyOn(worker, 'stop').mockRejectedValue(new Error('stop failed'));
+    const close = vi.spyOn(redis, 'close');
+    await app.ready();
+    await vi.waitFor(() => expect(redis.isReady).toBe(true));
+
+    try {
+      await expect(app.close()).rejects.toThrow('stop failed');
+      expect(sdk.flush).toHaveBeenCalledExactlyOnceWith(2000);
+      expect(close).toHaveBeenCalledOnce();
+      expect(pool.ended).toBe(true);
+    } finally {
+      stop.mockRestore();
+      close.mockRestore();
+      if (redis.isOpen) await redis.close();
+    }
+  });
+
   it('closes the database pool even when the flush fails', async () => {
     const { sdk, asSdk } = fakeSentry();
     sdk.flush.mockRejectedValue(new Error('network down'));

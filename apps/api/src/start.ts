@@ -80,15 +80,19 @@ interface Resources {
   pool: ReturnType<typeof createPool>;
 }
 
+// The flush and the closes run even when the worker fails to stop. That error still reaches app.close().
 async function shutDown({ worker, errorReporter, redis, pool }: Resources) {
-  await worker.stop();
-  // The last errors leave before the process ends. The flush never fails and waits at most 2 s.
-  await errorReporter.flush?.(SENTRY_FLUSH_TIMEOUT_MS);
-  // The pool closes even when the Redis close fails. The error still reaches app.close().
   try {
-    await redis?.close();
+    await worker.stop();
   } finally {
-    await pool.end();
+    // The last errors leave before the process ends. The flush never fails and waits at most 2 s.
+    await errorReporter.flush?.(SENTRY_FLUSH_TIMEOUT_MS);
+    // The pool closes even when the Redis close fails. The error still reaches app.close().
+    try {
+      await redis?.close();
+    } finally {
+      await pool.end();
+    }
   }
 }
 
