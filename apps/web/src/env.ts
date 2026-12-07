@@ -2,6 +2,8 @@ import { defineEnvVars } from '@sveltejs/kit/env';
 import { optionalEnv } from '#lib/sentry.js';
 import { apiBaseUrl } from '#lib/status.js';
 
+// SvelteKit wraps a plain function into a Standard Schema, as it does for apiBaseUrl.
+// The test in env.test.ts proves it through the ~standard validate call.
 export const variables = defineEnvVars({
   PUBLIC_API_URL: {
     // The browser calls the API, so the value goes into the client bundle.
