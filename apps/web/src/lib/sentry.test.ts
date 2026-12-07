@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { initSentry, optionalEnv, reportError, PRIVATE_DATA_OFF } from './sentry.js';
+import {
+  initSentry,
+  optionalEnv,
+  reportError,
+  withoutSessions,
+  PRIVATE_DATA_OFF
+} from './sentry.js';
 
 // A fake DSN. The tests never send a request.
 const DSN = 'https://public@o0.ingest.example.invalid/1';
@@ -32,17 +38,18 @@ describe('initSentry', () => {
     expect(sdk.init).not.toHaveBeenCalled();
   });
 
-  it('starts the SDK with no PII, no tracing and the release', () => {
+  it('starts the SDK with no PII, no sessions, no tracing and the release', () => {
     const sdk = fakeSdk();
 
     initSentry({ dsn: DSN, release: 'abc123', sdk });
 
     expect(sdk.init).toHaveBeenCalledTimes(1);
+    // The value 0 of tracesSampleRate turns tracing on, so the exact object leaves it out.
     expect(sdk.init).toHaveBeenCalledWith({
       dsn: DSN,
       release: 'abc123',
       dataCollection: PRIVATE_DATA_OFF,
-      tracesSampleRate: 0
+      integrations: withoutSessions
     });
   });
 
@@ -55,8 +62,19 @@ describe('initSentry', () => {
       dsn: DSN,
       release: undefined,
       dataCollection: PRIVATE_DATA_OFF,
-      tracesSampleRate: 0
+      integrations: withoutSessions
     });
+  });
+});
+
+describe('withoutSessions', () => {
+  it('removes the session integration and keeps the others in order', () => {
+    const defaults = ['Dedupe', 'BrowserSession', 'GlobalHandlers'].map((name) => ({ name }));
+
+    expect(withoutSessions(defaults).map((integration) => integration.name)).toEqual([
+      'Dedupe',
+      'GlobalHandlers'
+    ]);
   });
 });
 
