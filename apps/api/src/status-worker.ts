@@ -6,7 +6,8 @@ import {
   WINDOW_MINUTES,
   type Bank,
   type HourlyHistory,
-  type RecentReport
+  type RecentReport,
+  type Status
 } from './levels.js';
 import type { StatusStore } from './status-store.js';
 
@@ -48,57 +49,65 @@ export interface StatusWorker {
   stop(): Promise<void>;
 }
 
+// Reads what one pass needs: three queries, whatever the number of pairs. computeStatus does the counting.
+async function readPassInputs(db: Db, now: Date) {
+  const oldest = new Date(now.getTime() - WINDOW_MINUTES * 60_000);
+  const [banks, reports, history] = await Promise.all([
+    db.query<Bank>('select id, name from banks order by id'),
+    db.query<{ origin: string; destination: string; created_at: Date }>(
+      'select origin, destination, created_at from reports where created_at > $1',
+      [oldest]
+    ),
+    db.query<HistoryRow>(HOURLY_HISTORY_SQL, [
+      new Date(now.getTime() - BASELINE_LOOKBACK_DAYS * 86_400_000),
+      new Date(now.getTime() - 3_600_000),
+      now
+    ])
+  ]);
+  return { banks: banks.rows, reports: reports.rows, history: history.rows };
+}
+
+type PassInputs = Awaited<ReturnType<typeof readPassInputs>>;
+
+function statusFrom({ banks, reports, history }: PassInputs, now: Date): Status {
+  const baselines = new Map(
+    history.map((row) => [
+      pairKey(row.origin, row.destination),
+      { days: row.days, reports: row.reports }
+    ])
+  );
+  return computeStatus({
+    baselines,
+    banks,
+    reports: reports.map((row): RecentReport => ({
+      origin: row.origin,
+      destination: row.destination,
+      createdAt: row.created_at
+    })),
+    now
+  });
+}
+
+// One pass: read, count, save. A failure keeps the last snapshot: a stale status is better than none,
+// and the next pass retries.
+async function runPass({ db, log, store }: Pick<StatusWorkerDeps, 'db' | 'log' | 'store'>) {
+  const now = new Date();
+  try {
+    await store.set(statusFrom(await readPassInputs(db, now), now));
+  } catch (err) {
+    log.error({ err }, 'status pass failed');
+  }
+}
+
 // createStatusWorker recalculates every pair in one pass (R1) and saves the result in the status store.
 // GET /status reads that snapshot, so requests never wait for the database.
-// eslint-disable-next-line max-lines-per-function -- Longer than the cap before #120. Tracking issue: #135.
-export function createStatusWorker({ db, intervalMs, log, store }: StatusWorkerDeps): StatusWorker {
+export function createStatusWorker(deps: StatusWorkerDeps): StatusWorker {
   let timer: NodeJS.Timeout | undefined;
   let inFlight: Promise<void> | undefined;
 
-  // eslint-disable-next-line max-lines-per-function -- Longer than the cap before #120. Tracking issue: #135.
-  async function pass(): Promise<void> {
-    const now = new Date();
-    const oldest = new Date(now.getTime() - WINDOW_MINUTES * 60_000);
-    try {
-      // Three queries per pass, whatever the number of pairs; computeStatus does the counting.
-      const [banks, reports, history] = await Promise.all([
-        db.query<Bank>('select id, name from banks order by id'),
-        db.query<{ origin: string; destination: string; created_at: Date }>(
-          'select origin, destination, created_at from reports where created_at > $1',
-          [oldest]
-        ),
-        db.query<HistoryRow>(HOURLY_HISTORY_SQL, [
-          new Date(now.getTime() - BASELINE_LOOKBACK_DAYS * 86_400_000),
-          new Date(now.getTime() - 3_600_000),
-          now
-        ])
-      ]);
-      const baselines = new Map(
-        history.rows.map((row) => [
-          pairKey(row.origin, row.destination),
-          { days: row.days, reports: row.reports }
-        ])
-      );
-      const status = computeStatus({
-        baselines,
-        banks: banks.rows,
-        reports: reports.rows.map((row): RecentReport => ({
-          origin: row.origin,
-          destination: row.destination,
-          createdAt: row.created_at
-        })),
-        now
-      });
-      await store.set(status);
-    } catch (err) {
-      // Keep the last snapshot: a stale status is better than none, and the next pass retries.
-      log.error({ err }, 'status pass failed');
-    }
-  }
-
   // A slow database must not stack passes, so a tick is skipped while one is still running.
   function runOnce(): Promise<void> {
-    inFlight ??= pass().finally(() => {
+    inFlight ??= runPass(deps).finally(() => {
       inFlight = undefined;
     });
     return inFlight;
@@ -108,7 +117,7 @@ export function createStatusWorker({ db, intervalMs, log, store }: StatusWorkerD
     runOnce,
     start() {
       if (timer) return;
-      timer = setInterval(() => void runOnce(), intervalMs);
+      timer = setInterval(() => void runOnce(), deps.intervalMs);
       void runOnce();
     },
     async stop() {

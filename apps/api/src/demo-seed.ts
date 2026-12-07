@@ -107,37 +107,54 @@ export interface SeedDemoCommandDeps {
   error: (line: string) => void;
 }
 
-// seedDemoCommand is the whole `seed:demo` command; seed-demo.ts only wires it to the terminal.
-// It returns the exit code.
-// eslint-disable-next-line max-lines-per-function -- Longer than the cap before #120. Tracking issue: #135.
-export async function seedDemoCommand(
-  env: NodeJS.ProcessEnv,
-  { createDb, ask, log, error }: SeedDemoCommandDeps
-): Promise<number> {
-  const databaseUrl = env.DATABASE_URL?.trim();
-  if (!databaseUrl) {
-    error('DATABASE_URL is not set. Copy .env.example to .env, or export the URL to seed.');
-    return 1;
+// The URL to seed, or the reason the command cannot run.
+function readDatabaseUrl(env: NodeJS.ProcessEnv): { url: string } | { problem: string } {
+  const url = env.DATABASE_URL?.trim();
+  if (!url) {
+    return {
+      problem: 'DATABASE_URL is not set. Copy .env.example to .env, or export the URL to seed.'
+    };
   }
-  if (effectiveHost(databaseUrl) === undefined) {
-    error(
-      'DATABASE_URL is not a valid PostgreSQL URL, so the seed cannot tell which database to use.'
-    );
-    return 1;
+  if (effectiveHost(url) === undefined) {
+    return {
+      problem:
+        'DATABASE_URL is not a valid PostgreSQL URL, so the seed cannot tell which database to use.'
+    };
   }
+  return { url };
+}
 
+// The person types the host name to confirm a database that is not local.
+function hostConfirmation(ask: SeedDemoCommandDeps['ask']): SeedDemoOptions['confirm'] {
   const pairs = DEMO_PAIRS.map((pair) => `${pair.origin} -> ${pair.destination}`).join(', ');
-  const confirm = async (host: string) => {
+  return async (host) => {
     const answer = await ask(
       `${host} is not a local database. The seed replaces the reports of ${pairs}.\n` +
         'Type the host name to continue: '
     );
     return answer.trim() === host;
   };
+}
 
-  const db = createDb(databaseUrl);
+// seedDemoCommand is the whole `seed:demo` command; seed-demo.ts only wires it to the terminal.
+// It returns the exit code.
+export async function seedDemoCommand(
+  env: NodeJS.ProcessEnv,
+  { createDb, ask, log, error }: SeedDemoCommandDeps
+): Promise<number> {
+  const input = readDatabaseUrl(env);
+  if ('problem' in input) {
+    error(input.problem);
+    return 1;
+  }
+
+  const db = createDb(input.url);
   try {
-    const result = await runSeedDemo({ databaseUrl, db, confirm });
+    const result = await runSeedDemo({
+      databaseUrl: input.url,
+      db,
+      confirm: hostConfirmation(ask)
+    });
     log(
       result.outcome === 'seeded'
         ? `Seeded ${result.reports} demo reports.`
