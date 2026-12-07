@@ -67,20 +67,22 @@ ni tienen secretos, pero sobran.
 
 ## Variables de entorno
 
-| Variable             | Valor por defecto            | Para qué sirve                                                                                                                          |
-| -------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`               | `3000`                       | Puerto en el que escucha la API. Render lo define.                                                                                      |
-| `HOST`               | `0.0.0.0`                    | Interfaz en la que escucha la API (ver arriba).                                                                                         |
-| `LOG_LEVEL`          | `info`                       | Nivel de detalle de los logs de Fastify: `fatal`, `error`, `warn`, `info`, `debug`, `trace` o `silent`. Otro valor detiene el arranque. |
-| `CORS_ORIGIN`        | sin valor: CORS apagado      | Dominio del frontend que puede llamar a la API desde el navegador, por ejemplo la URL de Vercel.                                        |
-| `NODE_ENV`           | `production` en la imagen    | Le dice a las librerías que corren en producción. El Dockerfile la fija; no hace falta pasarla.                                         |
-| `DATABASE_URL`       | sin valor: la API no arranca | URL de PostgreSQL. En local, la de `compose.yaml`; en producción, la del pooler de Supabase.                                            |
-| `DB_POOL_MAX`        | `10`                         | Conexiones abiertas a PostgreSQL como máximo, de 1 a 15 (el límite de Supabase).                                                        |
-| `STATUS_INTERVAL_MS` | `30000`                      | Cada cuántos milisegundos el worker recalcula el estado, de 1000 a 3600000 (#21).                                                       |
+| Variable             | Valor por defecto                         | Para qué sirve                                                                                                                          |
+| -------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`               | `3000`                                    | Puerto en el que escucha la API. Render lo define.                                                                                      |
+| `HOST`               | `0.0.0.0`                                 | Interfaz en la que escucha la API (ver arriba).                                                                                         |
+| `LOG_LEVEL`          | `info`                                    | Nivel de detalle de los logs de Fastify: `fatal`, `error`, `warn`, `info`, `debug`, `trace` o `silent`. Otro valor detiene el arranque. |
+| `CORS_ORIGIN`        | sin valor: CORS apagado                   | Dominio del frontend que puede llamar a la API desde el navegador, por ejemplo la URL de Vercel.                                        |
+| `NODE_ENV`           | `production` en la imagen                 | Le dice a las librerías que corren en producción. El Dockerfile la fija; no hace falta pasarla.                                         |
+| `DATABASE_URL`       | sin valor: la API no arranca              | URL de PostgreSQL. En local, la de `compose.yaml`; en producción, la del pooler de Supabase.                                            |
+| `REDIS_URL`          | sin valor: el estado vive solo en memoria | URL `redis://` o `rediss://` de Redis, para la caché del estado (#37). En local, `compose.yaml` publica un Redis en el puerto 6379.     |
+| `DB_POOL_MAX`        | `10`                                      | Conexiones abiertas a PostgreSQL como máximo, de 1 a 15 (el límite de Supabase).                                                        |
+| `STATUS_INTERVAL_MS` | `30000`                                   | Cada cuántos milisegundos el worker recalcula el estado, de 1000 a 3600000 (#21).                                                       |
 
 Si falta `DATABASE_URL`, o si `DB_POOL_MAX` no es un número de 1 a 15 (o `STATUS_INTERVAL_MS` no es un número válido), la API escribe el motivo y
-termina con código 1 antes de escuchar (#20). La URL de Redis llega con los límites (#30) o la
-caché (#37); quien la agregue primero la documenta en esta tabla y en `.env.example`. Los valores
+termina con código 1 antes de escuchar (#20). `REDIS_URL` es opcional: si falta, la API arranca y el
+estado vive solo en memoria; si no es una URL `redis://` o `rediss://`, la API también termina con
+código 1. Los valores
 reales nunca van en la imagen ni en el repositorio: en producción viven en las variables del servicio de Render.
 
 ## Construir y ejecutar la imagen en local

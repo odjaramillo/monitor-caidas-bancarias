@@ -17,9 +17,9 @@ flowchart LR
   U[Usuario<br/>navegador] -->|HTTPS| F[Frontend<br/>SvelteKit estático<br/>Vercel · CDN]
   U -->|HTTPS · JSON| A
   U -.->|token del CAPTCHA| T[Cloudflare Turnstile]
-  A -.->|Corte 2 · protocolo Redis · TLS| R[(Upstash Redis<br/>caché · límites)]
+  A -.->|con REDIS_URL · protocolo Redis · TLS| R[(Upstash Redis<br/>caché · límites)]
   A -->|protocolo PostgreSQL · TLS| P[(Supabase PostgreSQL<br/>fuente de verdad)]
-  W -.->|Corte 2 · protocolo Redis · TLS| R
+  W -.->|con REDIS_URL · protocolo Redis · TLS| R
   W -->|protocolo PostgreSQL · TLS| P
   A -.->|verifica el token| T
   A -.->|errores| S[Sentry]
@@ -28,9 +28,11 @@ flowchart LR
 ```
 
 Figura 1. Las líneas continuas son el tráfico de la aplicación hoy. Las punteadas son servicios
-externos, el despliegue y lo que llega en el Corte 2. La API todavía no usa Redis: el estado vive en
-la memoria del proceso hasta que entre la caché (#37). La API y el worker leen y escriben ese estado por
-el puerto `StatusStore` (#113), así que la caché cambia una implementación y no las rutas. Supabase, Upstash y el servicio de Render están en la
+externos, el despliegue, lo que llega en el Corte 2 y la conexión a Redis, que existe solo con
+`REDIS_URL`. Con esa variable, la API y el worker usan Redis para el estado (#37). Sin ella, el
+estado vive en la memoria del proceso. En producción, el equipo define la variable en Render (#64
+crea Upstash con Terraform). La API y el worker leen y escriben el estado por el puerto
+`StatusStore` (#113), así que la caché cambió una implementación y no las rutas. Supabase, Upstash y el servicio de Render están en la
 misma región, Oregon (`us-west-2`), para que cada consulta de la API a sus datos no cruce el país.
 
 El navegador descarga el frontend desde la CDN de Vercel y después llama a la API directamente. El
@@ -38,30 +40,30 @@ frontend no tiene servidor propio: son archivos estáticos (D3).
 
 ## Componentes
 
-| Componente            | Qué hace                                                                                                                      | Con quién se comunica y cómo                                                                                                                                                                       | Hoy                                                |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Frontend              | Muestra el estado de cada par de bancos, el formulario de reporte y el detalle por banco                                      | El navegador lo descarga de Vercel por HTTPS y desde ahí llama a la API con JSON                                                                                                                   | Estado y reporte (#7, #16). Falta el detalle (#25) |
-| API                   | Recibe reportes, los valida, frena el abuso y sirve el estado                                                                 | Recibe HTTPS del navegador. Escribe los reportes en PostgreSQL y lee el estado que el worker deja en memoria. En el Corte 2 lee el estado de la caché de Redis y verifica el CAPTCHA con Turnstile | `/reports` y `/status` (#5, #21)                   |
-| Worker                | Recalcula el nivel de cada par de bancos desde PostgreSQL y lo deja en memoria. En el Corte 2 lo escribe en la caché de Redis | Corre dentro del proceso de la API. Lee PostgreSQL. En el Corte 2 también escribe en Redis                                                                                                         | Estado en memoria cada 30 s (#6, #21)              |
-| PostgreSQL (Supabase) | Fuente de verdad: bancos, reportes y totales por hora                                                                         | Solo la API y el worker se conectan, con una URL de conexión que vive en las variables de Render                                                                                                   | Migrada y en producción (#8)                       |
-| Redis (Upstash)       | Estado temporal: caché del estado con 30 s de vida y contadores de límites                                                    | Solo la API y el worker se conectan, con TLS. Todo lo que guarda se puede reconstruir desde PostgreSQL                                                                                             | Base creada; la API todavía no la usa (#30, #37)   |
-| Cloudflare Turnstile  | CAPTCHA invisible contra bots                                                                                                 | El navegador obtiene un token; la API lo verifica contra Cloudflare antes de aceptar el reporte                                                                                                    | Corte 2 (#27)                                      |
-| Sentry                | Guarda los errores de la API con su contexto                                                                                  | La API le envía cada error por HTTPS                                                                                                                                                               | Corte 2 (#42)                                      |
-| Better Stack          | Monitorea que la API responda y la mantiene despierta (D5)                                                                    | Llama a `GET /health` cada 30 s                                                                                                                                                                    | Corte 2 (#43)                                      |
-| GitHub Actions        | CI en cada PR: lint, tipos, pruebas, build y arranque de la imagen, secretos y auditoría. CD al fusionar en `main`            | Lee el repositorio. El job `deploy` llama al Deploy Hook de Render y prueba `/health` (D23)                                                                                                        | CI y CD activos (#41)                              |
+| Componente            | Qué hace                                                                                                                                | Con quién se comunica y cómo                                                                                                                                                                                             | Hoy                                                                                             |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Frontend              | Muestra el estado de cada par de bancos, el formulario de reporte y el detalle por banco                                                | El navegador lo descarga de Vercel por HTTPS y desde ahí llama a la API con JSON                                                                                                                                         | Estado y reporte (#7, #16). Falta el detalle (#25)                                              |
+| API                   | Recibe reportes, los valida, frena el abuso y sirve el estado                                                                           | Recibe HTTPS del navegador. Escribe los reportes en PostgreSQL y lee el estado de la caché de Redis, o de la copia en memoria si no hay `REDIS_URL` o Redis falla (#37). En el Corte 2 verifica el CAPTCHA con Turnstile | `/reports` y `/status` (#5, #21)                                                                |
+| Worker                | Recalcula el nivel de cada par de bancos desde PostgreSQL y lo deja en memoria. Con `REDIS_URL` también lo escribe en la caché de Redis | Corre dentro del proceso de la API. Lee PostgreSQL. Con `REDIS_URL` también escribe en Redis (#37)                                                                                                                       | Estado en memoria y, con `REDIS_URL`, en Redis, cada 30 s (#6, #21, #37)                        |
+| PostgreSQL (Supabase) | Fuente de verdad: bancos, reportes y totales por hora                                                                                   | Solo la API y el worker se conectan, con una URL de conexión que vive en las variables de Render                                                                                                                         | Migrada y en producción (#8)                                                                    |
+| Redis (Upstash)       | Estado temporal: caché del estado con 30 s de vida (#37) y contadores de límites (#30)                                                  | Solo la API y el worker se conectan, con TLS. Todo lo que guarda se puede reconstruir desde PostgreSQL                                                                                                                   | Caché del estado hecha: la API la usa solo con `REDIS_URL`. Los límites siguen pendientes (#30) |
+| Cloudflare Turnstile  | CAPTCHA invisible contra bots                                                                                                           | El navegador obtiene un token; la API lo verifica contra Cloudflare antes de aceptar el reporte                                                                                                                          | Corte 2 (#27)                                                                                   |
+| Sentry                | Guarda los errores de la API con su contexto                                                                                            | La API le envía cada error por HTTPS                                                                                                                                                                                     | Corte 2 (#42)                                                                                   |
+| Better Stack          | Monitorea que la API responda y la mantiene despierta (D5)                                                                              | Llama a `GET /health` cada 30 s                                                                                                                                                                                          | Corte 2 (#43)                                                                                   |
+| GitHub Actions        | CI en cada PR: lint, tipos, pruebas, build y arranque de la imagen, secretos y auditoría. CD al fusionar en `main`                      | Lee el repositorio. El job `deploy` llama al Deploy Hook de Render y prueba `/health` (D23)                                                                                                                              | CI y CD activos (#41)                                                                           |
 
 ## Dónde vive el estado
 
 PostgreSQL es la fuente de verdad: si se pierde, se pierde la historia. El estado de cada par de
-bancos vive en la memoria del proceso. Es un estado derivado: el worker lo recalcula desde
+bancos vive en la memoria del proceso y, con `REDIS_URL`, también en la caché de Redis (#37). Es un estado derivado: el worker lo recalcula desde
 PostgreSQL en su primera pasada, apenas arranca el proceso. Por eso un reinicio no pierde datos.
 Solo deja `GET /status` en 503 hasta que termina esa pasada.
 
-Ese estado en memoria hace que la API tenga estado propio, y por eso hoy no se pueden agregar
-instancias. Cada instancia tendría su propio estado y su propio worker. Además, dos pools con el
+La copia en memoria hace que la API tenga estado propio, y por eso hoy no se pueden agregar
+instancias. Cada instancia tendría su propia copia y su propio worker. Además, dos pools con el
 valor por defecto de `DB_POOL_MAX`, 10, pasan las 15 conexiones de Supabase (sección 8 de la
-[propuesta](propuesta.md)). El camino es llevar el estado a la caché de Redis (#37) y que un solo
-proceso corra el worker. Así la API queda sin estado propio y se puede escalar en horizontal (#36).
+[propuesta](propuesta.md)). La caché de Redis (#37) ya deja que varias instancias lean el mismo estado.
+Falta que un solo proceso corra el worker. Así la API queda sin estado propio y se puede escalar en horizontal (#36).
 
 ## Los tres flujos
 
@@ -71,22 +73,23 @@ y guarda el reporte en PostgreSQL. En el Corte 2, antes de guardar, verifica el 
 PostgreSQL queda como siguiente paso del análisis de escalabilidad (D21, #36).
 
 **Calcular el estado.** Cada 30 s, el worker lee los reportes de PostgreSQL y recalcula el nivel de
-cada par de bancos. Deja el resultado en memoria. En el Corte 2 lo escribe en la caché de Redis
-(#37).
+cada par de bancos. Deja el resultado en memoria y, con `REDIS_URL`, lo escribe también en la
+caché de Redis con 30 s de vida (#37).
 
-**Ver el estado.** El navegador pide `GET /status`. La API responde desde el estado en memoria, sin
-consultar PostgreSQL.
+**Ver el estado.** El navegador pide `GET /status`. Con `REDIS_URL`, la API lee la caché de Redis. Si la
+llave no existe o Redis falla, responde desde la copia en memoria. Sin `REDIS_URL`, responde solo
+desde la copia en memoria. En ningún caso consulta PostgreSQL.
 
 ## Si algo falla
 
 Así responde el sistema hoy. La sección 7 de la [propuesta](propuesta.md) describe el plan con el
 stream de Redis, que salió con D21.
 
-| Falla                                        | Qué pasa hoy                                                                                                                                                                                                                |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PostgreSQL no responde                       | `POST /reports` responde 503 y el reporte no se guarda: el formulario pide intentar de nuevo. El worker registra el error y conserva el último estado, así que `GET /status` sigue respondiendo. `GET /health` responde 503 |
-| El contenedor se reinicia o Render lo duerme | Se pierde el estado en memoria. `GET /status` responde 503 hasta que termina la primera pasada del worker. Los reportes no se pierden: están en PostgreSQL                                                                  |
-| Redis no responde                            | No pasa nada: la API todavía no usa Redis. Cuando entren la caché y los límites, el plan es un modo degradado: la API guarda en PostgreSQL con un límite más estricto (#38)                                                 |
+| Falla                                        | Qué pasa hoy                                                                                                                                                                                                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PostgreSQL no responde                       | `POST /reports` responde 503 y el reporte no se guarda: el formulario pide intentar de nuevo. El worker registra el error y conserva el último estado, así que `GET /status` sigue respondiendo. `GET /health` responde 503   |
+| El contenedor se reinicia o Render lo duerme | Se pierde el estado en memoria. `GET /status` responde 503 hasta que termina la primera pasada del worker, salvo que Redis aún tenga la llave (vive 30 s). Los reportes no se pierden: están en PostgreSQL                    |
+| Redis no responde                            | `GET /status` responde desde la copia en memoria del proceso y el worker sigue escribiendo: el error se registra y el cliente se reconecta solo. Los límites (#30) y el modo degradado de PostgreSQL (#38) todavía no existen |
 
 Ante una falla de la base, la escritura prioriza la consistencia y la lectura, la disponibilidad:
 `POST /reports` no finge que guardó, y `GET /status` sirve el último estado calculado.

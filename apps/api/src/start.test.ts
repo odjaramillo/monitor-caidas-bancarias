@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ConfigError } from './config.js';
+import { createRedisClient } from './redis.js';
 import { createServer } from './start.js';
 import { TEST_DATABASE_URL } from './testing/database.js';
+import { TEST_REDIS_URL } from './testing/redis.js';
 
 describe('createServer', () => {
   it('refuses to build the server without DATABASE_URL', () => {
@@ -117,5 +119,72 @@ describe('createServer status worker', () => {
 
     await app.close();
     expect(stop).toHaveBeenCalledOnce();
+  });
+});
+
+describe('createServer status cache', () => {
+  it('keeps the status in memory only without REDIS_URL', () => {
+    const { app, redis } = createServer({ DATABASE_URL: TEST_DATABASE_URL }, { logger: false });
+    void app.close();
+
+    expect(redis).toBeUndefined();
+  });
+
+  it('refuses to build the server with an invalid REDIS_URL', () => {
+    expect(() => createServer({ DATABASE_URL: TEST_DATABASE_URL, REDIS_URL: 'http://x' })).toThrow(
+      ConfigError
+    );
+  });
+
+  it('saves the status in Redis for 30 seconds on every pass', async () => {
+    const { app, worker, redis } = createServer(
+      { DATABASE_URL: TEST_DATABASE_URL, REDIS_URL: TEST_REDIS_URL, STATUS_INTERVAL_MS: '60000' },
+      { logger: false }
+    );
+    const reader = createRedisClient(TEST_REDIS_URL, { error: () => undefined });
+    await reader.connect();
+    try {
+      await app.ready();
+      // onReady connects in the background, and a command fails while the client is offline.
+      await vi.waitFor(() => expect(redis?.isReady).toBe(true));
+      await worker.runOnce();
+
+      const res = await app.inject({ method: 'GET', url: '/status' });
+      const stored = await reader.get('status');
+      const ttl = await reader.ttl('status');
+
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(stored ?? 'null')).toEqual(res.json());
+      expect(ttl).toBeGreaterThanOrEqual(1);
+      expect(ttl).toBeLessThanOrEqual(30);
+    } finally {
+      await reader.del('status');
+      await reader.close();
+      await app.close();
+    }
+  });
+
+  it('serves the status from memory and logs when Redis is down', async () => {
+    // Nothing listens on port 1, so Redis refuses every connection.
+    const { app, worker } = createServer(
+      {
+        DATABASE_URL: TEST_DATABASE_URL,
+        REDIS_URL: 'redis://127.0.0.1:1',
+        STATUS_INTERVAL_MS: '60000'
+      },
+      { logger: false }
+    );
+    const logError = vi.spyOn(app.log, 'error');
+
+    await app.ready();
+    await worker.runOnce();
+    const res = await app.inject({ method: 'GET', url: '/status' });
+    await app.close();
+
+    expect(res.statusCode).toBe(200);
+    expect(logError).toHaveBeenCalledWith(
+      expect.objectContaining({ err: expect.anything() }),
+      'status cache write failed'
+    );
   });
 });
