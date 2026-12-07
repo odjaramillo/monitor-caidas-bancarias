@@ -6,7 +6,8 @@ import { createMemoryStatusStore } from './status-store.js';
 import { createStatusWorker, type WorkerLog } from './status-worker.js';
 
 // createServer wires the real dependencies from the environment. server.ts only listens.
-// It throws ConfigError before opening any connection when a required variable is missing.
+// It throws ConfigError before opening any connection when a variable is missing or invalid.
+// The logger level comes from LOG_LEVEL unless opts sets its own logger.
 export function createServer(env: NodeJS.ProcessEnv, opts: FastifyServerOptions = {}) {
   const config = loadConfig(env);
   const pool = createPool(config);
@@ -14,7 +15,10 @@ export function createServer(env: NodeJS.ProcessEnv, opts: FastifyServerOptions 
   const log: WorkerLog = { error: (obj, msg) => app.log.error(obj, msg) };
   const store = createMemoryStatusStore();
   const worker = createStatusWorker({ db: pool, intervalMs: config.statusIntervalMs, log, store });
-  const app = buildApp({ db: pool, statusStore: store }, opts);
+  const app = buildApp(
+    { db: pool, statusStore: store, corsOrigin: config.corsOrigin, commit: config.commit },
+    { logger: { level: config.logLevel }, ...opts }
+  );
 
   // An idle connection can drop (for example, when Supabase restarts). Log it instead of crashing.
   pool.on('error', (err) => app.log.error({ err }, 'idle database connection failed'));
@@ -26,5 +30,5 @@ export function createServer(env: NodeJS.ProcessEnv, opts: FastifyServerOptions 
     await pool.end();
   });
 
-  return { app, pool, worker };
+  return { app, pool, worker, config };
 }

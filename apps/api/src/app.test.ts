@@ -1,4 +1,4 @@
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import { createPool, type Db } from './db.js';
 import type { Status } from './levels.js';
@@ -38,20 +38,16 @@ describe('GET /health', () => {
 });
 
 describe('GET /health with the deployed commit', () => {
+  const deployedCommit = '7c10c71a2b3c4d5e6f708192a3b4c5d6e7f80912';
   // These tests only check the response shape, so a fake database that always answers is enough.
   const healthyDb: Db = { query: () => Promise.resolve({ rows: [] }) } as unknown as Db;
   const brokenDb: Db = {
     query: () => Promise.reject(new Error('connection refused'))
   } as unknown as Db;
 
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
   it('adds the commit that Render deployed, so the post-deploy check can tell the new deploy apart', async () => {
-    vi.stubEnv('RENDER_GIT_COMMIT', '7c10c71a2b3c4d5e6f708192a3b4c5d6e7f80912');
     const app = buildApp(
-      { db: healthyDb, statusStore: createMemoryStatusStore() },
+      { db: healthyDb, statusStore: createMemoryStatusStore(), commit: deployedCommit },
       { logger: false }
     );
     afterAll(() => app.close());
@@ -62,31 +58,26 @@ describe('GET /health with the deployed commit', () => {
     expect(res.json()).toEqual({
       status: 'ok',
       database: 'ok',
-      commit: '7c10c71a2b3c4d5e6f708192a3b4c5d6e7f80912'
+      commit: deployedCommit
     });
   });
 
-  it.each([undefined, '', '  '])(
-    'keeps exactly the existing fields when RENDER_GIT_COMMIT is %j',
-    async (value) => {
-      vi.stubEnv('RENDER_GIT_COMMIT', value);
-      const app = buildApp(
-        { db: healthyDb, statusStore: createMemoryStatusStore() },
-        { logger: false }
-      );
-      afterAll(() => app.close());
+  it('keeps exactly the existing fields without a commit', async () => {
+    const app = buildApp(
+      { db: healthyDb, statusStore: createMemoryStatusStore() },
+      { logger: false }
+    );
+    afterAll(() => app.close());
 
-      const res = await app.inject({ method: 'GET', url: '/health' });
+    const res = await app.inject({ method: 'GET', url: '/health' });
 
-      expect(res.statusCode).toBe(200);
-      expect(res.body).toBe('{"status":"ok","database":"ok"}');
-    }
-  );
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toBe('{"status":"ok","database":"ok"}');
+  });
 
   it('keeps the 503 answer unchanged when the database does not respond', async () => {
-    vi.stubEnv('RENDER_GIT_COMMIT', '7c10c71a2b3c4d5e6f708192a3b4c5d6e7f80912');
     const app = buildApp(
-      { db: brokenDb, statusStore: createMemoryStatusStore() },
+      { db: brokenDb, statusStore: createMemoryStatusStore(), commit: deployedCommit },
       { logger: false }
     );
     afterAll(() => app.close());

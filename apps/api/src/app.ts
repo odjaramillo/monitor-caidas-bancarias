@@ -1,5 +1,5 @@
 import cors from '@fastify/cors';
-import Fastify, { type FastifyServerOptions } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import type { Db } from './db.js';
 import { registerErrorHandler } from './errors.js';
 import { reportRoutes } from './reports.js';
@@ -9,10 +9,14 @@ export interface AppDeps {
   db: Db;
   // Holds the last status the worker computed, which is empty before the first pass finishes.
   statusStore: StatusStore;
+  // The one origin the browser may call from. Without it CORS stays off. Comes from loadConfig.
+  corsOrigin?: string;
+  // The commit Render deployed. Without it /health answers without the field. Comes from loadConfig.
+  commit?: string;
 }
 
 // buildApp creates the server without listening, so tests can call app.inject().
-// The database arrives as a dependency: tests pass the local database or a fake one.
+// Everything it needs arrives as a dependency: tests pass the local database or a fake one.
 export function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   const app = Fastify({
     ...opts,
@@ -22,28 +26,33 @@ export function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   });
 
   registerErrorHandler(app);
-  app.register(cors, { origin: process.env.CORS_ORIGIN ?? false });
+  app.register(cors, { origin: deps.corsOrigin ?? false });
 
-  // Render sets RENDER_GIT_COMMIT to the deployed commit. The post-deploy check compares it (docs/api.md).
-  // Outside Render the variable is not set, and /health answers without the field.
-  const commit = process.env.RENDER_GIT_COMMIT?.trim() || undefined;
+  healthRoute(app, deps);
+  reportRoutes(app, deps.db);
+  statusRoute(app, deps.statusStore);
 
-  // The uptime monitor and the post-deploy check call this route (docs/api.md).
+  return app;
+}
+
+// The uptime monitor and the post-deploy check call this route (docs/api.md).
+// The post-deploy check compares the commit with the one it deployed.
+function healthRoute(app: FastifyInstance, { db, commit }: AppDeps) {
   app.get('/health', async (req, reply) => {
     try {
-      await deps.db.query('select 1');
+      await db.query('select 1');
       return commit ? { status: 'ok', database: 'ok', commit } : { status: 'ok', database: 'ok' };
     } catch (err) {
       req.log.error({ err }, 'database health check failed');
       return reply.code(503).send({ status: 'error', database: 'unreachable' });
     }
   });
+}
 
-  reportRoutes(app, deps.db);
-
-  // Answers from the status store and never queries the database (docs/api.md): the worker keeps it fresh.
+// Answers from the status store and never queries the database (docs/api.md): the worker keeps it fresh.
+function statusRoute(app: FastifyInstance, store: StatusStore) {
   app.get('/status', async (_req, reply) => {
-    const status = await deps.statusStore.get();
+    const status = await store.get();
     if (!status) {
       return reply.code(503).send({
         statusCode: 503,
@@ -53,6 +62,4 @@ export function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
     }
     return status;
   });
-
-  return app;
 }

@@ -29,7 +29,8 @@ flowchart LR
 
 Figura 1. Las líneas continuas son el tráfico de la aplicación hoy. Las punteadas son servicios
 externos, el despliegue y lo que llega en el Corte 2. La API todavía no usa Redis: el estado vive en
-la memoria del proceso hasta que entre la caché (#37). Supabase, Upstash y el servicio de Render están en la
+la memoria del proceso hasta que entre la caché (#37). La API y el worker leen y escriben ese estado por
+el puerto `StatusStore` (#113), así que la caché cambia una implementación y no las rutas. Supabase, Upstash y el servicio de Render están en la
 misma región, Oregon (`us-west-2`), para que cada consulta de la API a sus datos no cruce el país.
 
 El navegador descarga el frontend desde la CDN de Vercel y después llama a la API directamente. El

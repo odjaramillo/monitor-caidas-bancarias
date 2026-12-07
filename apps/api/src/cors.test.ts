@@ -1,5 +1,5 @@
 import type { InjectOptions } from 'fastify';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import type { Db } from './db.js';
 import { createMemoryStatusStore } from './status-store.js';
@@ -9,18 +9,15 @@ const frontend = 'https://mcb.vercel.app';
 const db = { query: () => Promise.resolve({ rows: [] }) } as unknown as Db;
 
 describe('CORS', () => {
-  let previous: string | undefined;
-  beforeEach(() => {
-    previous = process.env.CORS_ORIGIN;
-    process.env.CORS_ORIGIN = frontend;
-  });
-  afterEach(() => {
-    if (previous === undefined) delete process.env.CORS_ORIGIN;
-    else process.env.CORS_ORIGIN = previous;
-  });
-
-  async function inject(opts: InjectOptions) {
-    const app = buildApp({ db, statusStore: createMemoryStatusStore() }, { logger: false });
+  // Without a second argument the app allows the frontend. Pass {} to build it without CORS.
+  async function inject(
+    opts: InjectOptions,
+    deps: { corsOrigin?: string } = { corsOrigin: frontend }
+  ) {
+    const app = buildApp(
+      { db, statusStore: createMemoryStatusStore(), ...deps },
+      { logger: false }
+    );
     const res = await app.inject(opts);
     await app.close();
     return res;
@@ -60,9 +57,7 @@ describe('CORS', () => {
   });
 
   it('stays off without CORS_ORIGIN', async () => {
-    delete process.env.CORS_ORIGIN;
-
-    const res = await inject({ method: 'GET', url: '/health', headers: { origin: frontend } });
+    const res = await inject({ method: 'GET', url: '/health', headers: { origin: frontend } }, {});
 
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
