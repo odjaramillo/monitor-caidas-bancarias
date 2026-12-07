@@ -188,6 +188,17 @@ describe('CI contract', () => {
     expect(runs[runs.indexOf('pnpm test') + 1]).toBe('pnpm coverage:check');
   });
 
+  // The status cache tests and the browser tests need a real Redis (#37). The parser reads no
+  // services or env, so this test reads the text of the job.
+  it('gives the checks job a Redis service and a REDIS_URL that points to localhost', () => {
+    const text = readFileSync(join(workflowsDir, 'ci.yml'), 'utf8');
+    const checks = text.match(/^ {2}checks:\n(?:(?: {4}.*)?\n)*/m)?.[0] ?? '';
+    expect(checks, 'text of the checks job').not.toBe('');
+    expect(checks).toMatch(/^ {6}redis:\n {8}image: redis:\d+(-alpine)?$/m);
+    expect(checks).toMatch(/^ {10}--health-cmd "redis-cli ping"$/m);
+    expect(checks).toMatch(/^ {4}env:\n(?: {6}.*\n)*? {6}REDIS_URL: redis:\/\/localhost:6379$/m);
+  });
+
   it('has no job with only setup steps', () => {
     expect(noOpJobs(jobs)).toEqual([]);
   });
