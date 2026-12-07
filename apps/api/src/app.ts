@@ -1,6 +1,7 @@
 import cors from '@fastify/cors';
 import Fastify, { type FastifyServerOptions } from 'fastify';
 import type { Db } from './db.js';
+import { registerErrorHandler } from './errors.js';
 import { reportRoutes } from './reports.js';
 import type { StatusStore } from './status-store.js';
 
@@ -20,6 +21,7 @@ export function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false } }
   });
 
+  registerErrorHandler(app);
   app.register(cors, { origin: process.env.CORS_ORIGIN ?? false });
 
   // Render sets RENDER_GIT_COMMIT to the deployed commit. The post-deploy check compares it (docs/api.md).
