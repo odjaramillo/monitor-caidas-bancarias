@@ -41,7 +41,7 @@ Evidencia de lo que ya está `parcial` o `hecho`:
   https://monitor-caidas-bancarias.onrender.com (README, #8, #22). El 22-10-2026 un reporte enviado desde un teléfono
   apareció en la pantalla de estado. Falta el checklist de la entrega final (#68).
 - **E3.** [`arquitectura.md`](arquitectura.md) tiene el diagrama con frontend, API, persistencia, caché y servicios
-  externos, y cómo se comunica cada componente (#10). Falta mantenerlo actualizado en el Corte 2 (#47) y en el informe (#58).
+  externos, y cómo se comunica cada componente (#10). Se actualizó para el Corte 2, con los componentes nuevos y qué pasa si cae cada uno (#47). Falta llevarlo al informe (#58).
 - **E4.** [`propuesta.md`](propuesta.md) presenta el problema, los usuarios objetivo y el alcance del MVP (#11), y el
   equipo la aprobó (#50). Sus datos tienen fuente (#52). Falta llevarlo al informe (#56).
 - **E5.** La persistencia existe: las tablas `banks` y `reports` salen de una migración versionada, y la
