@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { ConfigError } from './config.js';
+import type { SentrySdk } from './error-reporter.js';
 import { createRedisClient } from './redis.js';
 import { createServer } from './start.js';
 import { TEST_DATABASE_URL } from './testing/database.js';
@@ -349,5 +350,119 @@ describe('createServer proxy depth', () => {
     await server.app.close();
 
     expect([first.statusCode, other.statusCode]).toEqual([201, 429]);
+  });
+});
+
+// The fake has the shape of the Sentry SDK and keeps every call. No event reaches the network.
+function fakeSentry() {
+  const calls: string[] = [];
+  const scope = { setTag: vi.fn(), setExtra: vi.fn() };
+  const sdk = {
+    init: vi.fn(() => calls.push('init')),
+    withScope: vi.fn((callback: (scope: unknown) => void) => callback(scope)),
+    captureException: vi.fn(() => calls.push('capture')),
+    flush: vi.fn(async () => {
+      calls.push('flush');
+      return true;
+    })
+  };
+  return { calls, scope, sdk, asSdk: sdk as unknown as SentrySdk };
+}
+
+describe('createServer error reporting', () => {
+  const dsn = 'https://public@o0.ingest.example.invalid/1';
+
+  it('starts no Sentry SDK without SENTRY_DSN, and an error stays local', async () => {
+    const { sdk, asSdk } = fakeSentry();
+    const { app, errorReporter } = createServer(
+      { DATABASE_URL: TEST_DATABASE_URL },
+      { logger: false },
+      { sdk: asSdk }
+    );
+    app.get('/boom', async () => {
+      throw new Error('boom');
+    });
+
+    const res = await app.inject({ method: 'GET', url: '/boom' });
+    await app.close();
+
+    expect(res.statusCode).toBe(500);
+    expect(errorReporter.flush).toBeUndefined();
+    expect(sdk.init).not.toHaveBeenCalled();
+    expect(sdk.captureException).not.toHaveBeenCalled();
+    expect(sdk.flush).not.toHaveBeenCalled();
+  });
+
+  it('refuses to build the server with an invalid SENTRY_DSN', () => {
+    expect(() => createServer({ DATABASE_URL: TEST_DATABASE_URL, SENTRY_DSN: 'http://x' })).toThrow(
+      ConfigError
+    );
+  });
+
+  it('starts the SDK with the DSN and the deployed commit as release', async () => {
+    const { sdk, asSdk } = fakeSentry();
+    const { app } = createServer(
+      { DATABASE_URL: TEST_DATABASE_URL, SENTRY_DSN: dsn, RENDER_GIT_COMMIT: '7c10c71' },
+      { logger: false },
+      { sdk: asSdk }
+    );
+    await app.close();
+
+    expect(sdk.init.mock.calls[0]).toMatchObject([{ dsn, release: '7c10c71' }]);
+  });
+
+  it('sends an error that ends as a 5xx to Sentry with its route', async () => {
+    const { sdk, scope, asSdk } = fakeSentry();
+    const { app } = createServer(
+      { DATABASE_URL: TEST_DATABASE_URL, SENTRY_DSN: dsn },
+      { logger: false },
+      { sdk: asSdk }
+    );
+    const err = new Error('boom');
+    app.get('/boom', async () => {
+      throw err;
+    });
+
+    const res = await app.inject({ method: 'GET', url: '/boom' });
+    await app.close();
+
+    expect(res.statusCode).toBe(500);
+    expect(sdk.captureException.mock.calls).toEqual([[err]]);
+    expect(scope.setTag).toHaveBeenCalledWith('route', '/boom');
+    expect(scope.setTag).toHaveBeenCalledWith('statusCode', 500);
+  });
+
+  it('flushes Sentry for at most 2 seconds when the server closes, after the worker stops', async () => {
+    const { calls, sdk, asSdk } = fakeSentry();
+    const { app, worker } = createServer(
+      { DATABASE_URL: TEST_DATABASE_URL, SENTRY_DSN: dsn },
+      { logger: false },
+      { sdk: asSdk }
+    );
+    const stop = vi.spyOn(worker, 'stop').mockImplementation(async () => {
+      calls.push('stop');
+    });
+    await app.ready();
+
+    await app.close();
+
+    expect(sdk.flush).toHaveBeenCalledExactlyOnceWith(2000);
+    expect(calls).toEqual(['init', 'stop', 'flush']);
+    stop.mockRestore();
+  });
+
+  it('closes the database pool even when the flush fails', async () => {
+    const { sdk, asSdk } = fakeSentry();
+    sdk.flush.mockRejectedValue(new Error('network down'));
+    const { app, pool } = createServer(
+      { DATABASE_URL: TEST_DATABASE_URL, SENTRY_DSN: dsn },
+      { logger: false },
+      { sdk: asSdk }
+    );
+    await app.ready();
+
+    await app.close();
+
+    expect(pool.ended).toBe(true);
   });
 });

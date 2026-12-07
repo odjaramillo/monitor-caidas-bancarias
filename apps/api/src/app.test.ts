@@ -1,6 +1,7 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from './app.js';
 import { createPool, type Db } from './db.js';
+import type { ErrorReporter } from './error-reporter.js';
 import type { Status } from './levels.js';
 import { createMemoryRateLimiter } from './rate-limiter.js';
 import { createMemoryStatusStore } from './status-store.js';
@@ -189,5 +190,49 @@ describe('GET /status', () => {
     const after = await app.inject({ method: 'GET', url: '/status' });
 
     expect([before.statusCode, after.statusCode]).toEqual([503, 200]);
+  });
+});
+
+describe('the error reporter of buildApp', () => {
+  const untouchableDb: Db = { query: () => Promise.reject(new Error('unused')) } as unknown as Db;
+  const brokenStore = {
+    get: () => Promise.reject(new Error('store broke')),
+    set: () => Promise.resolve()
+  };
+
+  it('receives a route that fails with the route pattern and the 500', async () => {
+    const capture = vi.fn<ErrorReporter['capture']>();
+    const app = buildApp(
+      {
+        db: untouchableDb,
+        rateLimiter: createMemoryRateLimiter(),
+        statusStore: brokenStore,
+        errorReporter: { capture }
+      },
+      { logger: false }
+    );
+    afterAll(() => app.close());
+
+    const res = await app.inject({ method: 'GET', url: '/status' });
+
+    expect(res.statusCode).toBe(500);
+    expect(capture).toHaveBeenCalledOnce();
+    expect(capture.mock.calls[0]?.[1]).toMatchObject({
+      route: '/status',
+      method: 'GET',
+      statusCode: 500
+    });
+  });
+
+  it('is optional: without it a failing route still answers 500', async () => {
+    const app = buildApp(
+      { db: untouchableDb, rateLimiter: createMemoryRateLimiter(), statusStore: brokenStore },
+      { logger: false }
+    );
+    afterAll(() => app.close());
+
+    const res = await app.inject({ method: 'GET', url: '/status' });
+
+    expect(res.statusCode).toBe(500);
   });
 });

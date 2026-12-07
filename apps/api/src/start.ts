@@ -2,6 +2,13 @@ import type { FastifyServerOptions } from 'fastify';
 import { buildApp } from './app.js';
 import { loadConfig, type Config } from './config.js';
 import { createPool, type Db } from './db.js';
+import {
+  createNoopErrorReporter,
+  createSentryErrorReporter,
+  SENTRY_FLUSH_TIMEOUT_MS,
+  type ErrorReporter,
+  type SentryReporterOptions
+} from './error-reporter.js';
 import { createMemoryRateLimiter, createRedisRateLimiter } from './rate-limiter.js';
 import { connectInBackground, createRedisClient, type RedisClient } from './redis.js';
 import { createCachedStatusStore, createRedisStatusStore } from './status-cache.js';
@@ -23,10 +30,29 @@ function createRateLimiter(redis: RedisClient | undefined) {
   return redis ? createRedisRateLimiter(redis) : createMemoryRateLimiter();
 }
 
-function appDeps(config: Config, pool: Db, store: StatusStore, redis: RedisClient | undefined) {
+// The errors go to Sentry only when SENTRY_DSN is set. Without it the API sends nothing (#42).
+// The release is the deployed commit, so each error links to the code that raised it.
+function createErrorReporter(
+  config: Config,
+  sentry: Pick<SentryReporterOptions, 'sdk' | 'transport'>
+): ErrorReporter {
+  if (!config.sentryDsn) return createNoopErrorReporter();
+  return createSentryErrorReporter({ dsn: config.sentryDsn, release: config.commit, ...sentry });
+}
+
+interface Wiring {
+  config: Config;
+  pool: Db;
+  store: StatusStore;
+  redis: RedisClient | undefined;
+  errorReporter: ErrorReporter;
+}
+
+function appDeps({ config, pool, store, redis, errorReporter }: Wiring) {
   return {
     db: pool,
     statusStore: store,
+    errorReporter,
     corsOrigin: config.corsOrigin,
     commit: config.commit,
     rateLimiter: createRateLimiter(redis),
@@ -47,11 +73,36 @@ function serverOptions(config: Config, opts: FastifyServerOptions): FastifyServe
   };
 }
 
+interface Resources {
+  worker: ReturnType<typeof createStatusWorker>;
+  errorReporter: ErrorReporter;
+  redis: RedisClient | undefined;
+  pool: ReturnType<typeof createPool>;
+}
+
+async function shutDown({ worker, errorReporter, redis, pool }: Resources) {
+  await worker.stop();
+  // The last errors leave before the process ends. The flush never fails and waits at most 2 s.
+  await errorReporter.flush?.(SENTRY_FLUSH_TIMEOUT_MS);
+  // The pool closes even when the Redis close fails. The error still reaches app.close().
+  try {
+    await redis?.close();
+  } finally {
+    await pool.end();
+  }
+}
+
 // createServer wires the real dependencies from the environment. server.ts only listens.
 // It throws ConfigError before opening any connection when a variable is missing or invalid.
 // The logger level comes from LOG_LEVEL unless opts sets its own logger.
-export function createServer(env: NodeJS.ProcessEnv, opts: FastifyServerOptions = {}) {
+// Tests pass `sentry` to replace the Sentry SDK or its transport, so no event reaches the network.
+export function createServer(
+  env: NodeJS.ProcessEnv,
+  opts: FastifyServerOptions = {},
+  sentry: Pick<SentryReporterOptions, 'sdk' | 'transport'> = {}
+) {
   const config = loadConfig(env);
+  const errorReporter = createErrorReporter(config, sentry);
   const pool = createPool(config);
   // The worker needs the app logger, and the app needs the worker's snapshot: the log is read lazily.
   const log: WorkerLog = { error: (obj, msg) => app.log.error(obj, msg) };
@@ -63,7 +114,8 @@ export function createServer(env: NodeJS.ProcessEnv, opts: FastifyServerOptions 
     log,
     store
   });
-  const app = buildApp(appDeps(config, pool, store, redis), serverOptions(config, opts));
+  const wiring = { config, pool, store, redis, errorReporter };
+  const app = buildApp(appDeps(wiring), serverOptions(config, opts));
 
   // An idle connection can drop (for example, when Supabase restarts). Log it instead of crashing.
   pool.on('error', (err) => app.log.error({ err }, 'idle database connection failed'));
@@ -73,15 +125,7 @@ export function createServer(env: NodeJS.ProcessEnv, opts: FastifyServerOptions 
     worker.start();
   });
   // app.close() runs this hook, so SIGTERM stops the interval first and then closes the pools.
-  app.addHook('onClose', async () => {
-    await worker.stop();
-    // The pool closes even when the Redis close fails. The error still reaches app.close().
-    try {
-      await redis?.close();
-    } finally {
-      await pool.end();
-    }
-  });
+  app.addHook('onClose', () => shutDown({ worker, errorReporter, redis, pool }));
 
-  return { app, pool, worker, config, redis };
+  return { app, pool, worker, config, redis, errorReporter };
 }
