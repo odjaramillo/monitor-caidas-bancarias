@@ -3,6 +3,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type { Status } from './levels.js';
 import { createRedisClient, type RedisClient } from './redis.js';
 import {
+  CACHE_TIMEOUT_MS,
+  LOG_THROTTLE_MS,
   STATUS_KEY,
   STATUS_TTL_SECONDS,
   createCachedStatusStore,
@@ -130,6 +132,124 @@ describe('createCachedStatusStore', () => {
     const { store } = setup(createMemoryStatusStore());
 
     expect(await store.get()).toBeUndefined();
+  });
+});
+
+describe('createCachedStatusStore with a cache that stops answering', () => {
+  const hanging: StatusStore = {
+    get: () => new Promise(() => undefined),
+    set: () => new Promise(() => undefined)
+  };
+  const timedOut = (ms: number) =>
+    expect.objectContaining({ message: `status cache timed out after ${ms} ms` });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('waits at most 500 ms by default', () => {
+    expect(CACHE_TIMEOUT_MS).toBe(500);
+  });
+
+  it('reads the memory copy and logs when the cache read hangs', async () => {
+    vi.useFakeTimers();
+    const memory = createMemoryStatusStore();
+    const log = { error: vi.fn() };
+    const store = createCachedStatusStore({ cache: hanging, memory, log });
+    await memory.set(older);
+
+    const read = store.get();
+    await vi.advanceTimersByTimeAsync(CACHE_TIMEOUT_MS);
+
+    expect(await read).toBe(older);
+    expect(log.error).toHaveBeenCalledWith(
+      { err: timedOut(CACHE_TIMEOUT_MS) },
+      'status cache read failed'
+    );
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('saves the memory copy and logs when the cache write hangs', async () => {
+    vi.useFakeTimers();
+    const memory = createMemoryStatusStore();
+    const log = { error: vi.fn() };
+    const store = createCachedStatusStore({ cache: hanging, memory, log });
+
+    const write = store.set(status);
+    await vi.advanceTimersByTimeAsync(CACHE_TIMEOUT_MS);
+
+    await expect(write).resolves.toBeUndefined();
+    expect(await memory.get()).toBe(status);
+    expect(log.error).toHaveBeenCalledWith(
+      { err: timedOut(CACHE_TIMEOUT_MS) },
+      'status cache write failed'
+    );
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('uses the timeout it receives', async () => {
+    vi.useFakeTimers();
+    const memory = createMemoryStatusStore();
+    const log = { error: vi.fn() };
+    const store = createCachedStatusStore({ cache: hanging, memory, log, timeoutMs: 50 });
+
+    const write = store.set(status);
+    await vi.advanceTimersByTimeAsync(50);
+    await write;
+
+    expect(log.error).toHaveBeenCalledWith({ err: timedOut(50) }, 'status cache write failed');
+  });
+
+  it('leaves no timer behind when the cache answers at once', async () => {
+    vi.useFakeTimers();
+    const cache = createMemoryStatusStore();
+    const memory = createMemoryStatusStore();
+    const log = { error: vi.fn() };
+    const store = createCachedStatusStore({ cache, memory, log });
+
+    await store.set(status);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(await store.get()).toBe(status);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(log.error).not.toHaveBeenCalled();
+  });
+
+  it('logs a failed cache read once per throttle window', async () => {
+    const err = new Error('redis is down');
+    const cache: StatusStore = { get: () => Promise.reject(err), set: () => Promise.reject(err) };
+    const memory = createMemoryStatusStore();
+    const log = { error: vi.fn() };
+    let clock = 1_000_000;
+    const store = createCachedStatusStore({ cache, memory, log, now: () => clock });
+
+    await store.get();
+    clock += 1;
+    await store.get();
+    clock += LOG_THROTTLE_MS - 2;
+    await store.get();
+    expect(log.error).toHaveBeenCalledTimes(1);
+
+    clock += 1;
+    await store.get();
+    expect(log.error).toHaveBeenCalledTimes(2);
+    expect(LOG_THROTTLE_MS).toBe(30_000);
+  });
+
+  it('does not throttle the log of a failed cache write', async () => {
+    const err = new Error('redis is down');
+    const cache: StatusStore = { get: () => Promise.reject(err), set: () => Promise.reject(err) };
+    const log = { error: vi.fn() };
+    const store = createCachedStatusStore({
+      cache,
+      memory: createMemoryStatusStore(),
+      log,
+      now: () => 1_000_000
+    });
+
+    await store.set(status);
+    await store.set(status);
+
+    expect(log.error).toHaveBeenCalledTimes(2);
   });
 });
 

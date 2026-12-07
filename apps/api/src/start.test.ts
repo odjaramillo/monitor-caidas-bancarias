@@ -164,6 +164,25 @@ describe('createServer status cache', () => {
     }
   });
 
+  it('closes the database pool even when closing Redis fails', async () => {
+    const { app, pool, redis } = createServer(
+      { DATABASE_URL: TEST_DATABASE_URL, REDIS_URL: TEST_REDIS_URL },
+      { logger: false }
+    );
+    if (!redis) throw new Error('expected a Redis client');
+    const close = vi.spyOn(redis, 'close').mockRejectedValue(new Error('close failed'));
+    await app.ready();
+    await vi.waitFor(() => expect(redis.isReady).toBe(true));
+
+    try {
+      await expect(app.close()).rejects.toThrow('close failed');
+      expect(pool.ended).toBe(true);
+    } finally {
+      close.mockRestore();
+      await redis.close();
+    }
+  });
+
   it('serves the status from memory and logs when Redis is down', async () => {
     // Nothing listens on port 1, so Redis refuses every connection.
     const { app, worker } = createServer(

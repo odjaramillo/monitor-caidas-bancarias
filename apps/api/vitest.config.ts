@@ -20,10 +20,10 @@ export default defineConfig({
       // CI fails when coverage rises above these numbers, so run pnpm coverage:ratchet (issue #120).
       // Never lower them to make CI green.
       thresholds: {
-        statements: 93.44,
-        branches: 98.56,
-        functions: 98.85,
-        lines: 93.1
+        statements: 93.85,
+        branches: 98.63,
+        functions: 98.93,
+        lines: 93.45
       }
     }
   }

@@ -49,8 +49,12 @@ export function createServer(env: NodeJS.ProcessEnv, opts: FastifyServerOptions 
   // app.close() runs this hook, so SIGTERM stops the interval first and then closes the pools.
   app.addHook('onClose', async () => {
     await worker.stop();
-    await redis?.close();
-    await pool.end();
+    // The pool closes even when the Redis close fails. The error still reaches app.close().
+    try {
+      await redis?.close();
+    } finally {
+      await pool.end();
+    }
   });
 
   return { app, pool, worker, config, redis };
