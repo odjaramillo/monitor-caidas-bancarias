@@ -27,6 +27,8 @@ export interface Config {
   corsOrigin: string | undefined;
   // The commit Render deployed (RENDER_GIT_COMMIT). Undefined outside Render.
   commit: string | undefined;
+  // The Redis that caches the status (#37). Undefined keeps the status in memory only.
+  redisUrl: string | undefined;
 }
 
 // Thrown when the environment is missing a value the API cannot start without.
@@ -52,7 +54,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     host: optional(env.HOST) ?? DEFAULT_HOST,
     logLevel: parseLogLevel(env.LOG_LEVEL),
     corsOrigin: optional(env.CORS_ORIGIN),
-    commit: optional(env.RENDER_GIT_COMMIT)
+    commit: optional(env.RENDER_GIT_COMMIT),
+    redisUrl: parseRedisUrl(env.REDIS_URL)
   };
 }
 
@@ -104,4 +107,16 @@ function parseLogLevel(raw: string | undefined): LogLevel {
     throw new ConfigError(`LOG_LEVEL must be one of ${LOG_LEVELS.join(', ')}, got "${raw}".`);
   }
   return known;
+}
+
+// The message never prints the value: a Redis URL carries the password.
+function parseRedisUrl(raw: string | undefined): string | undefined {
+  const value = optional(raw);
+  if (value === undefined) return undefined;
+
+  const protocol = URL.canParse(value) ? new URL(value).protocol : undefined;
+  if (protocol !== 'redis:' && protocol !== 'rediss:') {
+    throw new ConfigError('REDIS_URL must be a redis:// or rediss:// URL.');
+  }
+  return value;
 }

@@ -36,12 +36,54 @@ Un reporte por cada persona que avisa que un pago falló. Es lo único que crece
 
 ## Qué tiene estado
 
-| Componente | ¿Tiene estado? | Qué pasa si se reinicia o se pierde                                          |
-| ---------- | -------------- | ---------------------------------------------------------------------------- |
-| PostgreSQL | Sí             | Es la fuente de verdad. Supabase lo respalda; el plan de recuperación es #40 |
-| Redis      | Temporal       | Caché y límites (Corte 2). Todo se puede reconstruir desde PostgreSQL        |
-| API/worker | No             | Se reinicia sin perder nada: lo que necesita lo lee de PostgreSQL o de Redis |
-| Frontend   | No             | Son archivos estáticos                                                       |
+| Componente | ¿Tiene estado? | Qué pasa si se reinicia o se pierde                                                    |
+| ---------- | -------------- | -------------------------------------------------------------------------------------- |
+| PostgreSQL | Sí             | Es la fuente de verdad. Supabase lo respalda; el plan de recuperación es #40           |
+| Redis      | Temporal       | Caché del estado (#37) y límites (Corte 2). Todo se puede reconstruir desde PostgreSQL |
+| API/worker | No             | Se reinicia sin perder nada: lo que necesita lo lee de PostgreSQL o de Redis           |
+| Frontend   | No             | Son archivos estáticos                                                                 |
+
+## Redis: la caché del estado
+
+La API usa Redis solo si `REDIS_URL` está definida (#37). Sin esa variable, el estado vive en la
+memoria del proceso, como antes. Los contadores de límites (#30) llegan después y usarán otras
+llaves.
+
+| Qué           | Valor                                                                |
+| ------------- | -------------------------------------------------------------------- |
+| Llave         | `status`, una sola                                                   |
+| Valor         | El último estado completo, como JSON: la respuesta de `GET /status`  |
+| Tamaño        | Unos pocos KB: los 100 pares con su nivel, sus reportes y su mensaje |
+| Vida          | 30 segundos (`SET` con `EX 30`)                                      |
+| Quién escribe | El worker, en cada pasada                                            |
+| Quién lee     | `GET /status`                                                        |
+
+**Qué se guarda.** Una sola llave, porque la pantalla pide los 100 pares juntos y el worker los
+calcula juntos. El valor es el estado ya calculado, no los reportes: PostgreSQL sigue siendo la
+fuente de verdad.
+
+**Por qué 30 segundos.**
+
+- El worker recalcula cada 30 s (`STATUS_INTERVAL_MS`). Con 30 s de vida, un worker detenido no
+  deja en la caché un estado más viejo que un intervalo.
+- El frontend avisa si el estado tiene más de 3 minutos (#26), así que ese aviso no depende de la
+  caché.
+- Entre el vencimiento y la siguiente escritura puede haber un instante sin llave. En ese hueco, la
+  API responde con la copia en memoria del proceso.
+
+**Cómo se invalida.**
+
+- El worker sobrescribe la llave en cada pasada.
+- Si el worker se detiene, el tiempo de vida la borra.
+- Nada más la borra.
+- Todo se puede reconstruir desde PostgreSQL: si la llave se pierde, la siguiente pasada la crea de
+  nuevo.
+
+No hace falta invalidar a mano.
+
+**Si Redis falla.** Una lectura que falla o no encuentra la llave se responde con la copia en
+memoria, y el error se registra. Una escritura que falla también se registra, y el worker sigue con
+la siguiente pasada. La API arranca aunque Redis no responda.
 
 ## Cómo aplicar el esquema
 
