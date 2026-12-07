@@ -58,6 +58,24 @@ export const PRIVATE_DATA_OFF: NonNullable<NodeOptions['dataCollection']> = {
   queues: false
 };
 
+// The names that the installed SDK gives to two default integrations. The reporter removes both.
+// Fastify captures each route error before the error handler of errors.ts, without the route tags.
+// The SDK then drops the tagged report of the same error. So errors.ts must be the only reporter.
+// OnUnhandledRejection only warns by default, so Node no longer exits. The reporter adds it again
+// in strict mode: it captures the rejection, then exits with code 1 like Node does.
+// @sentry/node does not export the Integration type, so the file reads it from addIntegration.
+type Integration = Parameters<typeof Sentry.addIntegration>[0];
+
+export const REPLACED_INTEGRATIONS: readonly string[] = ['Fastify', 'OnUnhandledRejection'];
+
+// Receives the default integrations of the SDK and returns the ones that this reporter keeps.
+export function chooseIntegrations(defaults: Integration[]): Integration[] {
+  return [
+    ...defaults.filter((integration) => !REPLACED_INTEGRATIONS.includes(integration.name)),
+    Sentry.onUnhandledRejectionIntegration({ mode: 'strict' })
+  ];
+}
+
 const TAG_KEYS = ['route', 'method', 'statusCode'] as const;
 
 function describeScope(scope: Scope, context: ErrorContext) {
@@ -68,15 +86,16 @@ function describeScope(scope: Scope, context: ErrorContext) {
   if (context.requestId !== undefined) scope.setExtra('requestId', context.requestId);
 }
 
-// Starts the SDK. It sends no tracing and no personal data. Process crashes (uncaughtException and
-// unhandledRejection) are covered by the integrations that the SDK enables by default.
+// Starts the SDK. It sends no personal data. Without tracesSampleRate the SDK starts no tracing.
+// The value 0 is not the same: it turns the tracing integrations on. The SDK still reports process
+// crashes (uncaughtException and unhandledRejection), and the process still exits after them.
 export function createSentryErrorReporter(options: SentryReporterOptions): ErrorReporter {
   const { dsn, release, sdk = Sentry, transport } = options;
   sdk.init({
     dsn,
     release,
     dataCollection: PRIVATE_DATA_OFF,
-    tracesSampleRate: 0,
+    integrations: chooseIntegrations,
     beforeSend: stripRequestData,
     ...(transport && { transport })
   });
