@@ -8,6 +8,16 @@ export const DEFAULT_STATUS_INTERVAL_MS = 30_000;
 const MIN_STATUS_INTERVAL_MS = 1_000;
 const MAX_STATUS_INTERVAL_MS = 3_600_000;
 
+// The limits on POST /reports (#30). A person reports a pair once per window.
+// The IP limit is a ceiling for a whole network (a school or a mobile carrier shares one address).
+export const DEFAULT_RATE_LIMIT_IP_MAX = 60;
+export const DEFAULT_RATE_LIMIT_WINDOW_SECONDS = 900;
+// Render puts one proxy in front of the API, so the client address is the last hop.
+export const DEFAULT_TRUST_PROXY_HOPS = 1;
+const MAX_RATE_LIMIT_WINDOW_SECONDS = 86_400;
+const MAX_RATE_LIMIT_IP_MAX = 10_000;
+const MAX_TRUST_PROXY_HOPS = 5;
+
 export const DEFAULT_PORT = 3000;
 // Inside a container, 0.0.0.0 is required so traffic from outside the container reaches the server.
 export const DEFAULT_HOST = '0.0.0.0';
@@ -29,6 +39,13 @@ export interface Config {
   commit: string | undefined;
   // The Redis that caches the status (#37). Undefined keeps the status in memory only.
   redisUrl: string | undefined;
+  // How many reports one IP may send in each window (#30).
+  rateLimitIpMax: number;
+  rateLimitIpWindowSeconds: number;
+  // The window in which a device may report a pair once (#30).
+  rateLimitDeviceWindowSeconds: number;
+  // How many proxies sit in front of the API, so request.ip is the client address (#30).
+  trustProxyHops: number;
 }
 
 // Thrown when the environment is missing a value the API cannot start without.
@@ -55,13 +72,65 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     logLevel: parseLogLevel(env.LOG_LEVEL),
     corsOrigin: optional(env.CORS_ORIGIN),
     commit: optional(env.RENDER_GIT_COMMIT),
-    redisUrl: parseRedisUrl(env.REDIS_URL)
+    redisUrl: parseRedisUrl(env.REDIS_URL),
+    ...parseRateLimits(env)
   };
 }
 
 // An unset, empty or blank variable counts as not set.
 function optional(raw: string | undefined): string | undefined {
   return raw?.trim() || undefined;
+}
+
+type RateLimitConfig = Pick<
+  Config,
+  'rateLimitIpMax' | 'rateLimitIpWindowSeconds' | 'rateLimitDeviceWindowSeconds' | 'trustProxyHops'
+>;
+
+// The limits on POST /reports and the proxy depth that decides which address the IP limit counts (#30).
+function parseRateLimits(env: NodeJS.ProcessEnv): RateLimitConfig {
+  return {
+    rateLimitIpMax: parseWholeNumber(
+      'RATE_LIMIT_IP_MAX',
+      env.RATE_LIMIT_IP_MAX,
+      DEFAULT_RATE_LIMIT_IP_MAX,
+      [1, MAX_RATE_LIMIT_IP_MAX]
+    ),
+    rateLimitIpWindowSeconds: parseWholeNumber(
+      'RATE_LIMIT_IP_WINDOW_SECONDS',
+      env.RATE_LIMIT_IP_WINDOW_SECONDS,
+      DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
+      [1, MAX_RATE_LIMIT_WINDOW_SECONDS]
+    ),
+    rateLimitDeviceWindowSeconds: parseWholeNumber(
+      'RATE_LIMIT_DEVICE_WINDOW_SECONDS',
+      env.RATE_LIMIT_DEVICE_WINDOW_SECONDS,
+      DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
+      [1, MAX_RATE_LIMIT_WINDOW_SECONDS]
+    ),
+    trustProxyHops: parseWholeNumber(
+      'TRUST_PROXY_HOPS',
+      env.TRUST_PROXY_HOPS,
+      DEFAULT_TRUST_PROXY_HOPS,
+      [0, MAX_TRUST_PROXY_HOPS]
+    )
+  };
+}
+
+// A whole number inside [min, max], or the default when the variable is unset or blank.
+function parseWholeNumber(
+  name: string,
+  raw: string | undefined,
+  fallback: number,
+  [min, max]: [number, number]
+): number {
+  if (optional(raw) === undefined) return fallback;
+
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new ConfigError(`${name} must be a whole number from ${min} to ${max}, got "${raw}".`);
+  }
+  return value;
 }
 
 function parseStatusInterval(raw: string | undefined): number {
