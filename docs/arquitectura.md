@@ -76,14 +76,22 @@ nivel. Render los muestra en los logs del servicio.
 la API con `SENTRY_DSN`, que se define en Render. El proyecto `web` (Svelte, navegador) recibe los del
 frontend con `PUBLIC_SENTRY_DSN`, que se define en Vercel, en Production y Preview.
 
-- **Qué se envía.** De la API, cada error que termina en 5xx: el error no previsto (500) y el 503 de una
-  base de datos que no responde. Cada evento lleva su traza, la ruta (el patrón, como `/reports`, no la URL
-  con sus parámetros), el método, el código de respuesta y el commit desplegado como `release`. Del
-  navegador, los errores y las promesas rechazadas que nadie captura. Los fallos del proceso de la API
-  (`uncaughtException` y `unhandledRejection`) también los captura el SDK.
+- **Qué se envía.** De la API, cada error que llega al manejador central de errores y termina en 5xx:
+  el error no previsto (500) y el 503 de una base de datos que no responde. `GET /health` y
+  `GET /status` responden 503 por sí mismas, sin pasar por ese manejador, así que ese 503 no se envía.
+  El manejador es el único que envía un error de una ruta: la integración de Fastify del SDK está
+  apagada, porque enviaba el error antes y sin etiquetas. Cada evento lleva su traza, la ruta (el
+  patrón, como `/reports`, no la URL con sus parámetros), el método, el código de respuesta y el commit
+  desplegado como `release`. Del navegador, los errores y las promesas rechazadas que nadie captura,
+  con `PUBLIC_SENTRY_RELEASE` como `release` si se definió al construir. Los fallos del proceso de
+  la API (`uncaughtException` y `unhandledRejection`) también los captura el SDK. Después de
+  enviarlos, la API termina con código 1, igual que Node sin Sentry: una promesa rechazada sin
+  capturar no deja el proceso vivo (modo `strict`).
 - **Qué no se envía.** Las respuestas 4xx, porque son entradas inválidas y no fallas. Tampoco el cuerpo de
-  la solicitud, las cabeceras, las cookies ni la IP (`dataCollection` apaga cada categoría de datos personales), ni trazas de
-  rendimiento (`tracesSampleRate` es 0).
+  la solicitud, las cabeceras, las cookies, la IP ni el query string (`dataCollection` apaga cada
+  categoría de datos personales), ni trazas de rendimiento (`tracesSampleRate` no se define: el valor
+  0 encendería las integraciones de trazas). El navegador tampoco envía sesiones: la integración
+  `BrowserSession` está quitada.
 - **Sin la variable no hay envío.** Si `SENTRY_DSN` falta o está vacía, la API usa un reportero que no
   hace nada. Si `PUBLIC_SENTRY_DSN` no estaba al construir el frontend, el navegador no inicializa
   Sentry. Un fallo de Sentry no cambia la respuesta de la API ni la retrasa.
@@ -92,9 +100,10 @@ frontend con `PUBLIC_SENTRY_DSN`, que se define en Vercel, en Production y Previ
 **Provocar un error a propósito.** Hace falta el DSN real, así que solo lo puede hacer una persona del
 equipo.
 
-- API: `pnpm --filter api sentry:check` con `SENTRY_DSN` definida en el entorno o en `.env`. Envía un
-  error con la ruta `/sentry-check` y espera a que salga. Sin `SENTRY_DSN`, termina con código 1 y lo
-  dice.
+- API: `pnpm --filter api sentry:check` con `SENTRY_DSN` y `DATABASE_URL` definidas en el entorno o
+  en `.env`. Lee la misma configuración que la API, así que también necesita `DATABASE_URL`, aunque
+  no se conecta a la base de datos. Envía un error con la ruta `/sentry-check` y espera a que salga.
+  Sin `SENTRY_DSN` o sin `DATABASE_URL`, termina con código 1 y lo dice.
 - Web: en la consola del navegador, sobre el sitio desplegado con `PUBLIC_SENTRY_DSN` ya incluida en el
   build, ejecuta `setTimeout(() => { throw new Error('Sentry check') })`.
 
