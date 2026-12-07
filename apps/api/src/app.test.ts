@@ -2,13 +2,17 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import { createPool, type Db } from './db.js';
 import type { Status } from './levels.js';
+import { createMemoryRateLimiter } from './rate-limiter.js';
 import { createMemoryStatusStore } from './status-store.js';
 import { TEST_DATABASE_URL } from './testing/database.js';
 
 describe('GET /health', () => {
   it('answers 200 when the database responds', async () => {
     const pool = createPool({ databaseUrl: TEST_DATABASE_URL, dbPoolMax: 1 });
-    const app = buildApp({ db: pool, statusStore: createMemoryStatusStore() }, { logger: false });
+    const app = buildApp(
+      { db: pool, rateLimiter: createMemoryRateLimiter(), statusStore: createMemoryStatusStore() },
+      { logger: false }
+    );
     afterAll(async () => {
       await app.close();
       await pool.end();
@@ -25,7 +29,11 @@ describe('GET /health', () => {
       query: () => Promise.reject(new Error('connection refused'))
     } as unknown as Db;
     const app = buildApp(
-      { db: brokenDb, statusStore: createMemoryStatusStore() },
+      {
+        db: brokenDb,
+        rateLimiter: createMemoryRateLimiter(),
+        statusStore: createMemoryStatusStore()
+      },
       { logger: false }
     );
     afterAll(() => app.close());
@@ -47,7 +55,12 @@ describe('GET /health with the deployed commit', () => {
 
   it('adds the commit that Render deployed, so the post-deploy check can tell the new deploy apart', async () => {
     const app = buildApp(
-      { db: healthyDb, statusStore: createMemoryStatusStore(), commit: deployedCommit },
+      {
+        db: healthyDb,
+        rateLimiter: createMemoryRateLimiter(),
+        statusStore: createMemoryStatusStore(),
+        commit: deployedCommit
+      },
       { logger: false }
     );
     afterAll(() => app.close());
@@ -64,7 +77,11 @@ describe('GET /health with the deployed commit', () => {
 
   it('keeps exactly the existing fields without a commit', async () => {
     const app = buildApp(
-      { db: healthyDb, statusStore: createMemoryStatusStore() },
+      {
+        db: healthyDb,
+        rateLimiter: createMemoryRateLimiter(),
+        statusStore: createMemoryStatusStore()
+      },
       { logger: false }
     );
     afterAll(() => app.close());
@@ -77,7 +94,12 @@ describe('GET /health with the deployed commit', () => {
 
   it('keeps the 503 answer unchanged when the database does not respond', async () => {
     const app = buildApp(
-      { db: brokenDb, statusStore: createMemoryStatusStore(), commit: deployedCommit },
+      {
+        db: brokenDb,
+        rateLimiter: createMemoryRateLimiter(),
+        statusStore: createMemoryStatusStore(),
+        commit: deployedCommit
+      },
       { logger: false }
     );
     afterAll(() => app.close());
@@ -118,7 +140,11 @@ describe('GET /status', () => {
 
   it('answers 200 with the last computed status', async () => {
     const app = buildApp(
-      { db: untouchableDb, statusStore: await storeWith(status) },
+      {
+        db: untouchableDb,
+        rateLimiter: createMemoryRateLimiter(),
+        statusStore: await storeWith(status)
+      },
       { logger: false }
     );
     afterAll(() => app.close());
@@ -131,7 +157,11 @@ describe('GET /status', () => {
 
   it('answers 503 before the first pass finishes', async () => {
     const app = buildApp(
-      { db: untouchableDb, statusStore: createMemoryStatusStore() },
+      {
+        db: untouchableDb,
+        rateLimiter: createMemoryRateLimiter(),
+        statusStore: createMemoryStatusStore()
+      },
       { logger: false }
     );
     afterAll(() => app.close());
@@ -148,7 +178,10 @@ describe('GET /status', () => {
 
   it('serves the newest status on every call', async () => {
     const store = createMemoryStatusStore();
-    const app = buildApp({ db: untouchableDb, statusStore: store }, { logger: false });
+    const app = buildApp(
+      { db: untouchableDb, rateLimiter: createMemoryRateLimiter(), statusStore: store },
+      { logger: false }
+    );
     afterAll(() => app.close());
 
     const before = await app.inject({ method: 'GET', url: '/status' });

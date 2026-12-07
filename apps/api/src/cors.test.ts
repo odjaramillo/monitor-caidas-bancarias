@@ -2,6 +2,7 @@ import type { InjectOptions } from 'fastify';
 import { describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import type { Db } from './db.js';
+import { createMemoryRateLimiter } from './rate-limiter.js';
 import { createMemoryStatusStore } from './status-store.js';
 
 // The CORS rules in docs/api.md: only the origin in CORS_ORIGIN, and the preflight before POST /reports.
@@ -15,7 +16,12 @@ describe('CORS', () => {
     deps: { corsOrigin?: string } = { corsOrigin: frontend }
   ) {
     const app = buildApp(
-      { db, statusStore: createMemoryStatusStore(), ...deps },
+      {
+        db,
+        rateLimiter: createMemoryRateLimiter(),
+        statusStore: createMemoryStatusStore(),
+        ...deps
+      },
       { logger: false }
     );
     const res = await app.inject(opts);
@@ -37,6 +43,27 @@ describe('CORS', () => {
     expect(res.statusCode).toBe(204);
     expect(res.headers['access-control-allow-origin']).toBe(frontend);
     expect(res.headers['access-control-allow-methods']).toMatch(/POST/);
+  });
+
+  it('allows the device identifier header in the preflight of POST /reports', async () => {
+    const res = await inject({
+      method: 'OPTIONS',
+      url: '/reports',
+      headers: {
+        origin: frontend,
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'content-type,x-device-id'
+      }
+    });
+
+    expect(res.statusCode).toBe(204);
+    expect(res.headers['access-control-allow-headers']).toBe('Content-Type, X-Device-Id');
+  });
+
+  it('exposes Retry-After so the form can read the wait of a 429', async () => {
+    const res = await inject({ method: 'GET', url: '/health', headers: { origin: frontend } });
+
+    expect(res.headers['access-control-expose-headers']).toBe('Retry-After');
   });
 
   it('allows the frontend origin on GET routes', async () => {
