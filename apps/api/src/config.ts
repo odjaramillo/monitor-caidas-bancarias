@@ -39,6 +39,8 @@ export interface Config {
   commit: string | undefined;
   // The Redis that caches the status (#37). Undefined keeps the status in memory only.
   redisUrl: string | undefined;
+  // The DSN of the Sentry project api (#42). Undefined sends no error to Sentry.
+  sentryDsn: string | undefined;
   // How many reports one IP may send in each window (#30).
   rateLimitIpMax: number;
   rateLimitIpWindowSeconds: number;
@@ -73,6 +75,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     corsOrigin: optional(env.CORS_ORIGIN),
     commit: optional(env.RENDER_GIT_COMMIT),
     redisUrl: parseRedisUrl(env.REDIS_URL),
+    sentryDsn: parseSentryDsn(env.SENTRY_DSN),
     ...parseRateLimits(env)
   };
 }
@@ -189,3 +192,19 @@ function parseRedisUrl(raw: string | undefined): string | undefined {
   }
   return value;
 }
+
+// The message never prints the value: the DSN is a secret of the Sentry project.
+function parseSentryDsn(raw: string | undefined): string | undefined {
+  const value = optional(raw);
+  if (value === undefined) return undefined;
+
+  if (!SENTRY_DSN_FORMAT.test(value)) {
+    throw new ConfigError('SENTRY_DSN must be an https URL.');
+  }
+  return value;
+}
+
+// The format that the Sentry SDK accepts: https, a public key, an optional secret, a host with an
+// optional port, and a path that ends in the numeric project id. The SDK prints a DSN that it
+// rejects to the console, so the API refuses it here first.
+const SENTRY_DSN_FORMAT = /^https:\/\/\w+(?::\w+)?@[\w.-]+(?::\d+)?\/(?:[\w.-]+\/)*\d+$/;

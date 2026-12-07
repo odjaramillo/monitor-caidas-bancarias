@@ -1,4 +1,5 @@
-import type { FastifyError, FastifyInstance } from 'fastify';
+import type { FastifyError, FastifyInstance, FastifyRequest } from 'fastify';
+import type { ErrorReporter } from './error-reporter.js';
 
 // PostgreSQL error code for a foreign key violation: the bank id is not in the banks table.
 const FOREIGN_KEY_VIOLATION = '23503';
@@ -44,11 +45,41 @@ function translate(err: unknown): HttpFailure | undefined {
   return undefined;
 }
 
+// The status that Fastify answers when no rule above translates the error: its own 4xx or 5xx, else 500.
+function statusOf(err: FastifyError): number {
+  const status = err.statusCode;
+  return typeof status === 'number' && status >= 400 ? status : 500;
+}
+
+// Sends a server error to the reporter. A client error (4xx) is not a bug of the API, so it stays out.
+// The reporter never throws and never delays the answer, but a broken one must not change it either.
+function report(
+  reporter: ErrorReporter,
+  err: FastifyError,
+  req: FastifyRequest,
+  statusCode: number
+) {
+  if (statusCode < 500) return;
+  try {
+    reporter.capture(err, {
+      route: req.routeOptions.url,
+      method: req.method,
+      statusCode,
+      requestId: req.id
+    });
+  } catch {
+    // The message carries no detail of the failure, because it could hold a secret.
+    req.log.warn('error report failed');
+  }
+}
+
 // registerErrorHandler is the one place that turns an error into an HTTP code (docs/api.md).
 // A route throws, and this handler answers. Register it before the routes.
-export function registerErrorHandler(app: FastifyInstance) {
+// Every error that ends as a 5xx also goes to the reporter (#42).
+export function registerErrorHandler(app: FastifyInstance, reporter: ErrorReporter) {
   app.setErrorHandler((err: FastifyError, req, reply) => {
     const failure = translate(err);
+    report(reporter, err, req, failure?.statusCode ?? statusOf(err));
     if (!failure) return reply.send(err);
     if (failure.statusCode >= 500) req.log.error({ err }, 'database unreachable');
     return reply.code(failure.statusCode).send(failure);

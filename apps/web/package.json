@@ -27,5 +27,8 @@
   "imports": {
     "#lib": "./src/lib/index.js",
     "#lib/*": "./src/lib/*"
+  },
+  "dependencies": {
+    "@sentry/browser": "^11.23.0"
   }
 }

@@ -26,6 +26,7 @@ describe('loadConfig', () => {
       corsOrigin: undefined,
       commit: undefined,
       redisUrl: undefined,
+      sentryDsn: undefined,
       rateLimitIpMax: DEFAULT_RATE_LIMIT_IP_MAX,
       rateLimitIpWindowSeconds: DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
       rateLimitDeviceWindowSeconds: DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
@@ -249,5 +250,49 @@ describe('loadConfig report limits', () => {
         new RegExp(`${name} must be a whole number from \\d+ to \\d+, got "${value}"`)
       );
     }
+  });
+});
+
+describe('loadConfig SENTRY_DSN', () => {
+  const dsn = 'https://public@o0.ingest.example.invalid/1';
+
+  it('leaves the DSN undefined by default', () => {
+    expect(loadConfig({ DATABASE_URL: url }).sentryDsn).toBeUndefined();
+  });
+
+  it.each([undefined, '', '   '])('treats SENTRY_DSN %j as not set', (value) => {
+    expect(loadConfig({ DATABASE_URL: url, SENTRY_DSN: value }).sentryDsn).toBeUndefined();
+  });
+
+  it('reads an https URL, trimmed', () => {
+    expect(loadConfig({ DATABASE_URL: url, SENTRY_DSN: ` ${dsn} ` }).sentryDsn).toBe(dsn);
+  });
+
+  it.each([
+    'https://public@o0.ingest.us.sentry.io/4508',
+    'https://public:secret@o0.ingest.example.invalid:8443/path/1'
+  ])('reads the Sentry DSN %s', (value) => {
+    expect(loadConfig({ DATABASE_URL: url, SENTRY_DSN: value }).sentryDsn).toBe(value);
+  });
+
+  it.each([
+    'http://x',
+    'not a url',
+    'redis://host:6379',
+    'https://pub:pa.ss@host/1',
+    'https://example.com/',
+    'https://public@host/project',
+    'https://public@host/1?query=1'
+  ])('rejects SENTRY_DSN=%s', (value) => {
+    expect(() => loadConfig({ DATABASE_URL: url, SENTRY_DSN: value })).toThrow(ConfigError);
+    expect(() => loadConfig({ DATABASE_URL: url, SENTRY_DSN: value })).toThrow(
+      /SENTRY_DSN must be an https URL\./
+    );
+  });
+
+  it('never prints the value, because the DSN is a secret', () => {
+    expect(() =>
+      loadConfig({ DATABASE_URL: url, SENTRY_DSN: 'http://public:hunter2@host/1' })
+    ).toThrow(/^SENTRY_DSN must be an https URL\.$/);
   });
 });

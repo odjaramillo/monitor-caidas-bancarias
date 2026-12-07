@@ -2,6 +2,7 @@ import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { DEFAULT_RATE_LIMIT_IP_MAX, DEFAULT_RATE_LIMIT_WINDOW_SECONDS } from './config.js';
 import type { Db } from './db.js';
+import { createNoopErrorReporter, type ErrorReporter } from './error-reporter.js';
 import { registerErrorHandler } from './errors.js';
 import { createRateLimitHooks } from './rate-limit-hook.js';
 import type { RateLimiter } from './rate-limiter.js';
@@ -18,6 +19,8 @@ export interface AppDeps {
   commit?: string;
   // Counts the reports per IP and per device (#30). Memory in tests, Redis in production.
   rateLimiter: RateLimiter;
+  // Receives every error that ends as a 5xx (#42). Without it nothing is reported.
+  errorReporter?: ErrorReporter;
   // The limits on POST /reports. They default to the values of config.ts.
   ipMax?: number;
   ipWindowSeconds?: number;
@@ -34,7 +37,7 @@ export function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false } }
   });
 
-  registerErrorHandler(app);
+  registerErrorHandler(app, deps.errorReporter ?? createNoopErrorReporter());
   app.register(cors, {
     origin: deps.corsOrigin ?? false,
     // The form sends the device identifier (#30), so the preflight must allow it.

@@ -6,4 +6,21 @@ describe('environment variables', () => {
     expect(variables.PUBLIC_API_URL.public).toBe(true);
     expect(variables.PUBLIC_API_URL.static).toBe(true);
   });
+
+  it.each(['PUBLIC_SENTRY_DSN', 'PUBLIC_SENTRY_RELEASE'] as const)(
+    'sends %s to the browser, fixed at build time',
+    (name) => {
+      expect(variables[name].public).toBe(true);
+      expect(variables[name].static).toBe(true);
+    }
+  );
+
+  it.each(['PUBLIC_SENTRY_DSN', 'PUBLIC_SENTRY_RELEASE'] as const)(
+    'treats an unset or empty %s as not set',
+    (name) => {
+      const validate = variables[name].schema['~standard'].validate;
+      expect(validate(undefined)).toEqual({ value: undefined });
+      expect(validate('')).toEqual({ value: undefined });
+    }
+  );
 });
