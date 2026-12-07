@@ -38,7 +38,8 @@ export const CACHE_TIMEOUT_MS = 500;
 export const LOG_THROTTLE_MS = 30_000;
 
 // withTimeout races the call against a timer. The timer always ends, so no timer outlives the call.
-async function withTimeout<T>(call: () => Promise<T>, ms: number): Promise<T> {
+// The rate limiter of #30 uses it too, so a Redis that stops answering never holds a request.
+export async function withTimeout<T>(call: () => Promise<T>, ms: number): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error(`status cache timed out after ${ms} ms`)), ms);
