@@ -5,29 +5,10 @@ import {
   pairKey,
   WINDOW_MINUTES,
   type Bank,
-  type HourlyHistory,
-  type RecentReport,
   type Status
 } from './levels.js';
+import { listReportsSince, readHourlyHistory } from './reports-repository.js';
 import type { StatusStore } from './status-store.js';
-
-// Reports per pair at the hour of day of $3 (Venezuela time, UTC-4 with no DST) between $1 and $2,
-// in one grouped query for all pairs. $2 is one hour before now, so the reports of the current
-// hour today (the ones being judged) never count as their own baseline.
-const HOURLY_HISTORY_SQL = `
-  select origin, destination,
-         count(distinct (created_at at time zone 'America/Caracas')::date)::int as days,
-         count(*)::int as reports
-  from reports
-  where created_at >= $1 and created_at < $2
-    and extract(hour from created_at at time zone 'America/Caracas')
-      = extract(hour from $3::timestamptz at time zone 'America/Caracas')
-  group by origin, destination`;
-
-interface HistoryRow extends HourlyHistory {
-  origin: string;
-  destination: string;
-}
 
 // The worker only needs error(), so tests pass a spy and the server passes app.log.
 export interface WorkerLog {
@@ -54,17 +35,14 @@ async function readPassInputs(db: Db, now: Date) {
   const oldest = new Date(now.getTime() - WINDOW_MINUTES * 60_000);
   const [banks, reports, history] = await Promise.all([
     db.query<Bank>('select id, name from banks order by id'),
-    db.query<{ origin: string; destination: string; created_at: Date }>(
-      'select origin, destination, created_at from reports where created_at > $1',
-      [oldest]
-    ),
-    db.query<HistoryRow>(HOURLY_HISTORY_SQL, [
-      new Date(now.getTime() - BASELINE_LOOKBACK_DAYS * 86_400_000),
-      new Date(now.getTime() - 3_600_000),
-      now
-    ])
+    listReportsSince(db, oldest),
+    readHourlyHistory(db, {
+      from: new Date(now.getTime() - BASELINE_LOOKBACK_DAYS * 86_400_000),
+      to: new Date(now.getTime() - 3_600_000),
+      at: now
+    })
   ]);
-  return { banks: banks.rows, reports: reports.rows, history: history.rows };
+  return { banks: banks.rows, reports, history };
 }
 
 type PassInputs = Awaited<ReturnType<typeof readPassInputs>>;
@@ -79,11 +57,7 @@ function statusFrom({ banks, reports, history }: PassInputs, now: Date): Status 
   return computeStatus({
     baselines,
     banks,
-    reports: reports.map((row): RecentReport => ({
-      origin: row.origin,
-      destination: row.destination,
-      createdAt: row.created_at
-    })),
+    reports,
     now
   });
 }
