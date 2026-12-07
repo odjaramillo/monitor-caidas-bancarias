@@ -34,13 +34,24 @@ function readValidId(storage: DeviceStorage): string | undefined {
   }
 }
 
+// crypto.randomUUID is missing in non-secure contexts and in older mobile browsers.
+// The id is not a secret: it only tells devices apart, so a plain random fallback is enough.
+function newId(): string {
+  const random = globalThis.crypto?.randomUUID;
+  if (typeof random === 'function') return random.call(globalThis.crypto);
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (symbol) => {
+    const digit = Math.floor(Math.random() * 16);
+    return (symbol === 'x' ? digit : (digit & 0x3) | 0x8).toString(16);
+  });
+}
+
 // Returns the UUID v4 of this browser and creates it on the first call.
 // Call it in the browser only. Never throws.
 export function getDeviceId(storage: DeviceStorage = browserStorage()): string {
   const stored = readValidId(storage);
   if (stored) return stored;
 
-  const id = crypto.randomUUID();
+  const id = newId();
   try {
     storage.setItem(DEVICE_ID_KEY, id);
     return id;

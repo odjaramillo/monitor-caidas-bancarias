@@ -216,4 +216,20 @@ describe('createReportForm', () => {
     expect(fetch).toHaveBeenCalledWith('/reports', expect.objectContaining({ method: 'POST' }));
     fetch.mockRestore();
   });
+
+  it('sends the report without the header and ends sent when the device id cannot be read', async () => {
+    const fetch = fakeFetch(created());
+    const form = createReportForm('', fetch, () => {
+      throw new TypeError('crypto.randomUUID is not a function');
+    });
+    const shown = watch(form);
+
+    await form.submit(report);
+
+    expect(shown()).toEqual({ state: 'sent' });
+    expect(fetch).toHaveBeenCalledWith(
+      '/reports',
+      expect.objectContaining({ headers: { 'Content-Type': 'application/json' } })
+    );
+  });
 });

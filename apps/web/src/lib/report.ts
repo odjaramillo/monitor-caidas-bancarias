@@ -94,6 +94,16 @@ export interface ReportForm extends Readable<ReportFormState> {
   reset(): void;
 }
 
+// The device id only helps the API tell devices apart. If it cannot be read, the report still goes
+// out without it, and the form never stays in 'sending'.
+function deviceIdOrUndefined(deviceId: () => string): string | undefined {
+  try {
+    return deviceId();
+  } catch {
+    return undefined;
+  }
+}
+
 // The state of the report form. The page shows it and calls submit() and reset().
 // deviceId runs on each submit, never while the server renders: it reads localStorage.
 export function createReportForm(
@@ -109,7 +119,9 @@ export function createReportForm(
     if (sending) return;
     sending = true;
     state.set({ state: 'sending' });
-    state.set(await sendReport(fetchFn, apiUrl, report, { deviceId: deviceId() }));
+    state.set(
+      await sendReport(fetchFn, apiUrl, report, { deviceId: deviceIdOrUndefined(deviceId) })
+    );
     sending = false;
   }
 

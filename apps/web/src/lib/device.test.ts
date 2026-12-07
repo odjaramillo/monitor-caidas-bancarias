@@ -96,4 +96,17 @@ describe('getDeviceId', () => {
     expect(getDeviceId()).toMatch(UUID_V4);
     expect(getDeviceId()).toBe(getDeviceId());
   });
+
+  it.each([
+    ['crypto exists without randomUUID', {}],
+    ['crypto does not exist', undefined]
+  ])('still returns a valid UUID v4 when %s', (_case, crypto) => {
+    vi.stubGlobal('crypto', crypto);
+    const storage = fakeStorage();
+
+    const id = getDeviceId(storage);
+
+    expect(id).toMatch(UUID_V4);
+    expect(storage.setItem).toHaveBeenCalledWith('mcb-device-id', id);
+  });
 });
