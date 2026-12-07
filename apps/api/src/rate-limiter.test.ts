@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
+  MAX_MEMORY_KEYS,
   createMemoryRateLimiter,
   createRedisRateLimiter,
   type RateLimiter
@@ -190,6 +191,44 @@ describe('createMemoryRateLimiter', () => {
       allowed: false,
       retryAfterSeconds: 59
     });
+  });
+
+  it('deletes the windows that ended before it evicts a live key', async () => {
+    let clock = 5_000;
+    const limiter = createMemoryRateLimiter({ now: () => clock, maxKeys: 3 });
+    await limiter.consume('live', 1, 600);
+    await limiter.consume('old-a', 1, WINDOW);
+    await limiter.consume('old-b', 1, WINDOW);
+
+    clock += WINDOW * 1000;
+    await limiter.consume('new', 1, WINDOW);
+
+    // The oldest key keeps its window, because the two ended windows made the room.
+    expect(await limiter.consume('live', 1, 600)).toMatchObject({ allowed: false });
+    expect(await limiter.consume('new', 1, WINDOW)).toMatchObject({ allowed: false });
+  });
+
+  it('keeps at most maxKeys keys and evicts the oldest first', async () => {
+    const limiter = createMemoryRateLimiter({ now: () => 5_000, maxKeys: 5 });
+    const keys = Array.from({ length: 15 }, (_, index) => `k${index}`);
+    for (const key of keys) await limiter.consume(key, 1, WINDOW);
+
+    // The five newest keys are still blocked. The oldest key lost its window, so it passes.
+    for (const key of keys.slice(-5)) {
+      expect(await limiter.consume(key, 1, WINDOW)).toMatchObject({ allowed: false });
+    }
+    expect(await limiter.consume('k0', 1, WINDOW)).toEqual({ allowed: true });
+  });
+
+  it('keeps up to MAX_MEMORY_KEYS keys by default', async () => {
+    const limiter = createMemoryRateLimiter({ now: () => 5_000 });
+    for (let index = 0; index < MAX_MEMORY_KEYS; index += 1) {
+      await limiter.consume(`k${index}`, 1, WINDOW);
+    }
+
+    expect(await limiter.consume('k0', 1, WINDOW)).toMatchObject({ allowed: false });
+    await limiter.consume('one-more', 1, WINDOW);
+    expect(await limiter.consume('k0', 1, WINDOW)).toEqual({ allowed: true });
   });
 
   it('uses the system clock by default', async () => {

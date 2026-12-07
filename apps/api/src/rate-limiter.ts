@@ -22,17 +22,40 @@ interface MemoryWindow {
   endsAt: number;
 }
 
+// The most keys that the memory limiter keeps. The device key holds a UUID that the client
+// chooses, so without a cap the map grows with every new UUID.
+export const MAX_MEMORY_KEYS = 20_000;
+
+// Makes room for one new key when the map is full. First it deletes every window that ended.
+// If the map is still full, it deletes the oldest keys (the map keeps insertion order).
+// An evicted key loses its window, so its next request passes: the limit fails open for it.
+function makeRoom(windows: Map<string, MemoryWindow>, at: number, maxKeys: number): void {
+  if (windows.size < maxKeys) return;
+  for (const [key, window] of windows) {
+    if (at >= window.endsAt) windows.delete(key);
+  }
+  for (const key of windows.keys()) {
+    if (windows.size < maxKeys) return;
+    windows.delete(key);
+  }
+}
+
 // Keeps the counters in this process. The API uses it without REDIS_URL, and the tests use it
 // with a fake clock. Each instance has its own counters, so two instances do not share a limit.
+// It keeps at most maxKeys keys (see makeRoom).
 export function createMemoryRateLimiter({
-  now = Date.now
-}: { now?: () => number } = {}): RateLimiter {
+  now = Date.now,
+  maxKeys = MAX_MEMORY_KEYS
+}: { now?: () => number; maxKeys?: number } = {}): RateLimiter {
   const windows = new Map<string, MemoryWindow>();
   return {
     async consume(key, limit, windowSeconds) {
       const at = now();
       const current = windows.get(key);
       if (!current || at >= current.endsAt) {
+        // A new window goes to the end of the insertion order, so it is the last to go.
+        windows.delete(key);
+        makeRoom(windows, at, maxKeys);
         windows.set(key, { count: 1, endsAt: at + windowSeconds * 1000 });
         return { allowed: true };
       }

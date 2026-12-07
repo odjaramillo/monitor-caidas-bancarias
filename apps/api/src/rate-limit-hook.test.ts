@@ -223,6 +223,19 @@ describe('POST /reports IP limit', () => {
     expect(otherIp.json().message).toBe(DEVICE_MESSAGE);
   });
 
+  it('gives back the IP unit when the device limit blocks the request', async () => {
+    const { app } = setup({ ipMax: 2 });
+    const ip = '203.0.113.7';
+
+    await report(app, { device: deviceA, ip });
+    const blocked = await report(app, { device: deviceA, ip });
+    const next = await report(app, { device: deviceB, ip });
+    await app.close();
+
+    expect(blocked.json().message).toBe(DEVICE_MESSAGE);
+    expect(next.statusCode).toBe(201);
+  });
+
   it('does not count a request that validation rejects', async () => {
     const { app } = setup({ ipMax: 1 });
 

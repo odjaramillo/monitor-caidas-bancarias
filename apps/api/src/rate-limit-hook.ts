@@ -72,6 +72,8 @@ export function createRateLimitHooks(rules: RateLimitRules): RateLimitHooks {
       for (const limit of limitsOf(req, rules)) {
         const result = await limiter.consume(limit.key, limit.max, limit.windowSeconds);
         if (!result.allowed) {
+          // The request saves no report, so it gives back the units that it took before this one.
+          await releaseAll(limiter, req, keys);
           return reply
             .code(429)
             .header('retry-after', String(result.retryAfterSeconds))
@@ -88,18 +90,20 @@ export function createRateLimitHooks(rules: RateLimitRules): RateLimitHooks {
   return { preHandler, onSend: releaseOnFailure(limiter) };
 }
 
-// A failed answer gives back the units of its request. A release that fails goes to the log.
+// Gives back one unit of each key. A release that fails goes to the log and never throws.
+async function releaseAll(limiter: RateLimiter, req: FastifyRequest, keys: string[]) {
+  const results = await Promise.allSettled(keys.map((key) => limiter.release(key)));
+  for (const result of results) {
+    if (result.status === 'rejected') req.log.error({ err: result.reason }, 'rate limiter failed');
+  }
+}
+
+// A failed answer gives back the units of its request.
 function releaseOnFailure(limiter: RateLimiter): onSendAsyncHookHandler {
   return async (req, reply, payload) => {
     const keys = taken.get(req) ?? [];
     taken.delete(req);
-    if (reply.statusCode >= 400) {
-      const results = await Promise.allSettled(keys.map((key) => limiter.release(key)));
-      for (const result of results) {
-        if (result.status === 'rejected')
-          req.log.error({ err: result.reason }, 'rate limiter failed');
-      }
-    }
+    if (reply.statusCode >= 400) await releaseAll(limiter, req, keys);
     return payload;
   };
 }
