@@ -1,5 +1,4 @@
-import type { Db } from './db.js';
-import { readStatus } from './status-reader.js';
+import type { Status } from './levels.js';
 import type { StatusStore } from './status-store.js';
 
 // The worker only needs error(), so tests pass a spy and the server passes app.log.
@@ -8,7 +7,8 @@ export interface WorkerLog {
 }
 
 export interface StatusWorkerDeps {
-  db: Db;
+  // Computes the status at the given time. The worker only schedules it and saves the result.
+  readStatus: (now: Date) => Promise<Status>;
   intervalMs: number;
   log: WorkerLog;
   // Where each pass leaves its result. The routes read it from the same store.
@@ -24,9 +24,13 @@ export interface StatusWorker {
 
 // One pass: read, save. A failure keeps the last snapshot: a stale status is better than none,
 // and the next pass retries.
-async function runPass({ db, log, store }: Pick<StatusWorkerDeps, 'db' | 'log' | 'store'>) {
+async function runPass({
+  readStatus,
+  log,
+  store
+}: Pick<StatusWorkerDeps, 'readStatus' | 'log' | 'store'>) {
   try {
-    await store.set(await readStatus(db, new Date()));
+    await store.set(await readStatus(new Date()));
   } catch (err) {
     log.error({ err }, 'status pass failed');
   }
