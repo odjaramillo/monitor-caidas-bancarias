@@ -1,4 +1,4 @@
-import { writable, type Readable } from 'svelte/store';
+import { get, writable, type Readable } from 'svelte/store';
 import { bankName, LEVEL_LABELS, type Level } from './banks.js';
 
 // GET /status, as docs/api.md defines it.
@@ -19,7 +19,10 @@ export interface StatusResponse {
 // What the status screen shows, already in the order of the sketch (docs/bocetos).
 export interface PairView {
   key: string;
+  origin: string;
+  destination: string;
   route: string;
+  reports: number;
   level: Level;
   levelLabel: string;
   message: string;
@@ -30,7 +33,11 @@ export interface StatusView {
   normalCount: number;
   normalSummary: string;
   all: PairView[];
+  // The time of the count in Venezuela, such as "10:05".
   updatedAt: string;
+  // The same instant in milliseconds, to tell how old the status is.
+  updatedAtMs: number;
+  windowMinutes: number;
 }
 
 export type StatusPageData =
@@ -44,8 +51,14 @@ export const MESSAGES = {
   computing: 'Estamos calculando el estado. Intenta de nuevo en unos segundos.',
   // The same text for a network failure, a timeout, an HTTP error and a CORS block.
   error: 'No pudimos cargar el estado. Intenta de nuevo.',
-  empty: 'Todavía no hay pares de bancos para mostrar.'
+  empty: 'Todavía no hay pares de bancos para mostrar.',
+  noAlerts: 'Ningún par de bancos tiene reportes ahora.',
+  // S5: the worker missed at least two counts, or the device cannot reach the API.
+  stale: 'Estos datos pueden estar desactualizados.'
 };
+
+// The screen asks for the status again after this time, while the tab is visible (S5).
+export const REFRESH_MS = 30_000;
 
 // Render can take tens of seconds to wake a sleeping API.
 // After this time the screen stops waiting and offers to try again (R7).
@@ -55,6 +68,11 @@ const DEFAULT_API_URL = 'http://localhost:3000';
 
 // Red cards go before yellow ones. Inside a level, the API order (most reports first) stays.
 const SEVERITY: Record<Level, number> = { muchos_reportes: 0, posibles_problemas: 1, normal: 2 };
+
+// Sorts the most severe pairs first. Array sort is stable, so the API order stays inside a level.
+export function bySeverity(a: PairView, b: PairView): number {
+  return SEVERITY[a.level] - SEVERITY[b.level];
+}
 
 // The API sends UTC. People read the time of Venezuela.
 const timeFormat = new Intl.DateTimeFormat('es-VE', {
@@ -77,7 +95,10 @@ export function statusUrl(apiUrl: string, override: string | undefined): string 
 function toView(pair: StatusPair): PairView {
   return {
     key: `${pair.origin}-${pair.destination}`,
+    origin: pair.origin,
+    destination: pair.destination,
     route: `${bankName(pair.origin)} → ${bankName(pair.destination)}`,
+    reports: pair.reports,
     level: pair.level,
     levelLabel: LEVEL_LABELS[pair.level],
     message: pair.message
@@ -95,9 +116,7 @@ function normalSummary(normalCount: number, hasAlerts: boolean): string {
 
 export function buildStatusView(status: StatusResponse): StatusView {
   const all = status.pairs.map(toView);
-  const alerts = all
-    .filter((pair) => pair.level !== 'normal')
-    .sort((a, b) => SEVERITY[a.level] - SEVERITY[b.level]);
+  const alerts = all.filter((pair) => pair.level !== 'normal').sort(bySeverity);
   const normalCount = all.length - alerts.length;
 
   return {
@@ -105,7 +124,9 @@ export function buildStatusView(status: StatusResponse): StatusView {
     normalCount,
     normalSummary: normalSummary(normalCount, alerts.length > 0),
     all,
-    updatedAt: timeFormat.format(new Date(status.updatedAt))
+    updatedAt: timeFormat.format(new Date(status.updatedAt)),
+    updatedAtMs: Date.parse(status.updatedAt),
+    windowMinutes: status.windowMinutes
   };
 }
 
@@ -131,16 +152,60 @@ export interface StatusScreen extends Readable<StatusPageData> {
   refresh(): Promise<void>;
 }
 
+// The part of the document that tells whether the tab is visible.
+export interface PageVisibility {
+  readonly hidden: boolean;
+  addEventListener(type: 'visibilitychange', listener: () => void): void;
+  removeEventListener(type: 'visibilitychange', listener: () => void): void;
+}
+
+// Calls refresh every REFRESH_MS while the tab is visible. A hidden tab asks nothing.
+// When the tab shows again, it asks at once. Returns the function that stops it.
+function autoRefresh(refresh: () => unknown, page: PageVisibility | undefined): () => void {
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const pause = () => {
+    clearInterval(timer);
+    timer = undefined;
+  };
+  const resume = () => (timer ??= setInterval(refresh, REFRESH_MS));
+  const onVisibilityChange = () => {
+    if (page?.hidden) return pause();
+    refresh();
+    resume();
+  };
+  if (!page?.hidden) resume();
+  page?.addEventListener('visibilitychange', onVisibilityChange);
+  return () => {
+    pause();
+    page?.removeEventListener('visibilitychange', onVisibilityChange);
+  };
+}
+
 // The state of the status screen. It starts in the loading state, so the page shows at once.
-// The first subscriber (the page) starts the request. The retry button calls refresh().
-export function createStatusScreen(url: string, fetchFn: typeof fetch = fetch): StatusScreen {
+// The first subscriber (the page) starts the request and the refresh every 30 seconds.
+// The retry button calls refresh(). A status on screen stays there while the screen asks again,
+// and when asking again fails: then it ages, and the stale notice tells it (S5).
+export function createStatusScreen(
+  url: string,
+  fetchFn: typeof fetch = fetch,
+  page: PageVisibility | undefined = globalThis.document
+): StatusScreen {
+  let pending: Promise<void> | undefined;
   const state = writable<StatusPageData>({ state: 'loading' }, () => {
     refresh();
+    return autoRefresh(refresh, page);
   });
 
-  async function refresh() {
-    state.set({ state: 'loading' });
-    state.set(await loadStatus(fetchFn, url));
+  async function ask() {
+    if (get(state).state !== 'ok') state.set({ state: 'loading' });
+    const next = await loadStatus(fetchFn, url);
+    if (next.state === 'ok' || get(state).state !== 'ok') state.set(next);
+  }
+
+  // One request at a time: a refresh during a request waits for that request.
+  function refresh() {
+    pending ??= ask().finally(() => (pending = undefined));
+    return pending;
   }
 
   return { subscribe: state.subscribe, refresh };
