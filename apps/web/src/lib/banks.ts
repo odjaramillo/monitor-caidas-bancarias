@@ -16,6 +16,20 @@ export const BANKS = {
 
 export type BankId = keyof typeof BANKS;
 
+// Short codes for the 10 × 10 matrix, where a full name does not fit a phone screen.
+export const BANK_CODES: Record<BankId, string> = {
+  venezuela: 'BDV',
+  banesco: 'BAN',
+  mercantil: 'MER',
+  provincial: 'PRO',
+  bnc: 'BNC',
+  bancamiga: 'AMI',
+  bdt: 'BDT',
+  bancaribe: 'CAR',
+  exterior: 'EXT',
+  plaza: 'PLA'
+};
+
 export const LEVEL_LABELS = {
   normal: 'Normal',
   posibles_problemas: 'Posibles problemas',
@@ -33,6 +47,11 @@ export const FAILURE_TYPES = {
 } as const;
 
 export type FailureType = keyof typeof FAILURE_TYPES;
+
+// Reads the bank of a shared link (?banco=<id>). An unknown id gives no bank, never an error.
+export function parseBankId(value: string | null): BankId | undefined {
+  return Object.hasOwn(BANKS, value ?? '') ? (value as BankId) : undefined;
+}
 
 // A bank the API knows but this copy does not still shows up, by its id.
 export function bankName(id: string): string {
