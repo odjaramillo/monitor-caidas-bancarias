@@ -13,6 +13,14 @@ export const variables = defineEnvVars({
     description: 'URL of the API (apps/api). Defaults to the local API.',
     schema: apiBaseUrl
   },
+  PUBLIC_STATUS_URL: {
+    // On Vercel it is /api/status, a rewrite to the API that the CDN caches (apps/web/vercel.json).
+    public: true,
+    static: true,
+    description:
+      'Where the status screen asks for GET /status. Empty or unset asks PUBLIC_API_URL.',
+    schema: optionalEnv
+  },
   PUBLIC_SENTRY_DSN: {
     // The browser reports its own errors, so the value goes into the client bundle.
     public: true,

@@ -1,4 +1,4 @@
-import { CACHE_TIMEOUT_MS, withTimeout } from './status-cache.js';
+import { REDIS_TIMEOUT_MS, withTimeout } from './redis.js';
 
 // What a limit answers: let the request pass, or say how long until the window reopens.
 export type ConsumeResult = { allowed: true } | { allowed: false; retryAfterSeconds: number };
@@ -112,7 +112,7 @@ return 0`;
 export interface RedisRateLimiterOptions {
   // Put before every key, so the limits do not mix with other data in the same Redis.
   prefix?: string;
-  // The longest wait for one call. Defaults to CACHE_TIMEOUT_MS.
+  // The longest wait for one call. Defaults to REDIS_TIMEOUT_MS.
   timeoutMs?: number;
 }
 
@@ -120,7 +120,7 @@ export interface RedisRateLimiterOptions {
 // the timeout rejects, and the caller decides what to do (the API lets the request pass).
 export function createRedisRateLimiter(
   redis: RedisEval,
-  { prefix = 'ratelimit:', timeoutMs = CACHE_TIMEOUT_MS }: RedisRateLimiterOptions = {}
+  { prefix = 'ratelimit:', timeoutMs = REDIS_TIMEOUT_MS }: RedisRateLimiterOptions = {}
 ): RateLimiter {
   return {
     async consume(key, limit, windowSeconds) {

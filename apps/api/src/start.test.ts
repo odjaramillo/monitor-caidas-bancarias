@@ -124,7 +124,7 @@ describe('createServer status worker', () => {
   });
 });
 
-describe('createServer status cache', () => {
+describe('createServer status store', () => {
   it('keeps the status in memory only without REDIS_URL', () => {
     const { app, redis } = createServer({ DATABASE_URL: TEST_DATABASE_URL }, { logger: false });
     void app.close();
@@ -138,7 +138,9 @@ describe('createServer status cache', () => {
     );
   });
 
-  it('saves the status in Redis for 30 seconds on every pass', async () => {
+  // GET /status answers from the memory of the process. Each instance runs its own worker, so it
+  // never needs a copy in Redis. Redis keeps only the report limits (#30).
+  it('keeps the status in memory and writes nothing to Redis, even with REDIS_URL', async () => {
     const { app, worker, redis } = createServer(
       { DATABASE_URL: TEST_DATABASE_URL, REDIS_URL: TEST_REDIS_URL, STATUS_INTERVAL_MS: '60000' },
       { logger: false }
@@ -152,13 +154,9 @@ describe('createServer status cache', () => {
       await worker.runOnce();
 
       const res = await app.inject({ method: 'GET', url: '/status' });
-      const stored = await reader.get('status');
-      const ttl = await reader.ttl('status');
 
       expect(res.statusCode).toBe(200);
-      expect(JSON.parse(stored ?? 'null')).toEqual(res.json());
-      expect(ttl).toBeGreaterThanOrEqual(1);
-      expect(ttl).toBeLessThanOrEqual(30);
+      expect(await reader.exists('status')).toBe(0);
     } finally {
       await reader.del('status');
       await reader.close();
@@ -185,7 +183,7 @@ describe('createServer status cache', () => {
     }
   });
 
-  it('serves the status from memory and logs when Redis is down', async () => {
+  it('serves the status from memory when Redis is down', async () => {
     // Nothing listens on port 1, so Redis refuses every connection.
     const { app, worker } = createServer(
       {
@@ -195,7 +193,6 @@ describe('createServer status cache', () => {
       },
       { logger: false }
     );
-    const logError = vi.spyOn(app.log, 'error');
 
     await app.ready();
     await worker.runOnce();
@@ -203,10 +200,6 @@ describe('createServer status cache', () => {
     await app.close();
 
     expect(res.statusCode).toBe(200);
-    expect(logError).toHaveBeenCalledWith(
-      expect.objectContaining({ err: expect.anything() }),
-      'status cache write failed'
-    );
   });
 });
 

@@ -52,7 +52,7 @@ confirmadas sobre un banco ([propuesta](docs/propuesta.md), sección 3).
 
 | Función del MVP                                                  | Corte | Hoy                                                                     |
 | ---------------------------------------------------------------- | ----- | ----------------------------------------------------------------------- |
-| Estado por par de bancos (R1)                                    | 1 y 2 | En producción. La caché del estado en Redis está hecha (#37)            |
+| Estado por par de bancos (R1)                                    | 1 y 2 | En producción. La CDN de Vercel guarda el estado 10 s (D26)             |
 | Reportar en un toque, sin cuenta (R2)                            | 1 y 2 | En producción. Un reporte por dispositivo, par y 15 minutos (#30)       |
 | Detalle por banco: últimas 24 horas y pares más afectados (R3)   | 2     | Pendiente (#25)                                                         |
 | Frenar el abuso: límites, CAPTCHA invisible y respuesta 429 (R5) | 2     | Parcial: los límites con 429 están hechos (#30). Falta el CAPTCHA (#27) |
@@ -82,7 +82,7 @@ flowchart LR
     P[(Supabase PostgreSQL<br/>fuente de verdad)]
   end
   subgraph CA["Caché"]
-    R[(Upstash Redis<br/>caché · límites)]
+    R[(Upstash Redis<br/>límites)]
   end
   subgraph EX["Servicios Externos"]
     T[Cloudflare Turnstile<br/>CAPTCHA]
@@ -91,11 +91,12 @@ flowchart LR
   end
   G[GitHub Actions<br/>CI/CD]
   U -->|HTTPS| F
-  U -->|HTTPS · JSON<br/>POST /reports · GET /status| A
+  U -->|HTTPS · JSON<br/>POST /reports| A
+  U -->|GET /api/status| F
+  F -->|rewrite · caché 10 s<br/>GET /status| A
   A -->|guarda los reportes| P
   W -->|lee los reportes| P
   A -.->|con REDIS_URL| R
-  W -.->|con REDIS_URL| R
   U -.->|Corte 2 · token del CAPTCHA| T
   A -.->|Corte 2 · verifica el token| T
   A -.->|con SENTRY_DSN · errores 5xx| S
@@ -108,18 +109,19 @@ Figura 1. Las líneas continuas son el tráfico de la aplicación hoy. Las punte
 desde GitHub Actions, las conexiones a Redis y a Sentry (existen solo con `REDIS_URL` y con `SENTRY_DSN` o `PUBLIC_SENTRY_DSN`) y lo que llega en el Corte 2: el CAPTCHA y el monitor.
 Supabase, Upstash y Render están en la misma región, Oregon (`us-west-2`).
 
-El navegador descarga el frontend desde la CDN de Vercel y después llama a la API directamente.
-`GET /status` responde con el estado que deja el worker, sin consultar la base: lo lee de la caché de
-Redis si `REDIS_URL` está definida (#37) y, si no, de la memoria del proceso. Los reportes no pasan
-por Redis (D21); solo los contadores de los límites de reportes viven ahí (#30). El detalle de cada componente está en [Arquitectura](docs/arquitectura.md).
+El navegador descarga el frontend desde la CDN de Vercel. Pide el estado a `/api/status` en el mismo
+origen: Vercel lo reescribe hacia `GET /status` de la API y guarda la respuesta 10 s en su CDN (D26).
+La API responde desde la memoria del proceso, sin consultar la base. Los reportes van directo a la
+API. Redis guarda solo los contadores de los límites de reportes (#30). El detalle de cada componente está en [Arquitectura](docs/arquitectura.md).
 
 | Capa               | Componente                   | Responsabilidad                                                                                                      |
 | ------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | Frontend           | SvelteKit estático en Vercel | Muestra el estado de cada par de bancos y el formulario de reporte. No tiene servidor propio (D3)                    |
 | Backend/API        | API en Fastify               | Recibe los reportes, los valida, aplica los límites por dispositivo e IP, los guarda en PostgreSQL y sirve el estado |
-| Backend/API        | Worker                       | Cada 30 s recalcula el nivel de cada par desde PostgreSQL y lo deja en memoria y, con `REDIS_URL`, en Redis          |
+| Backend/API        | Worker                       | Cada 30 s recalcula el nivel de cada par desde PostgreSQL y lo deja en memoria                                       |
 | Persistencia       | Supabase PostgreSQL          | Fuente de verdad: los bancos y los reportes. Solo la API y el worker se conectan                                     |
-| Caché              | Upstash Redis                | La caché del estado con 30 s de vida (#37) y los contadores de los límites (#30), con `REDIS_URL`                    |
+| Caché              | CDN de Vercel                | Guarda `GET /status` 10 s, así el pico de lecturas no llega a Render (D26)                                           |
+| Caché              | Upstash Redis                | Los contadores de los límites de reportes (#30), con `REDIS_URL`                                                     |
 | Servicios Externos | Cloudflare Turnstile         | Corte 2: CAPTCHA invisible contra bots. La API verifica el token antes de guardar (#27)                              |
 | Servicios Externos | Sentry                       | Guarda los errores 5xx de la API y los del navegador con su ruta y su traza (#42). Sin su DSN no envía nada          |
 | Servicios Externos | Better Stack                 | Corte 2: llama a `/health` cada 30 s y mantiene despierta la API (D5, #43)                                           |
@@ -127,11 +129,11 @@ por Redis (D21); solo los contadores de los límites de reportes viven ahí (#30
 
 ### Si algo falla
 
-| Qué falla                                    | Qué pasa                                                                                                                                              |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PostgreSQL no responde                       | `POST /reports` responde 503 y el formulario pide intentar de nuevo. `GET /status` sirve el último estado                                             |
-| El contenedor se reinicia o Render lo duerme | `GET /status` responde 503 hasta la primera pasada del worker. Los reportes siguen en PostgreSQL                                                      |
-| Redis no responde                            | `GET /status` responde desde la copia en memoria y el worker sigue escribiendo. Los límites dejan pasar los reportes: el respaldo más estricto es #38 |
+| Qué falla                                    | Qué pasa                                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| PostgreSQL no responde                       | `POST /reports` responde 503 y el formulario pide intentar de nuevo. `GET /status` sirve el último estado     |
+| El contenedor se reinicia o Render lo duerme | `GET /status` responde 503 hasta la primera pasada del worker. Los reportes siguen en PostgreSQL              |
+| Redis no responde                            | `GET /status` no usa Redis y no cambia. Los límites dejan pasar los reportes: el respaldo más estricto es #38 |
 
 Ante una falla de la base, la escritura prioriza la consistencia y la lectura, la disponibilidad.
 La tabla completa está en [Arquitectura](docs/arquitectura.md#si-algo-falla).
@@ -175,30 +177,31 @@ de prueba. El proceso no corre como `root`.
 Render define `PORT` para cada servicio. La API escucha en `0.0.0.0`: con `127.0.0.1`, ni
 `docker run` ni Render podrían llegar a ella. `HEALTHCHECK` llama a `/health` cada 30 s.
 
-| Variable                           | Valor por defecto                                        | Para qué sirve                                                                                                                                                                                                                                                                                                  |
-| ---------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                     | sin valor: la API no arranca                             | URL de PostgreSQL. En producción, la del pooler de Supabase                                                                                                                                                                                                                                                     |
-| `REDIS_URL`                        | sin valor: el estado y los límites viven solo en memoria | URL `redis://` o `rediss://` de Redis, para la caché del estado (#37) y los contadores de los límites (#30). Otro formato detiene el arranque. `compose.yaml` publica un Redis local en el puerto 6379 para desarrollo                                                                                          |
-| `PORT`                             | `3000`                                                   | Puerto en el que escucha la API. Render lo define                                                                                                                                                                                                                                                               |
-| `HOST`                             | `0.0.0.0`                                                | Interfaz en la que escucha la API                                                                                                                                                                                                                                                                               |
-| `LOG_LEVEL`                        | `info`                                                   | Nivel de detalle de los logs: `fatal`, `error`, `warn`, `info`, `debug`, `trace` o `silent`. Otro valor detiene el arranque                                                                                                                                                                                     |
-| `CORS_ORIGIN`                      | sin valor: CORS apagado                                  | Dominio del frontend que puede llamar a la API desde el navegador                                                                                                                                                                                                                                               |
-| `NODE_ENV`                         | `production` en la imagen                                | El Dockerfile la fija; no hace falta pasarla                                                                                                                                                                                                                                                                    |
-| `DB_POOL_MAX`                      | `10`                                                     | Conexiones a PostgreSQL como máximo, de 1 a 15 (el límite de Supabase)                                                                                                                                                                                                                                          |
-| `STATUS_INTERVAL_MS`               | `30000`                                                  | Cada cuántos milisegundos el worker recalcula el estado                                                                                                                                                                                                                                                         |
-| `RATE_LIMIT_IP_MAX`                | `60`                                                     | Reportes que acepta una IP en su ventana, de 1 a 10000. Al pasarlo, `POST /reports` responde 429                                                                                                                                                                                                                |
-| `RATE_LIMIT_IP_WINDOW_SECONDS`     | `900`                                                    | Duración en segundos de la ventana del límite por IP, de 1 a 86400                                                                                                                                                                                                                                              |
-| `RATE_LIMIT_DEVICE_WINDOW_SECONDS` | `900`                                                    | Duración en segundos de la ventana del límite por dispositivo y par de bancos, de 1 a 86400 (900 son los 15 minutos)                                                                                                                                                                                            |
-| `TRUST_PROXY_HOPS`                 | `1`                                                      | Proxies delante de la API, de 0 a 5. Render agrega uno. Con `0`, todos los visitantes comparten la dirección del proxy y el límite por IP los contaría juntos                                                                                                                                                   |
-| `SENTRY_DSN`                       | sin valor: no envía ningún error                         | DSN de Sentry del proyecto `api` (Node.js), con el formato `https://clave@host/id`. Con ella, la API envía a Sentry cada error que llega a su manejador de errores y termina en 5xx (no el 503 de `/health` ni de `/status`). Otro formato detiene el arranque. Se define en Render y no está en `.env.example` |
+| Variable                           | Valor por defecto                            | Para qué sirve                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                     | sin valor: la API no arranca                 | URL de PostgreSQL. En producción, la del pooler de Supabase                                                                                                                                                                                                                                                     |
+| `REDIS_URL`                        | sin valor: los límites viven solo en memoria | URL `redis://` o `rediss://` de Redis, para los contadores de los límites (#30). Otro formato detiene el arranque. `compose.yaml` publica un Redis local en el puerto 6379 para desarrollo                                                                                                                      |
+| `PORT`                             | `3000`                                       | Puerto en el que escucha la API. Render lo define                                                                                                                                                                                                                                                               |
+| `HOST`                             | `0.0.0.0`                                    | Interfaz en la que escucha la API                                                                                                                                                                                                                                                                               |
+| `LOG_LEVEL`                        | `info`                                       | Nivel de detalle de los logs: `fatal`, `error`, `warn`, `info`, `debug`, `trace` o `silent`. Otro valor detiene el arranque                                                                                                                                                                                     |
+| `CORS_ORIGIN`                      | sin valor: CORS apagado                      | Dominio del frontend que puede llamar a la API desde el navegador                                                                                                                                                                                                                                               |
+| `NODE_ENV`                         | `production` en la imagen                    | El Dockerfile la fija; no hace falta pasarla                                                                                                                                                                                                                                                                    |
+| `DB_POOL_MAX`                      | `10`                                         | Conexiones a PostgreSQL como máximo, de 1 a 15 (el límite de Supabase)                                                                                                                                                                                                                                          |
+| `STATUS_INTERVAL_MS`               | `30000`                                      | Cada cuántos milisegundos el worker recalcula el estado                                                                                                                                                                                                                                                         |
+| `RATE_LIMIT_IP_MAX`                | `60`                                         | Reportes que acepta una IP en su ventana, de 1 a 10000. Al pasarlo, `POST /reports` responde 429                                                                                                                                                                                                                |
+| `RATE_LIMIT_IP_WINDOW_SECONDS`     | `900`                                        | Duración en segundos de la ventana del límite por IP, de 1 a 86400                                                                                                                                                                                                                                              |
+| `RATE_LIMIT_DEVICE_WINDOW_SECONDS` | `900`                                        | Duración en segundos de la ventana del límite por dispositivo y par de bancos, de 1 a 86400 (900 son los 15 minutos)                                                                                                                                                                                            |
+| `TRUST_PROXY_HOPS`                 | `1`                                          | Proxies delante de la API, de 0 a 5. Render agrega uno. Con `0`, todos los visitantes comparten la dirección del proxy y el límite por IP los contaría juntos                                                                                                                                                   |
+| `SENTRY_DSN`                       | sin valor: no envía ningún error             | DSN de Sentry del proyecto `api` (Node.js), con el formato `https://clave@host/id`. Con ella, la API envía a Sentry cada error que llega a su manejador de errores y termina en 5xx (no el 503 de `/health` ni de `/status`). Otro formato detiene el arranque. Se define en Render y no está en `.env.example` |
 
 Las variables del frontend no entran en la imagen: SvelteKit las lee al construir el sitio, y en
 producción las define Vercel.
 
-| Variable                | Valor por defecto                          | Para qué sirve                                                                                                                                                                                                                                      |
-| ----------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUBLIC_SENTRY_DSN`     | sin valor: no envía ningún error           | DSN de Sentry del proyecto `web` (Svelte, navegador). El prefijo `PUBLIC_` la expone al navegador y su valor se fija al construir. Se define en Vercel, en Production y Preview, y no está en `.env.example`. El navegador no envía datos de sesión |
-| `PUBLIC_SENTRY_RELEASE` | sin valor: los errores no llevan `release` | Opcional. Versión que el navegador pone como `release` en cada error, por ejemplo el commit desplegado. Su valor se fija al construir. No está en `.env.example`                                                                                    |
+| Variable                | Valor por defecto                                        | Para qué sirve                                                                                                                                                                                                                                      |
+| ----------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_STATUS_URL`     | sin valor: la pantalla pide `PUBLIC_API_URL` + `/status` | Dónde pide el estado la pantalla. En Vercel es `/api/status`, el rewrite de `apps/web/vercel.json` que la CDN guarda 10 s (D26). Se define en Vercel, en Production y Preview, y no está en `.env.example`                                          |
+| `PUBLIC_SENTRY_DSN`     | sin valor: no envía ningún error                         | DSN de Sentry del proyecto `web` (Svelte, navegador). El prefijo `PUBLIC_` la expone al navegador y su valor se fija al construir. Se define en Vercel, en Production y Preview, y no está en `.env.example`. El navegador no envía datos de sesión |
+| `PUBLIC_SENTRY_RELEASE` | sin valor: los errores no llevan `release`               | Opcional. Versión que el navegador pone como `release` en cada error, por ejemplo el commit desplegado. Su valor se fija al construir. No está en `.env.example`                                                                                    |
 
 `SENTRY_DSN` y `PUBLIC_SENTRY_DSN` no están en `.env.example`: ese archivo no se pudo editar en el PR
 de #42. Hay que agregarlas allí, vacías. Cómo se usan y qué se envía está en

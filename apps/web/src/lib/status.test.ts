@@ -5,6 +5,7 @@ import {
   buildStatusView,
   createStatusScreen,
   loadStatus,
+  statusUrl,
   type StatusPageData,
   type StatusPair,
   type StatusResponse
@@ -156,11 +157,21 @@ describe('buildStatusView', () => {
   });
 });
 
+describe('statusUrl', () => {
+  it('asks the API directly when no status URL is set', () => {
+    expect(statusUrl('https://api.example.com', undefined)).toBe('https://api.example.com/status');
+  });
+
+  it('uses the status URL when one is set, such as the cached Vercel rewrite', () => {
+    expect(statusUrl('https://api.example.com', '/api/status')).toBe('/api/status');
+  });
+});
+
 describe('loadStatus', () => {
   it('asks GET /status and builds the view', async () => {
     const fetch = fakeFetch(Response.json(example));
 
-    const data = await loadStatus(fetch, 'https://api.example.com');
+    const data = await loadStatus(fetch, 'https://api.example.com/status');
 
     expect(fetch).toHaveBeenCalledWith('https://api.example.com/status', {
       signal: expect.any(AbortSignal)
@@ -221,7 +232,7 @@ describe('createStatusScreen', () => {
 
   it('starts in the loading state and asks the API when the page subscribes', async () => {
     const fetch = fakeFetch(Response.json(example));
-    const screen = createStatusScreen('https://api.example.com', fetch);
+    const screen = createStatusScreen('https://api.example.com/status', fetch);
 
     expect(fetch).not.toHaveBeenCalled();
     const shown = watch(screen);
@@ -240,7 +251,7 @@ describe('createStatusScreen', () => {
       .fn()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
       .mockResolvedValueOnce(Response.json(example)) as unknown as typeof globalThis.fetch;
-    const screen = createStatusScreen('https://api.example.com', fetch);
+    const screen = createStatusScreen('https://api.example.com/status', fetch);
     const shown = watch(screen);
     await vi.waitFor(() => expect(shown()).toEqual({ state: 'error' }));
 

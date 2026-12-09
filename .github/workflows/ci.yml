@@ -30,7 +30,7 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
-      # The status cache and the browser tests run against a real Redis, like the one in compose.yaml (issue #37).
+      # The Redis tests of the limits and the browser tests run against a real Redis, like the one in compose.yaml (issue #30).
       redis:
         image: redis:7-alpine
         ports:

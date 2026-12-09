@@ -76,17 +76,24 @@ function healthRoute(app: FastifyInstance, { db, commit }: AppDeps) {
   });
 }
 
+// A shared cache, such as the Vercel CDN in front of /api/status, may keep the status 10 seconds and
+// serve it 10 more while it asks again. The browser always asks the CDN (max-age=0). The worker
+// recomputes every 30 seconds, so the status a person sees is at most about 50 seconds old.
+export const STATUS_CACHE_CONTROL = 'public, max-age=0, s-maxage=10, stale-while-revalidate=10';
+
 // Answers from the status store and never queries the database (docs/api.md): the worker keeps it fresh.
 function statusRoute(app: FastifyInstance, store: StatusStore) {
   app.get('/status', async (_req, reply) => {
     const status = await store.get();
     if (!status) {
-      return reply.code(503).send({
+      // A cached 503 would hide the status for the life of the cache after the first pass ends.
+      return reply.code(503).header('Cache-Control', 'no-store').send({
         statusCode: 503,
         error: 'Service Unavailable',
         message: 'Status has not been computed yet'
       });
     }
+    reply.header('Cache-Control', STATUS_CACHE_CONTROL);
     return status;
   });
 }
