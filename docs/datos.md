@@ -65,7 +65,8 @@ El plan gratuito de Render (512 MB, una instancia) deja de ser el cuello de bote
 
 **Qué pago.** El estado que se ve puede tener hasta unos 50 s: 30 s del intervalo del worker, 10 s
 de la CDN y 10 s de `stale-while-revalidate`. El nivel cuenta los reportes de 15 minutos (D19), así
-que 50 s no cambian la lectura. El frontend avisa si el estado tiene más de 3 minutos (#26).
+que 50 s no cambian la lectura. El aviso de estado viejo (#26) tiene que usar un umbral mayor que
+esos 50 s.
 
 **Cómo se invalida.** No se invalida a mano. La copia vence a los 10 s, y la siguiente petición trae
 el estado nuevo. Todo se puede reconstruir desde PostgreSQL.

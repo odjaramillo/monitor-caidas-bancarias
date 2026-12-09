@@ -188,7 +188,7 @@ describe('CI contract', () => {
     expect(runs[runs.indexOf('pnpm test') + 1]).toBe('pnpm coverage:check');
   });
 
-  // The status cache tests and the browser tests need a real Redis (#37). The parser reads no
+  // The Redis tests of the limits and the browser tests need a real Redis (#30). The parser reads no
   // services or env, so this test reads the text of the job.
   it('gives the checks job a Redis service and a REDIS_URL that points to localhost', () => {
     const text = readFileSync(join(workflowsDir, 'ci.yml'), 'utf8');

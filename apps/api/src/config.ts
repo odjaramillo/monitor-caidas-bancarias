@@ -37,7 +37,7 @@ export interface Config {
   corsOrigin: string | undefined;
   // The commit Render deployed (RENDER_GIT_COMMIT). Undefined outside Render.
   commit: string | undefined;
-  // The Redis that caches the status (#37). Undefined keeps the status in memory only.
+  // The Redis that counts the report limits (#30). Undefined keeps the counters in memory only.
   redisUrl: string | undefined;
   // The DSN of the Sentry project api (#42). Undefined sends no error to Sentry.
   sentryDsn: string | undefined;
