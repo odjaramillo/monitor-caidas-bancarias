@@ -68,6 +68,12 @@ export function apiBaseUrl(value: string | undefined): string {
   return (value || DEFAULT_API_URL).replace(/\/+$/, '');
 }
 
+// Where the screen asks for the status. On Vercel, PUBLIC_STATUS_URL is /api/status: a rewrite on
+// the same origin that the CDN caches (apps/web/vercel.json). Without it, the screen asks the API.
+export function statusUrl(apiUrl: string, override: string | undefined): string {
+  return override || `${apiUrl}/status`;
+}
+
 function toView(pair: StatusPair): PairView {
   return {
     key: `${pair.origin}-${pair.destination}`,
@@ -106,11 +112,11 @@ export function buildStatusView(status: StatusResponse): StatusView {
 // Never throws: the screen always gets something to show, even when the API is down.
 export async function loadStatus(
   fetchFn: typeof fetch,
-  apiUrl: string,
+  url: string,
   signal: AbortSignal = AbortSignal.timeout(TIMEOUT_MS)
 ): Promise<StatusPageData> {
   try {
-    const response = await fetchFn(`${apiUrl}/status`, { signal });
+    const response = await fetchFn(url, { signal });
     // 503 only happens right after the API starts, before the first count (docs/api.md).
     if (response.status === 503) return { state: 'computing' };
     if (!response.ok) return { state: 'error' };
@@ -127,14 +133,14 @@ export interface StatusScreen extends Readable<StatusPageData> {
 
 // The state of the status screen. It starts in the loading state, so the page shows at once.
 // The first subscriber (the page) starts the request. The retry button calls refresh().
-export function createStatusScreen(apiUrl: string, fetchFn: typeof fetch = fetch): StatusScreen {
+export function createStatusScreen(url: string, fetchFn: typeof fetch = fetch): StatusScreen {
   const state = writable<StatusPageData>({ state: 'loading' }, () => {
     refresh();
   });
 
   async function refresh() {
     state.set({ state: 'loading' });
-    state.set(await loadStatus(fetchFn, apiUrl));
+    state.set(await loadStatus(fetchFn, url));
   }
 
   return { subscribe: state.subscribe, refresh };

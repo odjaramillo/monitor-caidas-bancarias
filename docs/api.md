@@ -275,11 +275,11 @@ El nivel de cada par de bancos, calculado con los reportes de los últimos 15 mi
 worker lo recalcula cada cierto tiempo (#21); esta ruta devuelve el último cálculo y no consulta la
 base de datos.
 
-Con `REDIS_URL` definida, la API lee el estado de la caché de Redis (#37). Es una sola llave con el
-JSON del estado, con 30 segundos de vida, que el worker reescribe en cada pasada. Si la llave no
-existe o Redis falla, la API responde con la copia en memoria del proceso. La forma de la respuesta
-no cambia en ningún caso. Sin `REDIS_URL`, el estado vive solo en memoria. La justificación de la
-llave, de los 30 segundos y de la invalidación está en [Datos](datos.md#redis-la-caché-del-estado).
+La API responde desde la copia en memoria del proceso. El `200` lleva
+`Cache-Control: public, max-age=0, s-maxage=10, stale-while-revalidate=10`, así que una caché
+compartida, como la CDN de Vercel delante de `/api/status`, lo guarda 10 s. El `503` lleva
+`Cache-Control: no-store`. La justificación está en
+[Datos](datos.md#la-caché-del-estado-la-cdn-de-vercel) (D26).
 
 ### Respuesta `200 OK`
 

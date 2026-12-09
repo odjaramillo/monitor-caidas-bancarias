@@ -7,7 +7,7 @@ describe('environment variables', () => {
     expect(variables.PUBLIC_API_URL.static).toBe(true);
   });
 
-  it.each(['PUBLIC_SENTRY_DSN', 'PUBLIC_SENTRY_RELEASE'] as const)(
+  it.each(['PUBLIC_STATUS_URL', 'PUBLIC_SENTRY_DSN', 'PUBLIC_SENTRY_RELEASE'] as const)(
     'sends %s to the browser, fixed at build time',
     (name) => {
       expect(variables[name].public).toBe(true);
@@ -15,7 +15,7 @@ describe('environment variables', () => {
     }
   );
 
-  it.each(['PUBLIC_SENTRY_DSN', 'PUBLIC_SENTRY_RELEASE'] as const)(
+  it.each(['PUBLIC_STATUS_URL', 'PUBLIC_SENTRY_DSN', 'PUBLIC_SENTRY_RELEASE'] as const)(
     'treats an unset or empty %s as not set',
     (name) => {
       const validate = variables[name].schema['~standard'].validate;

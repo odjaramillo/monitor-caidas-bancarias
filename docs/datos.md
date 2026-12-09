@@ -36,54 +36,54 @@ Un reporte por cada persona que avisa que un pago falló. Es lo único que crece
 
 ## Qué tiene estado
 
-| Componente | ¿Tiene estado? | Qué pasa si se reinicia o se pierde                                                              |
-| ---------- | -------------- | ------------------------------------------------------------------------------------------------ |
-| PostgreSQL | Sí             | Es la fuente de verdad. Supabase lo respalda; el plan de recuperación es #40                     |
-| Redis      | Temporal       | Caché del estado (#37) y contadores de límites (#30). Todo se puede reconstruir desde PostgreSQL |
-| API/worker | No             | Se reinicia sin perder nada: lo que necesita lo lee de PostgreSQL o de Redis                     |
-| Frontend   | No             | Son archivos estáticos                                                                           |
+| Componente | ¿Tiene estado? | Qué pasa si se reinicia o se pierde                                          |
+| ---------- | -------------- | ---------------------------------------------------------------------------- |
+| PostgreSQL | Sí             | Es la fuente de verdad. Supabase lo respalda; el plan de recuperación es #40 |
+| Redis      | Temporal       | Contadores de límites (#30). Todo se puede reconstruir desde PostgreSQL      |
+| API/worker | No             | Se reinicia sin perder nada: el worker recalcula el estado desde PostgreSQL  |
+| Frontend   | No             | Son archivos estáticos                                                       |
 
-## Redis: la caché del estado
+## La caché del estado: la CDN de Vercel
 
-La API usa Redis solo si `REDIS_URL` está definida (#37). Sin esa variable, el estado vive en la
-memoria del proceso, como antes. Los contadores de los límites (#30) usan otras llaves, que se
-describen más abajo.
+El estado se cachea en la CDN de Vercel, no en Redis (D26). La pantalla pide `/api/status` a su
+mismo origen, y Vercel lo reescribe hacia `GET /status` de la API en Render
+([`apps/web/vercel.json`](../apps/web/vercel.json)). La API responde con una cabecera que deja a la
+CDN guardar la respuesta.
 
-| Qué           | Valor                                                                |
-| ------------- | -------------------------------------------------------------------- |
-| Llave         | `status`, una sola                                                   |
-| Valor         | El último estado completo, como JSON: la respuesta de `GET /status`  |
-| Tamaño        | Unos pocos KB: los 100 pares con su nivel, sus reportes y su mensaje |
-| Vida          | 30 segundos (`SET` con `EX 30`)                                      |
-| Quién escribe | El worker, en cada pasada                                            |
-| Quién lee     | `GET /status`                                                        |
+| Qué           | Valor                                                                           |
+| ------------- | ------------------------------------------------------------------------------- |
+| Qué se guarda | La respuesta completa de `GET /status`: los 100 pares con su nivel y su mensaje |
+| Dónde         | La CDN de Vercel, en cada región que recibe visitas                             |
+| Cabecera      | `Cache-Control: public, max-age=0, s-maxage=10, stale-while-revalidate=10`      |
+| Vida          | 10 s fresca, y 10 s más servida vieja mientras la CDN pide la nueva             |
+| Quién la pide | La pantalla de estado, cada vez que abre o reintenta                            |
+| Qué no guarda | El `503` del arranque: lleva `Cache-Control: no-store`                          |
 
-**Qué se guarda.** Una sola llave, porque la pantalla pide los 100 pares juntos y el worker los
-calcula juntos. El valor es el estado ya calculado, no los reportes: PostgreSQL sigue siendo la
-fuente de verdad.
+**Qué gano.** En una quincena, miles de personas abren la pantalla a la vez. Con la caché, la API
+en Render recibe una petición cada 10 s por región de la CDN, sin importar cuántas personas miren.
+El plan gratuito de Render (512 MB, una instancia) deja de ser el cuello de botella de las lecturas.
 
-**Por qué 30 segundos.**
+**Qué pago.** El estado que se ve puede tener hasta unos 50 s: 30 s del intervalo del worker, 10 s
+de la CDN y 10 s de `stale-while-revalidate`. El nivel cuenta los reportes de 15 minutos (D19), así
+que 50 s no cambian la lectura. El frontend avisa si el estado tiene más de 3 minutos (#26).
 
-- El worker recalcula cada 30 s (`STATUS_INTERVAL_MS`). Con 30 s de vida, un worker detenido no
-  deja en la caché un estado más viejo que un intervalo.
-- El frontend avisa si el estado tiene más de 3 minutos (#26), así que ese aviso no depende de la
-  caché.
-- Entre el vencimiento y la siguiente escritura puede haber un instante sin llave. En ese hueco, la
-  API responde con la copia en memoria del proceso.
+**Cómo se invalida.** No se invalida a mano. La copia vence a los 10 s, y la siguiente petición trae
+el estado nuevo. Todo se puede reconstruir desde PostgreSQL.
 
-**Cómo se invalida.**
+**Por qué no Redis (D26).** Hasta el 2026-12-09, el worker guardaba el estado en memoria y también
+en Redis, y `GET /status` lo leía de Redis (#37). Esa copia no protegía nada:
 
-- El worker sobrescribe la llave en cada pasada.
-- Si el worker se detiene, el tiempo de vida la borra.
-- Nada más la borra.
-- Todo se puede reconstruir desde PostgreSQL: si la llave se pierde, la siguiente pasada la crea de
-  nuevo.
+- `GET /status` nunca consulta PostgreSQL. El worker hace 3 consultas por pasada, cada 30 s, haya
+  el tráfico que haya. La base ya estaba protegida por el worker, no por Redis.
+- Cada instancia de la API corre su propio worker y calcula el mismo estado desde PostgreSQL. Una
+  instancia nueva no necesita leer la copia de otra.
+- Cada lectura de Redis sumaba un viaje por la red hasta Upstash y un comando de la cuota gratuita
+  (500.000 al mes) para obtener lo que ya estaba en memoria.
 
-No hace falta invalidar a mano.
+La memoria del proceso es la copia del estado, y la CDN es la caché que absorbe el pico.
 
-**Si Redis falla.** Una lectura que falla o no encuentra la llave se responde con la copia en
-memoria, y el error se registra. Una escritura que falla también se registra, y el worker sigue con
-la siguiente pasada. La API arranca aunque Redis no responda.
+**Cómo se mide.** La cabecera `x-vercel-cache` de cada respuesta dice `HIT`, `STALE` o `MISS`.
+La prueba de carga de k6 (#45) cuenta las respuestas `HIT` y las peticiones que llegan a Render.
 
 ## Redis: los contadores de límites
 

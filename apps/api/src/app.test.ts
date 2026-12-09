@@ -156,6 +156,40 @@ describe('GET /status', () => {
     expect(res.json()).toEqual(status);
   });
 
+  it('lets a shared cache such as the Vercel CDN keep the status for 10 seconds', async () => {
+    const app = buildApp(
+      {
+        db: untouchableDb,
+        rateLimiter: createMemoryRateLimiter(),
+        statusStore: await storeWith(status)
+      },
+      { logger: false }
+    );
+    afterAll(() => app.close());
+
+    const res = await app.inject({ method: 'GET', url: '/status' });
+
+    expect(res.headers['cache-control']).toBe(
+      'public, max-age=0, s-maxage=10, stale-while-revalidate=10'
+    );
+  });
+
+  it('keeps the 503 out of every cache', async () => {
+    const app = buildApp(
+      {
+        db: untouchableDb,
+        rateLimiter: createMemoryRateLimiter(),
+        statusStore: createMemoryStatusStore()
+      },
+      { logger: false }
+    );
+    afterAll(() => app.close());
+
+    const res = await app.inject({ method: 'GET', url: '/status' });
+
+    expect(res.headers['cache-control']).toBe('no-store');
+  });
+
   it('answers 503 before the first pass finishes', async () => {
     const app = buildApp(
       {
