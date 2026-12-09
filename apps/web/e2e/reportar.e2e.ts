@@ -6,13 +6,14 @@ interface StatusAnswer {
   pairs: { origin: string; destination: string; reports: number }[];
 }
 
-// Opens the status screen and returns the GET /status answer that the screen shows.
-// The screen asks for the status once per load, so the answer and the screen agree.
-async function openStatusScreen(page: Page): Promise<StatusAnswer> {
+// Opens the status screen on one bank and returns the GET /status answer that the screen shows.
+// The screen asks for the status once per load and again only after 30 seconds, so the answer
+// and the screen agree.
+async function openStatusScreen(page: Page, url: string): Promise<StatusAnswer> {
   const answer = page.waitForResponse(
     (response) => response.url() === `${API_URL}/status` && response.request().method() === 'GET'
   );
-  await page.goto('/');
+  await page.goto(url);
   const response = await answer;
   expect(response.status()).toBe(200);
   return (await response.json()) as StatusAnswer;
@@ -35,18 +36,19 @@ test('a report sent from /reportar appears on the status screen', async ({ page 
   // The window of 15 minutes can drop older reports at any moment, so the total is not fixed.
   // So the test waits for a count that started after the report was saved: it holds the report.
   // The worker counts again every second. Each attempt reloads the screen to ask for the status.
+  // The screen opens on Bancamiga, so the pair is in its salida.
   // In CI the database is new, and no other test reports on Bancamiga → Banco Plaza. So there
   // a count of at least 1 comes from this report. A local rerun can find older reports there.
   await expect(async () => {
-    const status = await openStatusScreen(page);
+    const status = await openStatusScreen(page, '/?banco=bancamiga');
     expect(Date.parse(status.updatedAt)).toBeGreaterThanOrEqual(savedAt);
     const pair = status.pairs.find((p) => p.origin === 'bancamiga' && p.destination === 'plaza');
     expect(pair?.reports).toBeGreaterThanOrEqual(1);
     const reports = pair?.reports ?? 0;
     const who = reports === 1 ? '1 persona reporta' : `${reports} personas reportan`;
 
-    await page.getByText('Ver todos los pares').click();
-    const item = page.getByRole('listitem').filter({ hasText: 'Bancamiga → Banco Plaza' });
+    const salida = page.getByRole('region', { name: /^Salida/ });
+    const item = salida.getByRole('listitem').filter({ hasText: 'Bancamiga → Banco Plaza' });
     // An exact match, so "2 personas reportan" never matches "12 personas reportan".
     await expect(
       item.getByText(

@@ -1,11 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildBankView } from './bank-view.js';
 import { bankName } from './banks.js';
+import { updatedAgo } from './freshness.js';
+import { buildMatrix } from './matrix.js';
+import { fullStatus } from './status-fixture.js';
 import {
   apiBaseUrl,
   buildStatusView,
   createStatusScreen,
   loadStatus,
+  MESSAGES,
+  REFRESH_MS,
   statusUrl,
+  type PageVisibility,
   type StatusPageData,
   type StatusPair,
   type StatusResponse
@@ -59,6 +66,7 @@ function fakeFetch(response: Response | Error) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -90,7 +98,10 @@ describe('buildStatusView', () => {
     expect(view.alerts.map((p) => p.key)).toEqual(['banesco-mercantil', 'venezuela-banesco']);
     expect(view.alerts[0]).toEqual({
       key: 'banesco-mercantil',
+      origin: 'banesco',
+      destination: 'mercantil',
       route: 'Banesco → Mercantil',
+      reports: 12,
       level: 'muchos_reportes',
       levelLabel: 'Muchos reportes',
       message: example.pairs[0].message
@@ -149,9 +160,31 @@ describe('buildStatusView', () => {
     expect(buildStatusView(example).updatedAt).toBe('10:05');
   });
 
+  it('keeps the update instant and the window, to tell how old the status is', () => {
+    const view = buildStatusView(example);
+
+    expect(view.updatedAtMs).toBe(Date.parse(example.updatedAt));
+    expect(view.windowMinutes).toBe(15);
+  });
+
   it('never says that a bank is down (R4)', () => {
     const view = buildStatusView(example);
-    const texts = [view.normalSummary, ...view.all.flatMap((p) => [p.levelLabel, p.message])];
+    const full = buildStatusView(
+      fullStatus({ 'banesco-mercantil': ['muchos_reportes', 12], 'bnc-plaza': ['normal', 1] })
+    );
+    const banks = ['banesco', 'mercantil', 'plaza'] as const;
+    const groups = banks.flatMap((id) => {
+      const bank = buildBankView(full.all, id);
+      return [bank.entrada, bank.salida];
+    });
+    const texts = [
+      view.normalSummary,
+      ...view.all.flatMap((p) => [p.levelLabel, p.message]),
+      ...Object.values(MESSAGES),
+      ...groups.flatMap((g) => [g.title, g.caption, g.summary, g.levelLabel]),
+      ...buildMatrix(full.all).rows.flatMap((row) => row.cells.map((cell) => cell.label)),
+      ...[0, 5_000, 30_000, 600_000, 7_200_000].map((age) => updatedAgo(0, age))
+    ];
 
     for (const text of texts) expect(text).not.toMatch(/caíd/i);
   });
@@ -229,6 +262,149 @@ describe('createStatusScreen', () => {
     screen.subscribe((state) => (current = state));
     return () => current;
   }
+
+  // A fetch that answers each call with a new status, one minute newer than the one before.
+  function statusFetch() {
+    let minute = 0;
+    return vi.fn(async () => {
+      minute += 1;
+      const updatedAt = new Date(Date.parse(example.updatedAt) + minute * 60_000).toISOString();
+      return Response.json({ ...example, updatedAt });
+    }) as unknown as typeof fetch;
+  }
+
+  // Stands in for the document: the test hides and shows the tab.
+  function fakePage(hidden = false) {
+    const target = new EventTarget();
+    const page = Object.assign(target, {
+      hidden,
+      set(value: boolean) {
+        page.hidden = value;
+        target.dispatchEvent(new Event('visibilitychange'));
+      }
+    });
+    return page satisfies PageVisibility;
+  }
+
+  function shownMinute(state: StatusPageData | undefined) {
+    return state?.state === 'ok' ? state.view.updatedAt : state?.state;
+  }
+
+  it('asks again every 30 seconds while the page is visible', async () => {
+    vi.useFakeTimers();
+    const fetch = statusFetch();
+    const shown = watch(createStatusScreen('', fetch, fakePage()));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shownMinute(shown())).toBe('10:06');
+
+    await vi.advanceTimersByTimeAsync(REFRESH_MS);
+
+    expect(REFRESH_MS).toBe(30_000);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(shownMinute(shown())).toBe('10:07');
+    await vi.advanceTimersByTimeAsync(REFRESH_MS);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+  });
+
+  it('keeps the status on screen while it asks again, never the loading state', async () => {
+    vi.useFakeTimers();
+    let answer: (response: Response) => void = () => {};
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(example))
+      .mockReturnValueOnce(new Promise<Response>((resolve) => (answer = resolve)));
+    const screen = createStatusScreen('', fetch as unknown as typeof globalThis.fetch);
+    const states: string[] = [];
+    screen.subscribe((state) => states.push(state.state));
+    await vi.advanceTimersByTimeAsync(0);
+
+    await vi.advanceTimersByTimeAsync(REFRESH_MS);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    answer(Response.json({ ...example, updatedAt: '2026-10-28T14:06:30.000Z' }));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(states).toEqual(['loading', 'ok', 'ok']);
+    vi.useRealTimers();
+  });
+
+  it('keeps the last status on screen when asking again fails', async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(example))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+    const screen = createStatusScreen('', fetch as unknown as typeof globalThis.fetch);
+    const shown = watch(screen);
+    await vi.waitFor(() => expect(shown()?.state).toBe('ok'));
+
+    await screen.refresh();
+    await screen.refresh();
+
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(shown()).toEqual({ state: 'ok', view: buildStatusView(example) });
+  });
+
+  it('sends one request at a time: a second refresh waits for the first one', async () => {
+    const fetch = statusFetch();
+    const screen = createStatusScreen('', fetch);
+    watch(screen);
+
+    const first = screen.refresh();
+    const second = screen.refresh();
+
+    expect(second).toBe(first);
+    await first;
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('pauses while the tab is hidden and asks at once when it shows again', async () => {
+    vi.useFakeTimers();
+    const fetch = statusFetch();
+    const page = fakePage();
+    const shown = watch(createStatusScreen('', fetch, page));
+    await vi.advanceTimersByTimeAsync(0);
+
+    page.set(true);
+    await vi.advanceTimersByTimeAsync(5 * REFRESH_MS);
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    page.set(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(shownMinute(shown())).toBe('10:07');
+    await vi.advanceTimersByTimeAsync(REFRESH_MS);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+  });
+
+  it('does not ask every 30 seconds when the tab opens hidden', async () => {
+    vi.useFakeTimers();
+    const fetch = statusFetch();
+    watch(createStatusScreen('', fetch, fakePage(true)));
+    await vi.advanceTimersByTimeAsync(3 * REFRESH_MS);
+
+    // The first request still runs, so the status is ready when the tab shows.
+    expect(fetch).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('stops asking when the page leaves the screen', async () => {
+    vi.useFakeTimers();
+    const fetch = statusFetch();
+    const page = fakePage();
+    const stop = createStatusScreen('', fetch, page).subscribe(() => {});
+    await vi.advanceTimersByTimeAsync(0);
+
+    stop();
+    await vi.advanceTimersByTimeAsync(3 * REFRESH_MS);
+    page.set(false);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+  });
 
   it('starts in the loading state and asks the API when the page subscribes', async () => {
     const fetch = fakeFetch(Response.json(example));

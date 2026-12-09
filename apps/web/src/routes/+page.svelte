@@ -1,195 +1,190 @@
 <script lang="ts">
+  import BankPanel from '#lib/components/BankPanel.svelte';
+  import PairList from '#lib/components/PairList.svelte';
+  import PairMatrix from '#lib/components/PairMatrix.svelte';
+  import { createClock, isStale, updatedAgo } from '#lib/freshness.js';
   import { MESSAGES } from '#lib/status.js';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
 
   // The shell is on screen before the API answers.
-  // The subscription to the screen ($screen) asks for the status.
+  // The subscription to the screen ($screen) asks for the status, again every 30 seconds.
   let screen = $derived(data.screen);
+  let view = $derived($screen.state === 'ok' ? $screen.view : undefined);
+
+  // The age of the status changes every second, also between two requests.
+  const clock = createClock();
 </script>
 
 <svelte:head>
   <title>Monitor de caídas bancarias</title>
 </svelte:head>
 
-<main>
+<header class="bar">
   <h1>Monitor de caídas bancarias</h1>
+  {#if view}
+    <p>
+      <time datetime={new Date(view.updatedAtMs).toISOString()}>
+        Actualizado {updatedAgo(view.updatedAtMs, $clock)}
+      </time>
+    </p>
+  {/if}
+</header>
 
-  {#if $screen.state === 'ok'}
-    {@const view = $screen.view}
+{#if view && isStale(view.updatedAtMs, $clock)}
+  <div class="stale" role="status">
+    <p>
+      <strong>{MESSAGES.stale}</strong>
+      Son de las {view.updatedAt}. La página vuelve a consultar cada 30 segundos.
+    </p>
+    <button class="button" type="button" onclick={() => screen.refresh()}>Actualizar ahora</button>
+  </div>
+{/if}
+
+<main class="page">
+  {#if view}
     {#if view.all.length === 0}
       <p class="notice">{MESSAGES.empty}</p>
     {:else}
-      {#each view.alerts as pair (pair.key)}
-        <article class="card {pair.level}">
-          <h2>{pair.levelLabel}</h2>
-          <p>{pair.message}</p>
-        </article>
-      {/each}
+      <div class="home">
+        <section class="now" aria-labelledby="h-now">
+          <h2 class="title" id="h-now">Con reportes ahora</h2>
+          {#if view.alerts.length > 0}
+            <PairList pairs={view.alerts} />
+          {:else}
+            <p class="calm">{MESSAGES.noAlerts}</p>
+          {/if}
+          {#if view.normalCount > 0}
+            <p class="rest"><i class="fill-normal"></i>{view.normalSummary}</p>
+          {/if}
+        </section>
 
-      {#if view.normalCount > 0}
-        <article class="card normal">
-          <h2>Normal</h2>
-          <p>{view.normalSummary}</p>
-        </article>
-      {/if}
+        <div class="mine">
+          <BankPanel {view} banco={data.banco} />
+        </div>
 
-      <details>
-        <summary>Ver todos los pares</summary>
-        <ul>
-          {#each view.all as pair (pair.key)}
-            <li class={pair.level}>
-              <strong>{pair.route}</strong>
-              <span class="level">{pair.levelLabel}</span>
-              <span>{pair.message}</span>
-            </li>
-          {/each}
-        </ul>
-      </details>
+        <div class="all">
+          <PairMatrix {view} banco={data.banco} />
+        </div>
+      </div>
     {/if}
-
-    <p class="updated">Actualizado a las {view.updatedAt}</p>
   {:else if $screen.state === 'loading'}
     <p class="notice" role="status">{MESSAGES.loading}</p>
+    <p class="hint">La primera carga puede tardar unos segundos.</p>
   {:else}
     {#if $screen.state === 'error'}
       <p class="notice" role="alert">{MESSAGES.error}</p>
     {:else}
       <p class="notice" role="status">{MESSAGES.computing}</p>
     {/if}
-    <button class="retry" type="button" onclick={() => screen.refresh()}>Reintentar</button>
+    <button class="button retry" type="button" onclick={() => screen.refresh()}>Reintentar</button>
   {/if}
 </main>
 
-<a class="report" href="/reportar">Reportar un problema</a>
+<div class="dock">
+  <a class="button primary" href="/reportar">Reportar un problema</a>
+</div>
 
 <style>
-  main {
-    max-width: 32rem;
-    margin: 0 auto;
-    padding: 1rem 1rem 6rem;
-  }
-
-  h1 {
-    font-size: 1.75rem;
-    line-height: 1.2;
-  }
-
-  .card {
-    margin-bottom: 1rem;
-    padding: 1rem;
-    border: 1px solid;
-    border-radius: 0.5rem;
-  }
-
-  .card h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1.25rem;
-  }
-
-  .card p {
-    margin: 0;
-    line-height: 1.4;
-  }
-
-  .muchos_reportes {
-    background: #fde8e7;
-    border-color: #c22f2a;
-  }
-
-  .muchos_reportes h2,
-  .muchos_reportes .level {
-    color: #a3221d;
-  }
-
-  .posibles_problemas {
-    background: #fdf5dc;
-    border-color: #c9a227;
-  }
-
-  .posibles_problemas h2,
-  .posibles_problemas .level {
-    color: #7a5f06;
-  }
-
-  .normal {
-    background: #e8f4e8;
-    border-color: #4c9a52;
-  }
-
-  .normal h2,
-  .normal .level {
-    color: #107628;
-  }
-
-  summary {
-    padding: 0.75rem 0;
-    color: #0b4cc4;
-    font-weight: bold;
-    text-align: center;
-    cursor: pointer;
-  }
-
-  ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  /* The level is text in each row, so the colour is not the only signal. */
-  li {
+  /* Old data must look old (S5): a black band under the top bar, with a way to ask again. */
+  .stale {
     display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    margin-bottom: 0.5rem;
-    padding: 0.75rem;
-    border-radius: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.875rem max(var(--gutter), calc((100% - var(--page)) / 2));
+    background: var(--ink);
+    color: var(--card);
   }
 
-  .level {
-    font-weight: bold;
+  .stale p {
+    flex: 1 1 18rem;
+    line-height: 1.35;
   }
 
-  .updated,
+  .stale strong {
+    display: block;
+    font: 800 1.25rem/1.1 var(--cond);
+    text-transform: uppercase;
+  }
+
+  .stale .button {
+    border-color: var(--card);
+    background: var(--ink);
+    color: var(--card);
+  }
+
+  .stale .button:focus-visible {
+    outline-color: var(--card);
+  }
+
   .notice {
-    color: #5f5f5f;
-    text-align: center;
+    margin-top: 2rem;
+    font: 800 1.5rem/1.15 var(--cond);
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+
+  .hint {
+    margin-top: 0.5rem;
+    color: var(--mute);
   }
 
   .retry {
-    display: block;
-    min-height: 2.75rem;
-    margin: 0 auto;
-    padding: 0.75rem 1.5rem;
-    border: 1px solid #0b4cc4;
-    border-radius: 0.5rem;
-    background: #fff;
-    color: #0b4cc4;
-    font: inherit;
-    font-weight: bold;
-    cursor: pointer;
+    margin-top: 1.25rem;
   }
 
-  .retry:focus-visible {
-    outline: 3px solid #0b4cc4;
-    outline-offset: 2px;
+  .calm {
+    padding: 0.75rem 0.875rem;
+    border: var(--rule);
+    background: var(--card);
+    font: 700 1.125rem/1.2 var(--cond);
+    text-transform: uppercase;
   }
 
-  .report {
-    position: fixed;
-    right: 1rem;
-    bottom: 1rem;
-    left: 1rem;
-    max-width: 30rem;
-    margin: 0 auto;
-    padding: 1rem;
-    border-radius: 0.5rem;
-    background: #0b4cc4;
-    color: #fff;
-    font-size: 1.125rem;
-    font-weight: bold;
-    text-align: center;
-    text-decoration: none;
+  .rest {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-top: 0.625rem;
+    color: var(--mute);
+    font-size: 0.9375rem;
+  }
+
+  .rest i {
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 1px solid var(--ink);
+  }
+
+  /* Desktop and projector: alerts and the bank on the left, the matrix beside them. */
+  @media (min-width: 64rem) {
+    .home {
+      display: grid;
+      grid-template-areas:
+        'now all'
+        'mine all';
+      grid-template-rows: auto 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      column-gap: 3rem;
+      align-items: start;
+    }
+
+    .now {
+      grid-area: now;
+    }
+
+    .mine {
+      grid-area: mine;
+    }
+
+    .all {
+      position: sticky;
+      top: 0;
+      grid-area: all;
+    }
   }
 </style>

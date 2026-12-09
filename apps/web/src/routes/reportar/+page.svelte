@@ -25,23 +25,36 @@
   <title>Reportar un problema · Monitor de caídas bancarias</title>
 </svelte:head>
 
-<main>
-  <a class="back" href="/">← Ver el estado</a>
+<header class="bar narrow">
+  <p class="name">Monitor de caídas bancarias</p>
+  <a class="back" href="/">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+      <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" />
+    </svg>
+    Ver el estado
+  </a>
+</header>
+
+<main class="page narrow">
   <h1>Reportar un problema</h1>
 
   {#if $form.state === 'sent'}
-    <p class="thanks" role="status">{REPORT_MESSAGES.sent}</p>
-    <a class="primary" href="/">Ver el estado</a>
-    <button
-      class="secondary"
-      type="button"
-      onclick={() => {
-        origin = '';
-        destination = '';
-        type = '';
-        form.reset();
-      }}>Enviar otro reporte</button
-    >
+    <div class="sign">
+      <p class="sign-head" role="status">{REPORT_MESSAGES.sent}</p>
+    </div>
+    <div class="after">
+      <a class="button primary" href="/">Ver el estado</a>
+      <button
+        class="button"
+        type="button"
+        onclick={() => {
+          origin = '';
+          destination = '';
+          type = '';
+          form.reset();
+        }}>Enviar otro reporte</button
+      >
+    </div>
   {:else}
     <form
       onsubmit={(event) => {
@@ -71,71 +84,83 @@
 
       <fieldset class="question">
         <legend><span class="step">3</span> ¿Qué pasó?</legend>
-        {#each failures as [id, label] (id)}
-          <label class="choice">
-            <input type="radio" name="type" value={id} bind:group={type} />
-            {label}
-          </label>
-        {/each}
+        <div class="choices">
+          {#each failures as [id, label] (id)}
+            <label class="choice">
+              <input type="radio" name="type" value={id} bind:group={type} />
+              {label}
+            </label>
+          {/each}
+        </div>
       </fieldset>
 
       {#if $form.state === 'error'}
         <p class="error" role="alert">{$form.message}</p>
       {/if}
 
-      <button class="primary send" type="submit" disabled={!sendable}>
-        {$form.state === 'sending' ? 'Enviando…' : 'Enviar reporte'}
-      </button>
+      <!-- The send button stays at the bottom, where the thumb reaches. -->
+      <div class="dock">
+        <button class="button primary" type="submit" disabled={!sendable}>
+          {$form.state === 'sending' ? 'Enviando…' : 'Enviar reporte'}
+        </button>
+      </div>
     </form>
   {/if}
 </main>
 
 <style>
-  main {
-    max-width: 32rem;
-    margin: 0 auto;
-    padding: 1rem 1rem 7rem;
+  .back {
+    display: inline-flex;
+    gap: 0.375rem;
+    align-items: center;
+    min-height: 2.75rem;
+    font: 800 1rem/1 var(--cond);
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    text-transform: uppercase;
   }
 
-  .back {
-    color: #0b4cc4;
-    font-weight: bold;
-    text-decoration: none;
+  .back:hover {
+    text-decoration: underline;
   }
 
   h1 {
-    font-size: 1.75rem;
-    line-height: 1.2;
+    margin: 1.5rem 0 1.25rem;
+    font: 800 2.25rem/1 var(--cond);
+    text-transform: uppercase;
   }
 
   .question {
-    margin: 0 0 1.25rem;
+    min-width: 0;
+    margin: 0 0 1rem;
     padding: 1rem;
-    border: 1px solid #d6d6d6;
-    border-radius: 0.5rem;
+    border: var(--rule);
+    background: var(--card);
   }
 
   label,
   legend {
     display: flex;
+    gap: 0.625rem;
     align-items: center;
-    gap: 0.5rem;
-    font-weight: bold;
+    font: 700 1.25rem/1.15 var(--cond);
   }
 
   legend {
-    padding: 0 0.25rem;
+    float: left;
+    width: 100%;
+    padding: 0;
   }
 
   .step {
     display: inline-grid;
+    flex: none;
     place-items: center;
     width: 1.75rem;
     height: 1.75rem;
-    border-radius: 50%;
-    background: #5f5f5f;
-    color: #fff;
-    font-size: 0.9rem;
+    background: var(--ink);
+    color: var(--card);
+    font: 600 0.9375rem/1 var(--mono);
   }
 
   /* Big targets for one thumb: at least 48 px high. */
@@ -143,25 +168,39 @@
     width: 100%;
     min-height: 3rem;
     margin-top: 0.75rem;
-    padding: 0 0.75rem;
-    border: 1px solid #8a8a8a;
-    border-radius: 0.5rem;
-    background: #fff;
-    color: inherit;
-    font: inherit;
-    font-size: 1.125rem;
+    padding: 0 2.5rem 0 0.75rem;
+    border: var(--rule);
+    border-radius: 0;
+    background: var(--card)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%231A1A1A' stroke-width='2.2'/%3E%3C/svg%3E")
+      no-repeat right 0.875rem center;
+    font: 700 1.25rem/1 var(--cond);
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .choices {
+    display: grid;
+    clear: both;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
   }
 
   .choice {
+    position: relative;
     justify-content: center;
     min-height: 3rem;
-    margin-top: 0.75rem;
-    padding: 0 0.75rem;
-    border: 1px solid #8a8a8a;
-    border-radius: 0.5rem;
-    font-weight: normal;
-    font-size: 1.125rem;
+    padding: 0.5rem 0.75rem;
+    border: var(--rule);
+    background: var(--ground);
+    font: 700 1.125rem/1.15 var(--cond);
+    text-align: center;
+    text-transform: uppercase;
     cursor: pointer;
+  }
+
+  .choice:hover {
+    background: var(--card);
   }
 
   /* The radio is hidden, but stays in the page for the keyboard and screen readers. */
@@ -171,77 +210,38 @@
   }
 
   .choice:has(input:checked) {
-    border: 2px solid #0b4cc4;
-    background: #e7eefb;
-    color: #0b4cc4;
-    font-weight: bold;
+    background: var(--ink);
+    color: var(--card);
   }
 
   .choice:has(input:focus-visible) {
-    outline: 3px solid #0b4cc4;
-    outline-offset: 2px;
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
   }
 
   .error {
-    color: #a3221d;
-    font-weight: bold;
-    text-align: center;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--ink);
+    background: var(--card);
+    font-weight: 700;
   }
 
-  .thanks {
-    padding: 1rem;
-    border: 1px solid #4c9a52;
-    border-radius: 0.5rem;
-    background: #e8f4e8;
-    color: #107628;
-    font-size: 1.25rem;
-    font-weight: bold;
-    text-align: center;
-  }
-
-  .primary,
-  .secondary {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    min-height: 3rem;
-    margin-top: 1rem;
-    padding: 1rem;
-    border: 1px solid #0b4cc4;
-    border-radius: 0.5rem;
-    font: inherit;
-    font-size: 1.125rem;
-    font-weight: bold;
-    text-align: center;
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  .primary {
-    background: #0b4cc4;
-    color: #fff;
-  }
-
-  .secondary {
-    background: #fff;
-    color: #0b4cc4;
-  }
-
-  /* The send button stays at the bottom, where the thumb reaches. */
-  .send {
-    position: fixed;
-    right: 1rem;
-    bottom: 1rem;
-    left: 1rem;
-    width: auto;
-    max-width: 30rem;
-    margin: 0 auto;
-  }
-
-  .send:disabled {
-    border-color: #b8b8b8;
-    background: #d6d6d6;
-    color: #5f5f5f;
+  .dock .button:disabled {
+    border-color: #b9b2a5;
+    background: #e4ded2;
+    color: var(--mute);
     cursor: not-allowed;
+  }
+
+  .after {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  @media (min-width: 30rem) {
+    .choices {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>
