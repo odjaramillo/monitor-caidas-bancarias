@@ -14,17 +14,17 @@ export default defineConfig({
       // Test helpers are not shipped in the image (tsconfig.build.json), so they do not count.
       exclude: ['src/testing/**'],
       reporter: ['text-summary', 'json-summary'],
-      // Floor = coverage measured on 2026-12-07 by pnpm coverage:ratchet (decision D16).
-      // server.ts is the entry point and has no unit test; the docker job boots it instead.
+      // Floor = coverage measured on 2026-12-09 by pnpm coverage:ratchet (decision D16).
+      // server.ts is the entry point. server.test.ts imports it; the docker job also boots it.
       // seed-demo.ts only wires demo-seed.ts to the terminal, so it has no unit test either.
       // The same holds for sentry-check.ts, which only wires sentryCheck (error-reporter.ts) to the terminal.
       // CI fails when coverage rises above these numbers, so run pnpm coverage:ratchet (issue #120).
       // Never lower them to make CI green.
       thresholds: {
-        statements: 95.77,
-        branches: 99.14,
-        functions: 99.26,
-        lines: 95.47
+        statements: 98.64,
+        branches: 99.54,
+        functions: 100,
+        lines: 98.73
       }
     }
   }

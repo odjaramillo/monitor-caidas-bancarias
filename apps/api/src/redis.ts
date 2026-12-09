@@ -33,3 +33,20 @@ export type RedisClient = ReturnType<typeof createRedisClient>;
 export function connectInBackground(client: Pick<RedisClient, 'connect'>, log: RedisLog): void {
   client.connect().catch((err) => log.error({ err }, 'redis connect failed'));
 }
+
+// A Redis socket can stay connected and stop answering. A call to Redis never waits longer.
+export const REDIS_TIMEOUT_MS = 500;
+
+// withTimeout races the call against a timer. The timer always ends, so no timer outlives the call.
+// The rate limiter of #30 uses it, so a Redis that stops answering never holds a request.
+export async function withTimeout<T>(call: () => Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Redis timed out after ${ms} ms`)), ms);
+  });
+  try {
+    return await Promise.race([call(), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

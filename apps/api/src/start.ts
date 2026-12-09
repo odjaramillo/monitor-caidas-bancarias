@@ -11,18 +11,9 @@ import {
 } from './error-reporter.js';
 import { createMemoryRateLimiter, createRedisRateLimiter } from './rate-limiter.js';
 import { connectInBackground, createRedisClient, type RedisClient } from './redis.js';
-import { createCachedStatusStore, createRedisStatusStore } from './status-cache.js';
 import { readStatus } from './status-reader.js';
 import { createMemoryStatusStore, type StatusStore } from './status-store.js';
 import { createStatusWorker, type WorkerLog } from './status-worker.js';
-
-// The status lives in memory. With REDIS_URL it also goes to Redis, with a short life, so
-// every API instance can read one copy (#37). Without REDIS_URL the API behaves as before.
-function createStatusStore(redis: RedisClient | undefined, log: WorkerLog) {
-  const memory = createMemoryStatusStore();
-  if (!redis) return memory;
-  return createCachedStatusStore({ cache: createRedisStatusStore(redis), memory, log });
-}
 
 // The limits of POST /reports live in Redis, so every API instance counts together (#30).
 // Without REDIS_URL each instance counts alone, which is enough for one process.
@@ -111,7 +102,9 @@ export function createServer(
   // The worker needs the app logger, and the app needs the worker's snapshot: the log is read lazily.
   const log: WorkerLog = { error: (obj, msg) => app.log.error(obj, msg) };
   const redis = config.redisUrl ? createRedisClient(config.redisUrl, log) : undefined;
-  const store = createStatusStore(redis, log);
+  // The status lives in the memory of the process. Each instance runs its own worker, so no
+  // instance needs a copy from Redis. The Vercel CDN caches GET /status (STATUS_CACHE_CONTROL).
+  const store = createMemoryStatusStore();
   const worker = createStatusWorker({
     readStatus: (now) => readStatus(pool, now),
     intervalMs: config.statusIntervalMs,

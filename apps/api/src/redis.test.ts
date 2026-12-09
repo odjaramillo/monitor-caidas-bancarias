@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { createRedisClient, connectInBackground } from './redis.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createRedisClient, connectInBackground, REDIS_TIMEOUT_MS, withTimeout } from './redis.js';
 
 describe('createRedisClient', () => {
   it('fails a command at once and logs the error while Redis is down', async () => {
@@ -41,5 +41,33 @@ describe('connectInBackground', () => {
 
     expect(connect).toHaveBeenCalledOnce();
     expect(log.error).not.toHaveBeenCalled();
+  });
+});
+
+describe('withTimeout', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('waits at most 500 ms by default', () => {
+    expect(REDIS_TIMEOUT_MS).toBe(500);
+  });
+
+  it('rejects when the call does not answer in time, and leaves no timer', async () => {
+    vi.useFakeTimers();
+
+    const call = withTimeout(() => new Promise(() => undefined), 50);
+    const checked = expect(call).rejects.toThrow('Redis timed out after 50 ms');
+    await vi.advanceTimersByTimeAsync(50);
+
+    await checked;
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('returns the answer and leaves no timer when the call answers at once', async () => {
+    vi.useFakeTimers();
+
+    expect(await withTimeout(() => Promise.resolve('ok'), 50)).toBe('ok');
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
