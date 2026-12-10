@@ -72,6 +72,14 @@ select setval(pg_get_serial_sequence('reports', 'id'), coalesce((select max(id) 
 
 drop table reports_unpartitioned;
 
+-- The baseline reads only the totals, so they are filled now with every closed hour. Otherwise the
+-- first status passes after the deploy would see no history until the first maintenance pass.
+insert into report_hourly_totals (origin, destination, hour_start, reports)
+select origin, destination, date_trunc('hour', created_at), count(*)::int
+from reports
+where created_at < date_trunc('hour', now())
+group by 1, 2, 3;
+
 -- Down Migration
 
 set local time zone 'UTC';

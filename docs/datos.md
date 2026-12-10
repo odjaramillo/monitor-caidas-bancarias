@@ -72,7 +72,9 @@ en este orden:
    se borra antes de quedar contado.
 3. **Meses viejos.** Elimina las particiones de los meses que ya quedaron enteros fuera de los 30
    días.
-4. **Mes siguiente.** Crea la partición de este mes y la del siguiente, si no existen.
+4. **Meses siguientes.** Crea la partición de este mes y la de los dos siguientes, si no existen.
+   Cada mes se intenta por separado: si uno falla porque sus reportes ya cayeron en
+   `reports_default`, los demás igual se crean y los meses siguientes no terminan también ahí.
 
 Si una pasada falla, el error queda en el log y la siguiente reintenta. Si el paso 4 falla, los
 anteriores ya corrieron.
@@ -82,8 +84,9 @@ más tráfico convendría contar solo las horas nuevas (análisis de escalabilid
 
 **Al desplegar.** La migración de #39 se aplica con `pnpm --filter api migrate up` _antes_ de
 desplegar la API que la usa: el código nuevo lee `report_hourly_totals`, y el código anterior
-funciona igual con la tabla partida. La migración copia los reportes existentes a las particiones,
-en una sola transacción.
+funciona igual con la tabla partida. La migración copia los reportes existentes a las particiones
+y llena los totales de las horas cerradas, en una sola transacción. Así la línea base tiene historia
+desde la primera pasada del worker.
 
 ## Qué tiene estado
 

@@ -124,15 +124,24 @@ function monthPartitionName(monthStart: Date): string {
 // Creates the partitions of the month of `now` and of the next one, if they do not exist yet.
 // The next month is ready before its first report, so the default partition stays empty.
 export async function ensureMonthPartitions(db: Db, now: Date): Promise<void> {
-  for (const offset of [0, 1]) {
+  const failed: string[] = [];
+  for (const offset of [0, 1, 2]) {
     const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
     const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset + 1, 1));
-    // DDL takes no parameters. The name and the bounds come from a Date, never from input.
-    await db.query(
-      `create table if not exists ${monthPartitionName(from)} partition of reports
-       for values from ('${from.toISOString()}') to ('${to.toISOString()}')`
-    );
+    const name = monthPartitionName(from);
+    // Each month is tried on its own: PostgreSQL refuses a month whose reports already sit in the
+    // default partition, and that refusal must not stop the later months from being created.
+    try {
+      // DDL takes no parameters. The name and the bounds come from a Date, never from input.
+      await db.query(
+        `create table if not exists ${name} partition of reports
+         for values from ('${from.toISOString()}') to ('${to.toISOString()}')`
+      );
+    } catch {
+      failed.push(name);
+    }
   }
+  if (failed.length > 0) throw new Error(`could not create the partitions ${failed.join(', ')}`);
 }
 
 // Drops the month partitions that end on or before the cutoff and returns their names. Their reports

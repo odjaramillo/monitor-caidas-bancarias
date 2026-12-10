@@ -262,7 +262,7 @@ describe('ensureMonthPartitions', () => {
   // A month no other test uses, so the partitions it creates are only this test's.
   const now = new Date('2031-05-15T12:00:00Z');
 
-  it('creates the partitions of the month of the given instant and of the next one', async () => {
+  it('creates the partitions of the month of the given instant and of the next two', async () => {
     await ensureMonthPartitions(db, now);
 
     const partitions = (await partitionsOfReports()).filter((p) =>
@@ -276,8 +276,30 @@ describe('ensureMonthPartitions', () => {
       {
         name: 'reports_2031_06',
         bound: "FOR VALUES FROM ('2031-06-01 00:00:00+00') TO ('2031-07-01 00:00:00+00')"
+      },
+      {
+        name: 'reports_2031_07',
+        bound: "FOR VALUES FROM ('2031-07-01 00:00:00+00') TO ('2031-08-01 00:00:00+00')"
       }
     ]);
+  });
+
+  // PostgreSQL refuses a month partition when the default partition already holds a report of that
+  // month. The next months must still be created, or every later month would land in the default too.
+  it('still creates the later months when one month fails, and then rejects', async () => {
+    const attempted: string[] = [];
+    const failing = {
+      query: async (sql: string) => {
+        const name = /create table if not exists (\w+)/.exec(sql)?.[1] ?? '';
+        attempted.push(name);
+        if (name === 'reports_2031_05') throw new Error('partition constraint would be violated');
+        return { rows: [] };
+      }
+    } as unknown as Db;
+
+    await expect(ensureMonthPartitions(failing, now)).rejects.toThrow('reports_2031_05');
+
+    expect(attempted).toEqual(['reports_2031_05', 'reports_2031_06', 'reports_2031_07']);
   });
 
   it('does nothing when the partitions already exist', async () => {
