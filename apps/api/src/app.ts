@@ -1,6 +1,7 @@
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import {
+  DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX,
   DEFAULT_RATE_LIMIT_IP_MAX,
   DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
   type MetricsAccess
@@ -13,6 +14,8 @@ import { createRateLimitHooks } from './rate-limit-hook.js';
 import type { RateLimiter } from './rate-limiter.js';
 import { reportRoutes } from './reports.js';
 import type { StatusStore } from './status-store.js';
+import type { TurnstileVerifier } from './turnstile.js';
+import { createTurnstileGuard, type TurnstileGuard } from './turnstile-hook.js';
 
 export interface AppDeps {
   db: Db;
@@ -26,8 +29,12 @@ export interface AppDeps {
   rateLimiter: RateLimiter;
   // Receives every error that ends as a 5xx (#42). Without it nothing is reported.
   errorReporter?: ErrorReporter;
+  // Checks the CAPTCHA token of POST /reports (#27). Without it the API checks nothing.
+  turnstile?: TurnstileVerifier;
   // The limits on POST /reports. They default to the values of config.ts.
   ipMax?: number;
+  // The lower IP limit of a report that the CAPTCHA could not check, because Cloudflare did not answer.
+  fallbackIpMax?: number;
   ipWindowSeconds?: number;
   deviceWindowSeconds?: number;
   // Counts the requests and serves GET /metrics (#44). Without it the API records nothing.
@@ -58,18 +65,29 @@ export function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
   // The metrics hook goes first, so it also counts the answers of the routes below.
   if (deps.metrics) registerMetrics(app, deps.metrics, deps.metricsAccess ?? 'closed');
   healthRoute(app, deps);
-  reportRoutes(app, deps.db, rateLimitHooks(deps));
+  reportRoutes(app, deps.db, reportHooks(deps));
   statusRoute(app, deps.statusStore, deps.metrics);
 
   return app;
 }
 
-function rateLimitHooks(deps: AppDeps) {
+// The CAPTCHA runs first, because a report without a valid token takes no unit of the limits.
+function reportHooks(deps: AppDeps) {
+  const turnstile = createTurnstileGuard(deps.turnstile);
+  const limits = rateLimitHooks(deps, turnstile);
+  return { preHandler: [turnstile.preHandler, limits.preHandler], onSend: limits.onSend };
+}
+
+function rateLimitHooks(deps: AppDeps, turnstile: TurnstileGuard) {
   return createRateLimitHooks({
     limiter: deps.rateLimiter,
     ipMax: deps.ipMax ?? DEFAULT_RATE_LIMIT_IP_MAX,
     ipWindowSeconds: deps.ipWindowSeconds ?? DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
-    deviceWindowSeconds: deps.deviceWindowSeconds ?? DEFAULT_RATE_LIMIT_WINDOW_SECONDS
+    deviceWindowSeconds: deps.deviceWindowSeconds ?? DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
+    degraded: {
+      when: turnstile.degraded,
+      ipMax: deps.fallbackIpMax ?? DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX
+    }
   });
 }
 
