@@ -1,5 +1,7 @@
 import pg from 'pg';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Db } from './db.js';
+import { ensureMonthPartitions } from './reports-repository.js';
 import { TEST_DATABASE_URL } from './testing/database.js';
 
 // The same banks and failure types as docs/api.md (issue #15).
@@ -139,6 +141,9 @@ describe('database schema', () => {
   });
 
   it('saves a new report in the partition of its month', async () => {
+    // The migration covers up to the month after it ran; the maintenance job creates later months.
+    await ensureMonthPartitions(client as unknown as Db, new Date());
+
     const { rows } = await client.query<{ partition: string }>(
       `insert into reports (origin, destination, type) values ('banesco', 'mercantil', 'no_sale')
        returning tableoid::regclass::text as partition`

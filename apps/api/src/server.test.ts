@@ -2,6 +2,12 @@ import { createServer as createNetServer, type AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TEST_DATABASE_URL } from './testing/database.js';
 
+// A real maintenance pass would commit totals and delete reports in the shared test database.
+vi.mock('./maintenance.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./maintenance.js')>()),
+  runMaintenance: vi.fn(async () => ({ deleted: 0, dropped: [] }))
+}));
+
 // server.ts runs when it is imported, so each test imports a new copy of the module.
 class Exit extends Error {
   constructor(readonly code: number | string | null | undefined) {

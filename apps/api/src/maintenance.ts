@@ -23,13 +23,32 @@ export interface MaintenanceResult {
 
 // One pass of the retention of #39. The order matters: the closed hours are totalled before any
 // report is deleted, and the next month gets its partition last, so a failure there (for example, a
-// report already sitting in the default partition for that month) does not stop the rest.
-export async function runMaintenance(db: Db, now: Date): Promise<MaintenanceResult> {
-  await rollupHourlyTotals(db, now);
+// report already sitting in the default partition for that month) does not stop the rest. The steps
+// are a parameter so their order can be tested without touching the shared test database.
+export interface MaintenanceSteps {
+  rollupHourlyTotals: (db: Db, now: Date) => Promise<void>;
+  deleteReportsBefore: (db: Db, cutoff: Date) => Promise<number>;
+  dropPartitionsBefore: (db: Db, cutoff: Date) => Promise<string[]>;
+  ensureMonthPartitions: (db: Db, now: Date) => Promise<void>;
+}
+
+const REPOSITORY_STEPS: MaintenanceSteps = {
+  rollupHourlyTotals,
+  deleteReportsBefore,
+  dropPartitionsBefore,
+  ensureMonthPartitions
+};
+
+export async function runMaintenance(
+  db: Db,
+  now: Date,
+  steps: MaintenanceSteps = REPOSITORY_STEPS
+): Promise<MaintenanceResult> {
+  await steps.rollupHourlyTotals(db, now);
   const cutoff = new Date(now.getTime() - RAW_REPORTS_RETENTION_DAYS * DAY_MS);
-  const deleted = await deleteReportsBefore(db, cutoff);
-  const dropped = await dropPartitionsBefore(db, cutoff);
-  await ensureMonthPartitions(db, now);
+  const deleted = await steps.deleteReportsBefore(db, cutoff);
+  const dropped = await steps.dropPartitionsBefore(db, cutoff);
+  await steps.ensureMonthPartitions(db, now);
   return { deleted, dropped };
 }
 

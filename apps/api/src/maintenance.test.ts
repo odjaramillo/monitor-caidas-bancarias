@@ -46,6 +46,7 @@ describe('runMaintenance', () => {
     const result = await runMaintenance(db, now);
 
     expect(result.deleted).toBeGreaterThanOrEqual(1);
+    expect(result.dropped).toEqual([]);
     expect(
       await rowsOf(
         `select count(*)::int as n from reports where origin = 'bancamiga' and destination = 'exterior'`
@@ -58,24 +59,56 @@ describe('runMaintenance', () => {
       )
     ).toBe(1);
   });
+});
 
-  it('creates the partitions of this month and the next one', async () => {
-    await runMaintenance(db, new Date('2033-03-10T00:00:00Z'));
+// The steps run against fakes here: a real pass at another date would delete or drop the real
+// partitions of the shared test database while other test files use them.
+describe('runMaintenance steps', () => {
+  const NOW = new Date('2026-12-09T14:05:30.000Z');
+  const CUTOFF = new Date(NOW.getTime() - 30 * DAY_MS);
+  const db = {} as Db;
 
-    expect(
-      await rowsOf(
-        `select count(*)::int as n from pg_class
-         where relname in ('reports_2033_03', 'reports_2033_04')`
-      )
-    ).toBe(2);
+  function fakeSteps(calls: string[]) {
+    return {
+      rollupHourlyTotals: vi.fn(async () => {
+        calls.push('rollup');
+      }),
+      deleteReportsBefore: vi.fn(async () => {
+        calls.push('delete');
+        return 4;
+      }),
+      dropPartitionsBefore: vi.fn(async () => {
+        calls.push('drop');
+        return ['reports_2026_10'];
+      }),
+      ensureMonthPartitions: vi.fn(async () => {
+        calls.push('ensure');
+      })
+    };
+  }
+
+  it('totals, deletes, drops and creates months in that order, 30 days back', async () => {
+    const calls: string[] = [];
+    const steps = fakeSteps(calls);
+
+    const result = await runMaintenance(db, NOW, steps);
+
+    expect(calls).toEqual(['rollup', 'delete', 'drop', 'ensure']);
+    expect(steps.rollupHourlyTotals).toHaveBeenCalledWith(db, NOW);
+    expect(steps.deleteReportsBefore).toHaveBeenCalledWith(db, CUTOFF);
+    expect(steps.dropPartitionsBefore).toHaveBeenCalledWith(db, CUTOFF);
+    expect(steps.ensureMonthPartitions).toHaveBeenCalledWith(db, NOW);
+    expect(result).toEqual({ deleted: 4, dropped: ['reports_2026_10'] });
   });
 
-  it('drops the month partitions that hold only reports older than 30 days', async () => {
-    await runMaintenance(db, new Date('2020-01-15T00:00:00Z'));
+  it('deletes nothing when the totals fail, so no report goes uncounted', async () => {
+    const calls: string[] = [];
+    const steps = fakeSteps(calls);
+    steps.rollupHourlyTotals.mockRejectedValueOnce(new Error('connection refused'));
 
-    const result = await runMaintenance(db, new Date('2020-03-15T00:00:00Z'));
+    await expect(runMaintenance(db, NOW, steps)).rejects.toThrow('connection refused');
 
-    expect(result.dropped).toEqual(['reports_2020_01']);
+    expect(calls).toEqual([]);
   });
 });
 
