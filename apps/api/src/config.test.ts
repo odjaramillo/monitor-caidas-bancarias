@@ -32,7 +32,8 @@ describe('loadConfig', () => {
       rateLimitFallbackIpMax: DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX,
       rateLimitIpWindowSeconds: DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
       rateLimitDeviceWindowSeconds: DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
-      trustProxyHops: DEFAULT_TRUST_PROXY_HOPS
+      trustProxyHops: DEFAULT_TRUST_PROXY_HOPS,
+      metricsAccess: 'open'
     });
   });
 
@@ -317,5 +318,39 @@ describe('loadConfig SENTRY_DSN', () => {
     expect(() =>
       loadConfig({ DATABASE_URL: url, SENTRY_DSN: 'http://public:hunter2@host/1' })
     ).toThrow(/^SENTRY_DSN must be an https URL\.$/);
+  });
+});
+
+describe('loadConfig metrics access', () => {
+  const token = 'a-long-enough-token-0123456789';
+
+  it('leaves /metrics open outside production when no token is set', () => {
+    expect(loadConfig({ DATABASE_URL: url }).metricsAccess).toBe('open');
+    expect(loadConfig({ DATABASE_URL: url, NODE_ENV: 'development' }).metricsAccess).toBe('open');
+  });
+
+  it('closes /metrics in production when no token is set', () => {
+    expect(loadConfig({ DATABASE_URL: url, NODE_ENV: 'production' }).metricsAccess).toBe('closed');
+  });
+
+  it.each(['', '   '])('treats METRICS_TOKEN=%j as not set', (value) => {
+    const env = { DATABASE_URL: url, METRICS_TOKEN: value };
+
+    expect(loadConfig(env).metricsAccess).toBe('open');
+    expect(loadConfig({ ...env, NODE_ENV: 'production' }).metricsAccess).toBe('closed');
+  });
+
+  it('asks for the token everywhere when METRICS_TOKEN is set, with the spaces trimmed', () => {
+    const env = { DATABASE_URL: url, METRICS_TOKEN: `  ${token}  ` };
+
+    expect(loadConfig(env).metricsAccess).toEqual({ token });
+    expect(loadConfig({ ...env, NODE_ENV: 'production' }).metricsAccess).toEqual({ token });
+  });
+
+  it('refuses a token shorter than 16 characters, and never prints it', () => {
+    const load = () => loadConfig({ DATABASE_URL: url, METRICS_TOKEN: 'hunter2' });
+
+    expect(load).toThrow(ConfigError);
+    expect(load).toThrow(/^METRICS_TOKEN must have at least 16 characters\.$/);
   });
 });
