@@ -26,12 +26,13 @@ flowchart LR
   A -.->|verifica el token| T
   A -.->|con SENTRY_DSN · errores 5xx| S[Sentry]
   B[Better Stack] -.->|GET /health cada 3 min| A
+  M[Prometheus y Grafana<br/>panel de métricas] -.->|GET /metrics · token bearer| A
   G[GitHub Actions<br/>CI/CD] -.->|despliegue| R1
 ```
 
 Figura 1. Las líneas continuas son el tráfico de la aplicación hoy. Las punteadas son servicios
 externos, el despliegue, lo que llega en el Corte 2, y las conexiones a Redis y a Sentry, que existen
-solo con `REDIS_URL` y con `SENTRY_DSN` o `PUBLIC_SENTRY_DSN`. Con `REDIS_URL`, la API cuenta los
+solo con `REDIS_URL` y con `SENTRY_DSN` o `PUBLIC_SENTRY_DSN`. Prometheus lee `GET /metrics` de la API (#44, D28): corre en local o en Grafana Cloud, no en Render. Con `REDIS_URL`, la API cuenta los
 límites de reportes en Redis (#30). El estado vive en la memoria del proceso, y la CDN de Vercel
 guarda `GET /status` 10 s (D26). En producción, el equipo define la variable en Render (#64 crea
 Upstash con Terraform). La API y el worker leen y escriben el estado por el puerto `StatusStore`
@@ -53,6 +54,7 @@ frontend no tiene servidor propio: son archivos estáticos (D3).
 | Cloudflare Turnstile  | CAPTCHA invisible contra bots                                                                                              | El navegador obtiene un token; la API lo verifica contra Cloudflare antes de aceptar el reporte                                                                                                                                                                                                                                                   | Corte 2 (#27)                                                                                                                               |
 | Sentry                | Guarda los errores de la API y del navegador con su ruta y su traza                                                        | La API le envía por HTTPS cada error que termina en 5xx, y el navegador sus errores sin capturar. Solo si `SENTRY_DSN` o `PUBLIC_SENTRY_DSN` están definidas                                                                                                                                                                                      | Hecho en el código (#42). Falta el DSN real y ver un error provocado                                                                        |
 | Better Stack          | Monitorea que la API responda y la mantiene despierta (D5)                                                                 | Llama a `GET /health` cada 3 min, el mínimo del plan gratis. Avisa por correo al equipo y publica la página de estado https://monitor-caidas-bancarias.betteruptime.com                                                                                                                                                                           | Activo (#43)                                                                                                                                |
+| Prometheus y Grafana  | Muestra las métricas de la API: reportes, latencia, errores, caché, worker y pool                                          | Prometheus lee `GET /metrics` de la API cada 5 s, con token bearer si `METRICS_TOKEN` existe. Grafana dibuja el tablero. Corre en local con `docker compose` o en Grafana Cloud                                                                                                                                                                   | Hecho en el código y en local (#44). Falta `METRICS_TOKEN` en Render                                                                        |
 | GitHub Actions        | CI en cada PR: lint, tipos, pruebas, build y arranque de la imagen, secretos y auditoría. CD al fusionar en `main`         | Lee el repositorio. El job `deploy` llama al Deploy Hook de Render y prueba `/health` (D23)                                                                                                                                                                                                                                                       | CI y CD activos (#41)                                                                                                                       |
 
 ## Dónde vive el estado
@@ -112,6 +114,18 @@ equipo.
 
 El error aparece en el proyecto `api` o `web` de Sentry con su traza.
 
+## Métricas y panel
+
+La API cuenta lo que puede observar de sí misma y lo publica en `GET /metrics`, en el formato de texto de
+Prometheus (D28). Un gancho por respuesta cuenta cada petición por método, ruta (el patrón, no la URL),
+estado y tiempo. `GET /status` cuenta si la copia en memoria respondió. El worker cuenta cada pasada,
+y la edad del último estado sale de su `updatedAt`. El pool de PostgreSQL aporta sus conexiones totales,
+libres y en espera. Son números agregados: ninguna serie lleva un reporte, un dispositivo ni una IP.
+
+Sin `METRICS_TOKEN`, la ruta está abierta fuera de producción y en producción no existe. Con el token, exige
+`Authorization: Bearer`. El tablero, las consultas, lo que la API no ve (por ejemplo, los aciertos de la CDN
+de Vercel) y cómo abrirlo están en [Observabilidad](observabilidad.md).
+
 ## Los tres flujos
 
 **Enviar un reporte.** El navegador envía `POST /reports`. La API valida el cuerpo contra el esquema
@@ -142,6 +156,7 @@ stream de Redis, que salió con D21.
 | Vercel no entrega el frontend                | El navegador no carga la aplicación y no hay nada que mostrar. La API y los datos siguen intactos, y quien ya tenía la página abierta puede seguir enviando reportes porque llama a la API directamente                                                                                                                                                                                               |
 | Cloudflare Turnstile no responde             | Todavía no existe en el código (#27). La decisión de dejar pasar o frenar los reportes si Cloudflare cae pertenece a ese issue, y esta fila se completa cuando llegue                                                                                                                                                                                                                                 |
 | Sentry no responde                           | La API y el navegador siguen igual: el reporte de un error nunca cambia la respuesta ni la retrasa. Los errores que no alcanzaron a salir se pierden, y al cerrar, la API espera hasta 2 s a que salgan los pendientes. No hay cola persistente                                                                                                                                                       |
+| Prometheus o Grafana no responden            | Nada cambia en la API: `GET /metrics` solo lee la memoria del proceso y el pool, y no consulta PostgreSQL. El panel queda sin datos hasta que vuelvan                                                                                                                                                                                                                                                 |
 | Better Stack no responde                     | Su caída no cambia la API: pierde el aviso de caídas y la llamada que mantiene despierto el servicio de Render (D5), así que Render puede dormirlo y vale la fila del reinicio                                                                                                                                                                                                                        |
 | GitHub Actions falla                         | No hay despliegue: la API de producción sigue con la versión anterior. El job `deploy` también falla si `/health` no responde 200 con el commit esperado (D23), y `main` no acepta un PR con `checks`, `docker`, `secrets` o `issue` en rojo                                                                                                                                                          |
 
