@@ -87,7 +87,7 @@
 </div>
 
 <style>
-  /* Old data must look old (S5): a black band under the top bar, with a way to ask again. */
+  /* Old data must look old (S5): an orange band under the top bar after 3 minutes, with a way to ask again. */
   .stale {
     display: flex;
     flex-wrap: wrap;
@@ -95,7 +95,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 0.875rem max(var(--gutter), calc((100% - var(--page)) / 2));
-    background: var(--ink);
+    background: var(--alert);
     color: var(--card);
   }
 
@@ -112,7 +112,7 @@
 
   .stale .button {
     border-color: var(--card);
-    background: var(--ink);
+    background: var(--alert);
     color: var(--card);
   }
 

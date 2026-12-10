@@ -62,6 +62,7 @@
   --red: #c8282d;
   --amber: #f2b705;
   --green: #2e7d4f;
+  --alert: var(--amber);
   /* Normal is the quiet level: a pale tint, so the pairs with reports carry the eye. */
   --green-quiet: #e2eee5;
   --green-ink: #1f5c38;

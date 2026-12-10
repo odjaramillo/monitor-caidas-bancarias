@@ -1,8 +1,8 @@
 import { readable, type Readable } from 'svelte/store';
 
 // The worker counts every 30 seconds, so a fresh status is up to about 50 seconds old (D26).
-// After 2 minutes the worker missed at least two passes, so the screen says the status is old.
-export const STALE_AFTER_MS = 2 * 60_000;
+// After 3 minutes the worker missed at least three passes, so the screen says the status is old.
+export const STALE_AFTER_MS = 3 * 60_000;
 
 export function isStale(updatedAtMs: number, nowMs: number): boolean {
   return nowMs - updatedAtMs > STALE_AFTER_MS;

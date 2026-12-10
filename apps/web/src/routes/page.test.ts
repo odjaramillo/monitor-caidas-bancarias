@@ -221,16 +221,16 @@ describe('status page', () => {
     expect(text(body)).toContain('Banco Nacional de Crédito → Banco Plaza: sin datos');
   });
 
-  it('keeps the status on screen and only warns when it is 2 minutes old', () => {
-    vi.setSystemTime(updatedAtMs + 120_000);
+  it('keeps the status on screen and only warns when it is 3 minutes old', () => {
+    vi.setSystemTime(updatedAtMs + 180_000);
     expect(renderPage({ state: 'ok', view: withAlerts }).body).not.toContain(MESSAGES.stale);
 
-    vi.setSystemTime(updatedAtMs + 121_000);
+    vi.setSystemTime(updatedAtMs + 181_000);
     const { body } = renderPage({ state: 'ok', view: withAlerts });
 
     expect(text(body)).toContain(MESSAGES.stale);
     expect(text(body)).toContain('Son de las 10:05');
-    expect(text(body)).toContain('Actualizado hace 2 min');
+    expect(text(body)).toContain('Actualizado hace 3 min');
     expect(body).toMatch(/<button[^>]*>Actualizar ahora<\/button>/);
     expect(itemsOf(body, 'h-now')).toHaveLength(3);
   });
