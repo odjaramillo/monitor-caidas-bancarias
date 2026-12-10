@@ -254,6 +254,7 @@ Qué administra cada plataforma y qué administra el equipo está en
 | [Calidad](docs/calidad.md)                                   | Qué control hace cumplir cada regla y la prueba de que falla      |
 | [Datos](docs/datos.md)                                       | Qué guarda cada tabla de PostgreSQL y qué componente tiene estado |
 | [Decisiones](docs/decisiones.md)                             | Qué se eligió, por qué y qué se descartó                          |
+| [Informe técnico](docs/informe/README.md)                    | Las 16 secciones del informe final y cómo generar su PDF          |
 
 ## Equipo
 
@@ -345,6 +346,7 @@ docker compose exec redis redis-cli
 | `pnpm coverage:check`    | Falla si la cobertura subió más de 0,1 puntos sobre su piso. Lee el resumen del último `pnpm test` |
 | `pnpm coverage:ratchet`  | Corre `pnpm test` y sube el piso de cobertura a lo medido, con la fecha de hoy                     |
 | `pnpm measure:functions` | Mide parámetros, niveles de bloques y líneas de cada función de producción (JSON)                  |
+| `pnpm informe:pdf`       | Genera `dist/informe.pdf` desde `docs/informe/`. Necesita Chrome o Edge                            |
 
 Para construir y correr la imagen de la API, ver [Contenedor](#contenedor).
 
@@ -389,6 +391,19 @@ En GitHub, `.github/workflows/mutation.yml` corre cada lunes, en un PR con la et
 y a mano desde Actions. No es un check requerido. Deja el puntaje en el resumen del job y el
 reporte HTML como artefacto `mutation-report`. Para correrlo en tu PR, ponle la etiqueta
 `mutation`.
+
+### Informe técnico
+
+Cada sección del informe final es un archivo de `docs/informe/` (#55). Este comando revisa los 16
+archivos y genera `dist/informe.pdf`, con portada e índice:
+
+```sh
+pnpm informe:pdf
+```
+
+Imprime el PDF con Chrome, Chromium o Edge sin abrir ventanas, así que necesita uno instalado en su
+ruta estándar; Windows ya trae Edge. Si el navegador está en otra ruta, indícala en `CHROME_PATH`.
+Cómo escribir una sección está en [Informe técnico](docs/informe/README.md).
 
 ## Cómo trabajamos
 
