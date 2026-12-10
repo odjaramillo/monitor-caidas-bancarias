@@ -50,12 +50,12 @@ La pantalla nunca dice «el banco está caído». Dice cuántas personas reporta
 artículo 226 de la Ley de Instituciones del Sector Bancario castiga difundir noticias no
 confirmadas sobre un banco ([propuesta](docs/propuesta.md), sección 3).
 
-| Función del MVP                                                  | Corte | Hoy                                                                     |
-| ---------------------------------------------------------------- | ----- | ----------------------------------------------------------------------- |
-| Estado por par de bancos (R1)                                    | 1 y 2 | En producción. La CDN de Vercel guarda el estado 10 s (D26)             |
-| Reportar en un toque, sin cuenta (R2)                            | 1 y 2 | En producción. Un reporte por dispositivo, par y 15 minutos (#30)       |
-| Detalle por banco: últimas 24 horas y pares más afectados (R3)   | 2     | Pendiente (#25)                                                         |
-| Frenar el abuso: límites, CAPTCHA invisible y respuesta 429 (R5) | 2     | Parcial: los límites con 429 están hechos (#30). Falta el CAPTCHA (#27) |
+| Función del MVP                                                  | Corte | Hoy                                                                                                                               |
+| ---------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Estado por par de bancos (R1)                                    | 1 y 2 | En producción. La CDN de Vercel guarda el estado 10 s (D26)                                                                       |
+| Reportar en un toque, sin cuenta (R2)                            | 1 y 2 | En producción. Un reporte por dispositivo, par y 15 minutos (#30)                                                                 |
+| Detalle por banco: últimas 24 horas y pares más afectados (R3)   | 2     | Pendiente (#25)                                                                                                                   |
+| Frenar el abuso: límites, CAPTCHA invisible y respuesta 429 (R5) | 2     | Parcial: los límites con 429 (#30) y el CAPTCHA invisible (#27) están hechos. Falta activar las claves de Turnstile en producción |
 
 Fuera del MVP: cuentas de usuario, comentarios, aplicación móvil nativa, alertas por Telegram (D11)
 y sondeo automático de los servidores de los bancos (D22). El estado de cada requisito está en
@@ -98,8 +98,8 @@ flowchart LR
   A -->|guarda los reportes| P
   W -->|lee los reportes| P
   A -.->|con REDIS_URL| R
-  U -.->|Corte 2 · token del CAPTCHA| T
-  A -.->|Corte 2 · verifica el token| T
+  U -.->|con PUBLIC_TURNSTILE_SITE_KEY · token del CAPTCHA| T
+  A -.->|con TURNSTILE_SECRET_KEY · verifica el token| T
   A -.->|con SENTRY_DSN · errores 5xx| S
   U -.->|con PUBLIC_SENTRY_DSN · errores del navegador| S
   B -.->|GET /health cada 3 min| A
@@ -108,7 +108,7 @@ flowchart LR
 ```
 
 Figura 1. Las líneas continuas son el tráfico de la aplicación hoy. Las punteadas son el despliegue
-desde GitHub Actions, las conexiones a Redis y a Sentry (existen solo con `REDIS_URL` y con `SENTRY_DSN` o `PUBLIC_SENTRY_DSN`) y lo que llega en el Corte 2: el CAPTCHA y el monitor.
+desde GitHub Actions, las conexiones a Redis y a Sentry (existen solo con `REDIS_URL` y con `SENTRY_DSN` o `PUBLIC_SENTRY_DSN`) el CAPTCHA, que existe solo con `PUBLIC_TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`, y el monitor.
 Supabase, Upstash y Render están en la misma región, Oregon (`us-west-2`).
 
 El navegador descarga el frontend desde la CDN de Vercel. Pide el estado a `/api/status` en el mismo
@@ -124,7 +124,7 @@ API. Redis guarda solo los contadores de los límites de reportes (#30). El deta
 | Persistencia       | Supabase PostgreSQL          | Fuente de verdad: los bancos y los reportes. Solo la API y el worker se conectan                                                                      |
 | Caché              | CDN de Vercel                | Guarda `GET /status` 10 s, así el pico de lecturas no llega a Render (D26)                                                                            |
 | Caché              | Upstash Redis                | Los contadores de los límites de reportes (#30), con `REDIS_URL`                                                                                      |
-| Servicios Externos | Cloudflare Turnstile         | Corte 2: CAPTCHA invisible contra bots. La API verifica el token antes de guardar (#27)                                                               |
+| Servicios Externos | Cloudflare Turnstile         | CAPTCHA invisible contra bots. La API verifica el token antes de los límites y de guardar, si tiene `TURNSTILE_SECRET_KEY` (#27)                      |
 | Servicios Externos | Sentry                       | Guarda los errores 5xx de la API y los del navegador con su ruta y su traza (#42). Sin su DSN no envía nada                                           |
 | Servicios Externos | Better Stack                 | Llama a `/health` cada 3 min, mantiene despierta la API (D5) y publica la [página de estado](https://monitor-caidas-bancarias.betteruptime.com) (#43) |
 | Servicios Externos | Prometheus y Grafana         | Panel de métricas de la API (#44): lee `GET /metrics`. Corre en local o en Grafana Cloud                                                              |
