@@ -1,0 +1,4588 @@
+{
+  "numTotalTestSuites": 42,
+  "numPassedTestSuites": 42,
+  "numFailedTestSuites": 0,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 139,
+  "numPassedTests": 139,
+  "numFailedTests": 0,
+  "numPendingTests": 0,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1796910061554,
+  "success": true,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["DATABASE_URL guard of the browser tests"],
+          "fullName": "DATABASE_URL guard of the browser tests accepts a PostgreSQL on localhost or 127.0.0.1",
+          "status": "passed",
+          "title": "accepts a PostgreSQL on localhost or 127.0.0.1",
+          "duration": 0.993124999999992,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["DATABASE_URL guard of the browser tests"],
+          "fullName": "DATABASE_URL guard of the browser tests refuses a missing value",
+          "status": "passed",
+          "title": "refuses a missing value",
+          "duration": 0.46304100000000403,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["DATABASE_URL guard of the browser tests"],
+          "fullName": "DATABASE_URL guard of the browser tests refuses an empty value",
+          "status": "passed",
+          "title": "refuses an empty value",
+          "duration": 0.060625000000001705,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["DATABASE_URL guard of the browser tests"],
+          "fullName": "DATABASE_URL guard of the browser tests refuses a remote host",
+          "status": "passed",
+          "title": "refuses a remote host",
+          "duration": 0.05458299999999383,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["DATABASE_URL guard of the browser tests"],
+          "fullName": "DATABASE_URL guard of the browser tests refuses a malformed value and never shows it",
+          "status": "passed",
+          "title": "refuses a malformed value and never shows it",
+          "duration": 1.532624999999996,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796910061989,
+      "endTime": 1796910061992.5327,
+      "status": "passed",
+      "message": "",
+      "name": "/private/tmp/monitor-caidas-bancarias/apps/web/e2e/database-url.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["environment variables"],
+          "fullName": "environment variables sends PUBLIC_API_URL to the browser, fixed at build time",
+          "status": "passed",
+          "title": "sends PUBLIC_API_URL to the browser, fixed at build time",
+          "duration": 0.8197919999999783,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["environment variables"],
+          "fullName": "environment variables sends PUBLIC_STATUS_URL to the browser, fixed at build time",
+          "status": "passed",
+          "title": "sends PUBLIC_STATUS_URL to the browser, fixed at build time",
+          "duration": 0.08462500000001683,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["environment variables"],
+          "fullName": "environment variables sends PUBLIC_SENTRY_DSN to the browser, fixed at build time",
+          "status": "passed",
+          "title": "sends PUBLIC_SENTRY_DSN to the browser, fixed at build time",
+          "duration": 0.043958000000003494,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["environment variables"],
+          "fullName": "environment variables sends PUBLIC_SENTRY_RELEASE to the browser, fixed at build time",
+          "status": "passed",
+          "title": "sends PUBLIC_SENTRY_RELEASE to the browser, fixed at build time",
+          "duration": 0.04570900000001643,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["environment variables"],
+          "fullName": "environment variables treats an unset or empty PUBLIC_STATUS_URL as not set",
+          "status": "passed",
+          "title": "treats an unset or empty PUBLIC_STATUS_URL as not set",
+          "duration": 0.3630409999999813,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["environment variables"],
+          "fullName": "environment variables treats an unset or empty PUBLIC_SENTRY_DSN as not set",
+          "status": "passed",
+          "title": "treats an unset or empty PUBLIC_SENTRY_DSN as not set",
+          "duration": 0.05416599999998084,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["environment variables"],
+          "fullName": "environment variables treats an unset or empty PUBLIC_SENTRY_RELEASE as not set",
+          "status": "passed",
+          "title": "treats an unset or empty PUBLIC_SENTRY_RELEASE as not set",
+          "duration": 0.042959000000024616,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796910062249,
+      "endTime": 1796910062250.363,
+      "status": "passed",
+      "message": "",
+      "name": "/private/tmp/monitor-caidas-bancarias/apps/web/src/env.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["client hooks"],
+          "fullName": "client hooks starts Sentry once, when the module loads, with the public variables",
+          "status": "passed",
+          "title": "starts Sentry once, when the module loads, with the public variables",
+          "duration": 5.180624999999964,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["client hooks"],
+          "fullName": "client hooks reports an unknown error and logs it",
+          "status": "passed",
+          "title": "reports an unknown error and logs it",
+          "duration": 0.22704200000003993,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["client hooks"],
+          "fullName": "client hooks does not report an expected error such as a 404",
+          "status": "passed",
+          "title": "does not report an expected error such as a 404",
+          "duration": 0.2287499999999909,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796910061838,
+      "endTime": 1796910061844.2288,
+      "status": "passed",
+      "message": "",
+      "name": "/private/tmp/monitor-caidas-bancarias/apps/web/src/hooks.client.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["buildBankView"],
+          "fullName": "buildBankView splits the pairs of a bank into entrada (paid to it) and salida (paid from it)",
+          "status": "passed",
+          "title": "splits the pairs of a bank into entrada (paid to it) and salida (paid from it)",
+          "duration": 1.9865840000000219,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildBankView"],
+          "fullName": "buildBankView lists the pairs with reports first, the most severe first, then the API order",
+          "status": "passed",
+          "title": "lists the pairs with reports first, the most severe first, then the API order",
+          "duration": 0.19170800000000554,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildBankView"],
+          "fullName": "buildBankView says how many banks have reports in each direction",
+          "status": "passed",
+          "title": "says how many banks have reports in each direction",
+          "duration": 0.08750000000000568,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildBankView"],
+          "fullName": "buildBankView gives each direction the level of its worst pair, as text too",
+          "status": "passed",
+          "title": "gives each direction the level of its worst pair, as text too",
+          "duration": 0.3611659999999972,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796910062018,
+      "endTime": 1796910062020.361,
+      "status": "passed",
+      "message": "",
+      "name": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/bank-view.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["BANK_CODES"],
+          "fullName": "BANK_CODES gives each bank of the list the short code of the sketch",
+          "status": "passed",
+          "title": "gives each bank of the list the short code of the sketch",
+          "duration": 1.2006250000000023,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["parseBankId"],
+          "fullName": "parseBankId accepts the id of a bank in the list",
+          "status": "passed",
+          "title": "accepts the id of a bank in the list",
+          "duration": 0.1338750000000033,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["parseBankId"],
+          "fullName": "parseBankId ignores a missing, empty or unknown id, such as a shared link with a typo",
+          "status": "passed",
+          "title": "ignores a missing, empty or unknown id, such as a shared link with a typo",
+          "duration": 0.10695799999999167,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796910062095,
+      "endTime": 1796910062097.107,
+      "status": "passed",
+      "message": "",
+      "name": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/banks.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["getDeviceId"],
+          "fullName": "getDeviceId creates a UUID v4 and stores it under mcb-device-id",
+          "status": "passed",
+          "title": "creates a UUID v4 and stores it under mcb-device-id",
+          "duration": 1.894208000000006,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["getDeviceId"],
+          "fullName": "getDeviceId returns the same id on the next calls",
+          "status": "passed",
+          "title": "returns the same id on the next calls",
+          "duration": 0.21041699999999253,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["getDeviceId"],
+          "fullName": "getDeviceId reuses a stored UUID v4 without writing",
+          "status": "passed",
+          "title": "reuses a stored UUID v4 without writing",
+          "duration": 0.21087500000000148,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["getDeviceId"],
+          "fullName": "getDeviceId replaces the stored value \"not-a-uuid\" that is not a UUID v4",
+          "status": "passed",
+          "title": "replaces the stored value \"not-a-uuid\" that is not a UUID v4",
+          "duration": 0.11454100000000267,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["getDeviceId"],
+          "fullName": "getDeviceId replaces the stored value \"\" that is not a UUID v4",
+          "status": "passed",
+          "title": "replaces the stored value \"\" that is not a UUID v4",
+          "duration": 0.08524999999998784,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["getDeviceId"],
+          "fullName": "getDeviceId replaces the stored value \"3f1c2b7e-9a4d-1e0b-8c55-1d2e3f4a5b6c\" that is not a UUID v4",
+          "status": "passed",
+          "title": "replaces the stored value \"3f1c2b7e-9a4d-1e0b-8c55-1d2e3f4a5b6c\" that is not a UUID v4",
+          "duration": 0.07895899999999756,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["getDeviceId"],
+          "fullName": "getDeviceId keeps one id in memory when the storage throws, and never throws",
+          "status": "passed",
+          "title": "keeps one id in memory when the storage throws, and never throws",
+          "duration": 0.09058400000000688,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["getDeviceId"],
+          "fullName": "getDeviceId uses localStorage of the browser when no storage is given",
+          "status": "passed",
+          "title": "uses localStorage of the browser when no storage is given",
+          "duration": 0.10387499999998795,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["getDeviceId"],
+          "fullName": "getDeviceId keeps one id in memory when the browser has no localStorage (server rendering)",
+          "status": "passed",
+          "title": "keeps one id in memory when the browser has no localStorage (server rendering)",
+          "duration": 0.0921249999999958,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["getDeviceId"],
+          "fullName": "getDeviceId keeps one id in memory when reading localStorage throws (private mode)",
+          "status": "passed",
+          "title": "keeps one id in memory when reading localStorage throws (private mode)",
+          "duration": 0.12683299999999065,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["getDeviceId"],
+          "fullName": "getDeviceId still returns a valid UUID v4 when crypto exists without randomUUID",
+          "status": "passed",
+          "title": "still returns a valid UUID v4 when crypto exists without randomUUID",
+          "duration": 0.131416999999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["getDeviceId"],
+          "fullName": "getDeviceId still returns a valid UUID v4 when crypto does not exist",
+          "status": "passed",
+          "title": "still returns a valid UUID v4 when crypto does not exist",
+          "duration": 0.07770800000000122,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796910061883,
+      "endTime": 1796910061886.1313,
+      "status": "passed",
+      "message": "",
+      "name": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/device.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["isStale"],
+          "fullName": "isStale waits 3 minutes before it calls the status old",
+          "status": "passed",
+          "title": "waits 3 minutes before it calls the status old",
+          "duration": 0.9460839999999848,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["isStale"],
+          "fullName": "isStale calls the status old after 3 minutes",
+          "status": "passed",
+          "title": "calls the status old after 3 minutes",
+          "duration": 0.08525000000000205,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["updatedAgo"],
+          "fullName": "updatedAgo says \"unos segundos\" under 10 seconds, also when the device clock is behind",
+          "status": "passed",
+          "title": "says \"unos segundos\" under 10 seconds, also when the device clock is behind",
+          "duration": 0.09166600000000358,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["updatedAgo"],
+          "fullName": "updatedAgo counts whole seconds under one minute",
+          "status": "passed",
+          "title": "counts whole seconds under one minute",
+          "duration": 0.05649999999999977,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["updatedAgo"],
+          "fullName": "updatedAgo counts whole minutes under one hour",
+          "status": "passed",
+          "title": "counts whole minutes under one hour",
+          "duration": 0.050041999999990594,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["updatedAgo"],
+          "fullName": "updatedAgo counts whole hours from one hour",
+          "status": "passed",
+          "title": "counts whole hours from one hour",
+          "duration": 0.050249999999977035,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createClock"],
+          "fullName": "createClock gives the time when the page subscribes, and the new time every second",
+          "status": "passed",
+          "title": "gives the time when the page subscribes, and the new time every second",
+          "duration": 1.866500000000002,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createClock"],
+          "fullName": "createClock stops its timer when the page leaves",
+          "status": "passed",
+          "title": "stops its timer when the page leaves",
+          "duration": 0.1985000000000241,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796910061832,
+      "endTime": 1796910061835.1985,
+      "status": "passed",
+      "message": "",
+      "name": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/freshness.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["buildMatrix"],
+          "fullName": "buildMatrix puts the origins in rows and the destinations in columns, in the order of the bank list",
+          "status": "passed",
+          "title": "puts the origins in rows and the destinations in columns, in the order of the bank list",
+          "duration": 1.9494579999999928,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildMatrix"],
+          "fullName": "buildMatrix writes the count and the level of each cell as text, in the singular too",
+          "status": "passed",
+          "title": "writes the count and the level of each cell as text, in the singular too",
+          "duration": 0.3843750000000057,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildMatrix"],
+          "fullName": "buildMatrix leaves the diagonal empty: a bank does not pay itself through the clearing house",
+          "status": "passed",
+          "title": "leaves the diagonal empty: a bank does not pay itself through the clearing house",
+          "duration": 0.1727499999999793,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildMatrix"],
+          "fullName": "buildMatrix marks a pair that the API did not send as without data",
+          "status": "passed",
+          "title": "marks a pair that the API did not send as without data",
+          "duration": 0.10325000000000273,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796910062016,
+      "endTime": 1796910062019.1729,
+      "status": "passed",
+      "message": "",
+      "name": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/matrix.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["canSend"],
+          "fullName": "canSend is true only when origin, destination and type are chosen",
+          "status": "passed",
+          "title": "is true only when origin, destination and type are chosen",
+          "duration": 1.7877080000000092,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["canSend"],
+          "fullName": "canSend is false while a bank list has not read its answer from the page yet",
+          "status": "passed",
+          "title": "is false while a bank list has not read its answer from the page yet",
+          "duration": 0.2245420000000422,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["canSend"],
+          "fullName": "canSend allows sending again after an error, but not while a report travels",
+          "status": "passed",
+          "title": "allows sending again after an error, but not while a report travels",
+          "duration": 0.10725000000002183,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport sends POST /reports with the JSON body of the contract",
+          "status": "passed",
+          "title": "sends POST /reports with the JSON body of the contract",
+          "duration": 15.331250000000011,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport asks to try again in a few seconds when the database does not answer (503)",
+          "status": "passed",
+          "title": "asks to try again in a few seconds when the database does not answer (503)",
+          "duration": 0.171291999999994,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport asks to reload when the API rejects the body (400)",
+          "status": "passed",
+          "title": "asks to reload when the API rejects the body (400)",
+          "duration": 0.09687500000001137,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport sends the device id in the X-Device-Id header",
+          "status": "passed",
+          "title": "sends the device id in the X-Device-Id header",
+          "duration": 0.24887499999999818,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport tells how long to wait on 429 with Retry-After 1",
+          "status": "passed",
+          "title": "tells how long to wait on 429 with Retry-After 1",
+          "duration": 0.6239579999999592,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport tells how long to wait on 429 with Retry-After 30",
+          "status": "passed",
+          "title": "tells how long to wait on 429 with Retry-After 30",
+          "duration": 0.3219579999999951,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport tells how long to wait on 429 with Retry-After 59",
+          "status": "passed",
+          "title": "tells how long to wait on 429 with Retry-After 59",
+          "duration": 0.17170899999996436,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport tells how long to wait on 429 with Retry-After 60",
+          "status": "passed",
+          "title": "tells how long to wait on 429 with Retry-After 60",
+          "duration": 0.14949999999998909,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport tells how long to wait on 429 with Retry-After 61",
+          "status": "passed",
+          "title": "tells how long to wait on 429 with Retry-After 61",
+          "duration": 0.21554099999997334,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport tells how long to wait on 429 with Retry-After 900",
+          "status": "passed",
+          "title": "tells how long to wait on 429 with Retry-After 900",
+          "duration": 0.1469160000000329,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport gives the generic wait message on 429 when Retry-After is undefined",
+          "status": "passed",
+          "title": "gives the generic wait message on 429 when Retry-After is undefined",
+          "duration": 0.19404200000002447,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport gives the generic wait message on 429 when Retry-After is \"\"",
+          "status": "passed",
+          "title": "gives the generic wait message on 429 when Retry-After is \"\"",
+          "duration": 0.14299999999997226,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport gives the generic wait message on 429 when Retry-After is \"0\"",
+          "status": "passed",
+          "title": "gives the generic wait message on 429 when Retry-After is \"0\"",
+          "duration": 0.1482499999999618,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport gives the generic wait message on 429 when Retry-After is \"-5\"",
+          "status": "passed",
+          "title": "gives the generic wait message on 429 when Retry-After is \"-5\"",
+          "duration": 0.18291599999997743,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport gives the generic wait message on 429 when Retry-After is \"1.5\"",
+          "status": "passed",
+          "title": "gives the generic wait message on 429 when Retry-After is \"1.5\"",
+          "duration": 0.1344169999999849,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport gives the generic wait message on 429 when Retry-After is \"soon\"",
+          "status": "passed",
+          "title": "gives the generic wait message on 429 when Retry-After is \"soon\"",
+          "duration": 0.13554099999998925,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport shows the general error for any other answer",
+          "status": "passed",
+          "title": "shows the general error for any other answer",
+          "duration": 0.16470799999996188,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport shows the general error when the network fails or the time runs out",
+          "status": "passed",
+          "title": "shows the general error when the network fails or the time runs out",
+          "duration": 0.32783299999999826,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["sendReport"],
+          "fullName": "sendReport never says that a bank is down (R4)",
+          "status": "passed",
+          "title": "never says that a bank is down (R4)",
+          "duration": 0.9133750000000305,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createReportForm"],
+          "fullName": "createReportForm starts idle, shows sending while the report travels, and ends sent",
+          "status": "passed",
+          "title": "starts idle, shows sending while the report travels, and ends sent",
+          "duration": 1.7833340000000248,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createReportForm"],
+          "fullName": "createReportForm sends only once when the button is tapped twice",
+          "status": "passed",
+          "title": "sends only once when the button is tapped twice",
+          "duration": 0.2551669999999717,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createReportForm"],
+          "fullName": "createReportForm can send again after an error",
+          "status": "passed",
+          "title": "can send again after an error",
+          "duration": 0.21600000000000819,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createReportForm"],
+          "fullName": "createReportForm goes back to idle to send another report",
+          "status": "passed",
+          "title": "goes back to idle to send another report",
+          "duration": 0.1224589999999921,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createReportForm"],
+          "fullName": "createReportForm sends the device id of the browser on each submit",
+          "status": "passed",
+          "title": "sends the device id of the browser on each submit",
+          "duration": 0.2373330000000351,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createReportForm"],
+          "fullName": "createReportForm uses the browser fetch when none is given",
+          "status": "passed",
+          "title": "uses the browser fetch when none is given",
+          "duration": 0.25983399999995527,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createReportForm"],
+          "fullName": "createReportForm sends the report without the header and ends sent when the device id cannot be read",
+          "status": "passed",
+          "title": "sends the report without the header and ends sent when the device id cannot be read",
+          "duration": 0.14116599999999835,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796910061829,
+      "endTime": 1796910061854.2598,
+      "status": "passed",
+      "message": "",
+      "name": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/report.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["optionalEnv"],
+          "fullName": "optionalEnv returns undefined when the variable is unset",
+          "status": "passed",
+          "title": "returns undefined when the variable is unset",
+          "duration": 1.7774159999999881,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["optionalEnv"],
+          "fullName": "optionalEnv returns undefined for an empty or blank value",
+          "status": "passed",
+          "title": "returns undefined for an empty or blank value",
+          "duration": 0.1255000000000166,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["optionalEnv"],
+          "fullName": "optionalEnv returns the trimmed value",
+          "status": "passed",
+          "title": "returns the trimmed value",
+          "duration": 0.12154200000000515,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["initSentry"],
+          "fullName": "initSentry does nothing without a DSN",
+          "status": "passed",
+          "title": "does nothing without a DSN",
+          "duration": 0.44137499999999363,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["initSentry"],
+          "fullName": "initSentry starts the SDK with no PII, no sessions, no tracing and the release",
+          "status": "passed",
+          "title": "starts the SDK with no PII, no sessions, no tracing and the release",
+          "duration": 0.6230840000000057,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["initSentry"],
+          "fullName": "initSentry starts the SDK without a release when there is none",
+          "status": "passed",
+          "title": "starts the SDK without a release when there is none",
+          "duration": 0.13116599999997902,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["withoutSessions"],
+          "fullName": "withoutSessions removes the session integration and keeps the others in order",
+          "status": "passed",
+          "title": "removes the session integration and keeps the others in order",
+          "duration": 0.09466700000001538,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["reportError"],
+          "fullName": "reportError sends the error to the SDK",
+          "status": "passed",
+          "title": "sends the error to the SDK",
+          "duration": 0.0922079999999994,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["reportError"],
+          "fullName": "reportError never throws when the SDK fails",
+          "status": "passed",
+          "title": "never throws when the SDK fails",
+          "duration": 0.44275000000001796,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796910061769,
+      "endTime": 1796910061773.4429,
+      "status": "passed",
+      "message": "",
+      "name": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/sentry.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["bankName"],
+          "fullName": "bankName uses the name from the contract list",
+          "status": "passed",
+          "title": "uses the name from the contract list",
+          "duration": 1.874666999999988,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["bankName"],
+          "fullName": "bankName falls back to the id for a bank this copy does not have yet",
+          "status": "passed",
+          "title": "falls back to the id for a bank this copy does not have yet",
+          "duration": 0.10354100000000699,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["apiBaseUrl"],
+          "fullName": "apiBaseUrl uses PUBLIC_API_URL without a trailing slash",
+          "status": "passed",
+          "title": "uses PUBLIC_API_URL without a trailing slash",
+          "duration": 0.10824999999999818,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["apiBaseUrl"],
+          "fullName": "apiBaseUrl falls back to the local API when the variable is missing or empty",
+          "status": "passed",
+          "title": "falls back to the local API when the variable is missing or empty",
+          "duration": 0.06933299999997189,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildStatusView"],
+          "fullName": "buildStatusView keeps the pairs with problems as cards and counts the normal ones",
+          "status": "passed",
+          "title": "keeps the pairs with problems as cards and counts the normal ones",
+          "duration": 0.9692920000000527,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildStatusView"],
+          "fullName": "buildStatusView puts red cards before yellow ones, and keeps the API order inside a level",
+          "status": "passed",
+          "title": "puts red cards before yellow ones, and keeps the API order inside a level",
+          "duration": 0.12020900000004531,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildStatusView"],
+          "fullName": "buildStatusView says how many other pairs are normal",
+          "status": "passed",
+          "title": "says how many other pairs are normal",
+          "duration": 0.060625000000015916,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildStatusView"],
+          "fullName": "buildStatusView says that every pair is normal when none has problems",
+          "status": "passed",
+          "title": "says that every pair is normal when none has problems",
+          "duration": 0.0675420000000031,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildStatusView"],
+          "fullName": "buildStatusView uses the singular when the only pair is normal",
+          "status": "passed",
+          "title": "uses the singular when the only pair is normal",
+          "duration": 0.05883299999999281,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildStatusView"],
+          "fullName": "buildStatusView gives no cards and no summary when the API sends no pairs",
+          "status": "passed",
+          "title": "gives no cards and no summary when the API sends no pairs",
+          "duration": 0.3516660000000229,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildStatusView"],
+          "fullName": "buildStatusView shows the update time in Venezuela, not in UTC",
+          "status": "passed",
+          "title": "shows the update time in Venezuela, not in UTC",
+          "duration": 0.057749999999998636,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildStatusView"],
+          "fullName": "buildStatusView keeps the update instant and the window, to tell how old the status is",
+          "status": "passed",
+          "title": "keeps the update instant and the window, to tell how old the status is",
+          "duration": 0.06074999999998454,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["buildStatusView"],
+          "fullName": "buildStatusView never says that a bank is down (R4)",
+          "status": "passed",
+          "title": "never says that a bank is down (R4)",
+          "duration": 1.4954999999999927,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["statusUrl"],
+          "fullName": "statusUrl asks the API directly when no status URL is set",
+          "status": "passed",
+          "title": "asks the API directly when no status URL is set",
+          "duration": 0.06620799999996052,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["statusUrl"],
+          "fullName": "statusUrl uses the status URL when one is set, such as the cached Vercel rewrite",
+          "status": "passed",
+          "title": "uses the status URL when one is set, such as the cached Vercel rewrite",
+          "duration": 0.037750000000016826,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["loadStatus"],
+          "fullName": "loadStatus asks GET /status and builds the view",
+          "status": "passed",
+          "title": "asks GET /status and builds the view",
+          "duration": 12.607334000000037,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["loadStatus"],
+          "fullName": "loadStatus stops waiting after 8 seconds",
+          "status": "passed",
+          "title": "stops waiting after 8 seconds",
+          "duration": 0.3478749999999877,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["loadStatus"],
+          "fullName": "loadStatus shows an error when the wait ends before the API answers",
+          "status": "passed",
+          "title": "shows an error when the wait ends before the API answers",
+          "duration": 0.2687080000000037,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["loadStatus"],
+          "fullName": "loadStatus asks to wait when the status is not computed yet (503)",
+          "status": "passed",
+          "title": "asks to wait when the status is not computed yet (503)",
+          "duration": 0.10187500000000682,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["loadStatus"],
+          "fullName": "loadStatus shows an error for any other failed answer",
+          "status": "passed",
+          "title": "shows an error for any other failed answer",
+          "duration": 0.07366700000000037,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["loadStatus"],
+          "fullName": "loadStatus shows an error when the network fails",
+          "status": "passed",
+          "title": "shows an error when the network fails",
+          "duration": 0.08695800000003828,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createStatusScreen"],
+          "fullName": "createStatusScreen asks again every 30 seconds while the page is visible",
+          "status": "passed",
+          "title": "asks again every 30 seconds while the page is visible",
+          "duration": 5.09045900000001,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createStatusScreen"],
+          "fullName": "createStatusScreen keeps the status on screen while it asks again, never the loading state",
+          "status": "passed",
+          "title": "keeps the status on screen while it asks again, never the loading state",
+          "duration": 0.607167000000004,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createStatusScreen"],
+          "fullName": "createStatusScreen keeps the last status on screen when asking again fails",
+          "status": "passed",
+          "title": "keeps the last status on screen when asking again fails",
+          "duration": 52.16787500000004,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createStatusScreen"],
+          "fullName": "createStatusScreen sends one request at a time: a second refresh waits for the first one",
+          "status": "passed",
+          "title": "sends one request at a time: a second refresh waits for the first one",
+          "duration": 0.32808299999999235,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createStatusScreen"],
+          "fullName": "createStatusScreen pauses while the tab is hidden and asks at once when it shows again",
+          "status": "passed",
+          "title": "pauses while the tab is hidden and asks at once when it shows again",
+          "duration": 1.2241670000000227,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createStatusScreen"],
+          "fullName": "createStatusScreen does not ask every 30 seconds when the tab opens hidden",
+          "status": "passed",
+          "title": "does not ask every 30 seconds when the tab opens hidden",
+          "duration": 0.3163750000000505,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createStatusScreen"],
+          "fullName": "createStatusScreen stops asking when the page leaves the screen",
+          "status": "passed",
+          "title": "stops asking when the page leaves the screen",
+          "duration": 0.32633399999997437,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createStatusScreen"],
+          "fullName": "createStatusScreen starts in the loading state and asks the API when the page subscribes",
+          "status": "passed",
+          "title": "starts in the loading state and asks the API when the page subscribes",
+          "duration": 51.60470799999996,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["createStatusScreen"],
+          "fullName": "createStatusScreen asks again on retry after a failure and shows the status",
+          "status": "passed",
+          "title": "asks again on retry after a failure and shows the status",
+          "duration": 51.65154100000001,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796910061852,
+      "endTime": 1796910062034.6516,
+      "status": "passed",
+      "message": "",
+      "name": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/status.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["root layout"],
+          "fullName": "root layout prerenders every page, because adapter-static serves only files",
+          "status": "passed",
+          "title": "prerenders every page, because adapter-static serves only files",
+          "duration": 0.9178750000000093,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["root layout"],
+          "fullName": "root layout renders the page content and links the favicon",
+          "status": "passed",
+          "title": "renders the page content and links the favicon",
+          "duration": 0.8713750000000005,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796910062075,
+      "endTime": 1796910062076.8713,
+      "status": "passed",
+      "message": "",
+      "name": "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/layout.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["status page load"],
+          "fullName": "status page load renders without waiting for the API, and asks for the status from the component",
+          "status": "passed",
+          "title": "renders without waiting for the API, and asks for the status from the component",
+          "duration": 7.333958000000052,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page load"],
+          "fullName": "status page load reads the bank from ?banco=, and ignores a missing or unknown id",
+          "status": "passed",
+          "title": "reads the bank from ?banco=, and ignores a missing or unknown id",
+          "duration": 0.28579100000001745,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page load"],
+          "fullName": "status page load keeps one status screen for the visit, so a new bank keeps the status on screen",
+          "status": "passed",
+          "title": "keeps one status screen for the visit, so a new bank keeps the status on screen",
+          "duration": 0.4108330000000251,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page"],
+          "fullName": "status page shows the loading state and the report button while the status loads",
+          "status": "passed",
+          "title": "shows the loading state and the report button while the status loads",
+          "duration": 1.3693329999999833,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page"],
+          "fullName": "status page shows the error as an alert with a retry button and the report button",
+          "status": "passed",
+          "title": "shows the error as an alert with a retry button and the report button",
+          "duration": 0.2867909999999938,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page"],
+          "fullName": "status page asks to wait, with a retry button, while the API computes the first status",
+          "status": "passed",
+          "title": "asks to wait, with a retry button, while the API computes the first status",
+          "duration": 0.20987500000001091,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page"],
+          "fullName": "status page says how old the status is in the top bar",
+          "status": "passed",
+          "title": "says how old the status is in the top bar",
+          "duration": 3.03287499999999,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page"],
+          "fullName": "status page lists the pairs with reports first, the most severe first, with the level as text",
+          "status": "passed",
+          "title": "lists the pairs with reports first, the most severe first, with the level as text",
+          "duration": 1.8513330000000678,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page"],
+          "fullName": "status page says that no pair has reports when every pair is normal",
+          "status": "passed",
+          "title": "says that no pair has reports when every pair is normal",
+          "duration": 1.4051670000000058,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page"],
+          "fullName": "status page asks for a bank, and offers the 10 banks in one list, none chosen yet",
+          "status": "passed",
+          "title": "asks for a bank, and offers the 10 banks in one list, none chosen yet",
+          "duration": 1.455041000000051,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page"],
+          "fullName": "status page shows the bank of ?banco=, with its entrada and salida pairs and a summary of each",
+          "status": "passed",
+          "title": "shows the bank of ?banco=, with its entrada and salida pairs and a summary of each",
+          "duration": 1.9055829999999787,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page"],
+          "fullName": "status page draws the 10 × 10 matrix as a table, with the level of each cell as text",
+          "status": "passed",
+          "title": "draws the 10 × 10 matrix as a table, with the level of each cell as text",
+          "duration": 2.660624999999982,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page"],
+          "fullName": "status page marks a pair that the API did not send as without data",
+          "status": "passed",
+          "title": "marks a pair that the API did not send as without data",
+          "duration": 1.2349169999999958,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page"],
+          "fullName": "status page keeps the status on screen and only warns when it is 3 minutes old",
+          "status": "passed",
+          "title": "keeps the status on screen and only warns when it is 3 minutes old",
+          "duration": 2.3225830000000087,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page"],
+          "fullName": "status page shows one plain message when the API sends no pairs",
+          "status": "passed",
+          "title": "shows one plain message when the API sends no pairs",
+          "duration": 0.31208300000002964,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["status page"],
+          "fullName": "status page never says that a bank is down (R4)",
+          "status": "passed",
+          "title": "never says that a bank is down (R4)",
+          "duration": 3.6905000000000427,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796910062157,
+      "endTime": 1796910062186.6904,
+      "status": "passed",
+      "message": "",
+      "name": "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/page.test.ts"
+    },
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["report page"],
+          "fullName": "report page builds the form without calling the API",
+          "status": "passed",
+          "title": "builds the form without calling the API",
+          "duration": 1.9703330000000392,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["report page"],
+          "fullName": "report page asks the three questions with the closed lists of the contract",
+          "status": "passed",
+          "title": "asks the three questions with the closed lists of the contract",
+          "duration": 2.9187919999999963,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["report page"],
+          "fullName": "report page selects the placeholder of both bank lists in the saved page, and no bank",
+          "status": "passed",
+          "title": "selects the placeholder of both bank lists in the saved page, and no bank",
+          "duration": 0.375583000000006,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["report page"],
+          "fullName": "report page keeps the send button off until the three answers are chosen",
+          "status": "passed",
+          "title": "keeps the send button off until the three answers are chosen",
+          "duration": 0.2781659999999988,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["report page"],
+          "fullName": "report page shows that the report is on its way",
+          "status": "passed",
+          "title": "shows that the report is on its way",
+          "duration": 0.4820839999999862,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["report page"],
+          "fullName": "report page shows the reason as an alert when the report fails, and lets the person send again",
+          "status": "passed",
+          "title": "shows the reason as an alert when the report fails, and lets the person send again",
+          "duration": 0.4588749999999209,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["report page"],
+          "fullName": "report page thanks the person and offers to see the status or send another report",
+          "status": "passed",
+          "title": "thanks the person and offers to see the status or send another report",
+          "duration": 0.1762499999999818,
+          "failureMessages": [],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796910062086,
+      "endTime": 1796910062092.4822,
+      "status": "passed",
+      "message": "",
+      "name": "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/reportar/page.test.ts"
+    }
+  ],
+  "coverageMap": {
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/freshness.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/freshness.ts",
+      "statementMap": {
+        "0": { "start": { "line": 5, "column": 30 }, "end": { "line": 5, "column": null } },
+        "1": { "start": { "line": 8, "column": 2 }, "end": { "line": 8, "column": null } },
+        "2": { "start": { "line": 14, "column": 18 }, "end": { "line": 14, "column": null } },
+        "3": { "start": { "line": 15, "column": 2 }, "end": { "line": 15, "column": null } },
+        "4": { "start": { "line": 15, "column": 20 }, "end": { "line": 15, "column": null } },
+        "5": { "start": { "line": 16, "column": 2 }, "end": { "line": 16, "column": null } },
+        "6": { "start": { "line": 16, "column": 20 }, "end": { "line": 16, "column": null } },
+        "7": { "start": { "line": 17, "column": 18 }, "end": { "line": 17, "column": null } },
+        "8": { "start": { "line": 18, "column": 2 }, "end": { "line": 18, "column": null } },
+        "9": { "start": { "line": 18, "column": 20 }, "end": { "line": 18, "column": null } },
+        "10": { "start": { "line": 19, "column": 2 }, "end": { "line": 19, "column": null } },
+        "11": { "start": { "line": 24, "column": 2 }, "end": { "line": 28, "column": null } },
+        "12": { "start": { "line": 25, "column": 4 }, "end": { "line": 25, "column": null } },
+        "13": { "start": { "line": 26, "column": 18 }, "end": { "line": 26, "column": null } },
+        "14": { "start": { "line": 26, "column": 36 }, "end": { "line": 26, "column": 53 } },
+        "15": { "start": { "line": 27, "column": 4 }, "end": { "line": 27, "column": null } },
+        "16": { "start": { "line": 27, "column": 17 }, "end": { "line": 27, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "isStale",
+          "decl": { "start": { "line": 7, "column": 16 }, "end": { "line": 7, "column": 24 } },
+          "loc": { "start": { "line": 7, "column": 69 }, "end": { "line": 9, "column": null } },
+          "line": 7
+        },
+        "1": {
+          "name": "updatedAgo",
+          "decl": { "start": { "line": 13, "column": 16 }, "end": { "line": 13, "column": 27 } },
+          "loc": { "start": { "line": 13, "column": 71 }, "end": { "line": 20, "column": null } },
+          "line": 13
+        },
+        "2": {
+          "name": "createClock",
+          "decl": { "start": { "line": 23, "column": 16 }, "end": { "line": 23, "column": 28 } },
+          "loc": { "start": { "line": 23, "column": 62 }, "end": { "line": 29, "column": null } },
+          "line": 23
+        },
+        "3": {
+          "name": "(anonymous_3)",
+          "decl": { "start": { "line": 24, "column": 27 }, "end": { "line": 24, "column": 31 } },
+          "loc": { "start": { "line": 24, "column": 39 }, "end": { "line": 28, "column": 3 } },
+          "line": 24
+        },
+        "4": {
+          "name": "(anonymous_4)",
+          "decl": { "start": { "line": 26, "column": 18 }, "end": { "line": 26, "column": 36 } },
+          "loc": { "start": { "line": 26, "column": 36 }, "end": { "line": 26, "column": 53 } },
+          "line": 26
+        },
+        "5": {
+          "name": "(anonymous_5)",
+          "decl": { "start": { "line": 27, "column": 4 }, "end": { "line": 27, "column": 17 } },
+          "loc": { "start": { "line": 27, "column": 17 }, "end": { "line": 27, "column": null } },
+          "line": 27
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 15, "column": 2 }, "end": { "line": 15, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 15, "column": 2 }, "end": { "line": 15, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 15
+        },
+        "1": {
+          "loc": { "start": { "line": 16, "column": 2 }, "end": { "line": 16, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 16, "column": 2 }, "end": { "line": 16, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 16
+        },
+        "2": {
+          "loc": { "start": { "line": 18, "column": 2 }, "end": { "line": 18, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 18, "column": 2 }, "end": { "line": 18, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 18
+        },
+        "3": {
+          "loc": { "start": { "line": 23, "column": 28 }, "end": { "line": 23, "column": 62 } },
+          "type": "default-arg",
+          "locations": [
+            { "start": { "line": 23, "column": 38 }, "end": { "line": 23, "column": 62 } }
+          ],
+          "line": 23
+        }
+      },
+      "s": {
+        "0": 3,
+        "1": 17,
+        "2": 27,
+        "3": 27,
+        "4": 5,
+        "5": 22,
+        "6": 11,
+        "7": 11,
+        "8": 11,
+        "9": 8,
+        "10": 3,
+        "11": 21,
+        "12": 15,
+        "13": 15,
+        "14": 1,
+        "15": 15,
+        "16": 15
+      },
+      "f": { "0": 17, "1": 27, "2": 21, "3": 15, "4": 1, "5": 15 },
+      "b": { "0": [5, 22], "1": [11, 11], "2": [8, 3], "3": [21] },
+      "meta": {
+        "lastBranch": 4,
+        "lastFunction": 6,
+        "lastStatement": 17,
+        "seen": {
+          "s:5:30:5:Infinity": 0,
+          "f:7:16:7:24": 0,
+          "s:8:2:8:Infinity": 1,
+          "f:13:16:13:27": 1,
+          "s:14:18:14:Infinity": 2,
+          "b:15:2:15:Infinity:undefined:undefined:undefined:undefined": 0,
+          "s:15:2:15:Infinity": 3,
+          "s:15:20:15:Infinity": 4,
+          "b:16:2:16:Infinity:undefined:undefined:undefined:undefined": 1,
+          "s:16:2:16:Infinity": 5,
+          "s:16:20:16:Infinity": 6,
+          "s:17:18:17:Infinity": 7,
+          "b:18:2:18:Infinity:undefined:undefined:undefined:undefined": 2,
+          "s:18:2:18:Infinity": 8,
+          "s:18:20:18:Infinity": 9,
+          "s:19:2:19:Infinity": 10,
+          "f:23:16:23:28": 2,
+          "b:23:38:23:62": 3,
+          "s:24:2:28:Infinity": 11,
+          "f:24:27:24:31": 3,
+          "s:25:4:25:Infinity": 12,
+          "s:26:18:26:Infinity": 13,
+          "f:26:18:26:36": 4,
+          "s:26:36:26:53": 14,
+          "s:27:4:27:Infinity": 15,
+          "f:27:4:27:17": 5,
+          "s:27:17:27:Infinity": 16
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/device.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/device.ts",
+      "statementMap": {
+        "0": { "start": { "line": 2, "column": 29 }, "end": { "line": 2, "column": null } },
+        "1": { "start": { "line": 4, "column": 16 }, "end": { "line": 4, "column": null } },
+        "2": { "start": { "line": 9, "column": 34 }, "end": { "line": 14, "column": null } },
+        "3": { "start": { "line": 10, "column": 17 }, "end": { "line": 10, "column": null } },
+        "4": { "start": { "line": 12, "column": 4 }, "end": { "line": 12, "column": null } },
+        "5": { "start": { "line": 21, "column": 2 }, "end": { "line": 25, "column": null } },
+        "6": { "start": { "line": 22, "column": 4 }, "end": { "line": 22, "column": null } },
+        "7": { "start": { "line": 24, "column": 4 }, "end": { "line": 24, "column": null } },
+        "8": { "start": { "line": 29, "column": 2 }, "end": { "line": 34, "column": null } },
+        "9": { "start": { "line": 30, "column": 19 }, "end": { "line": 30, "column": null } },
+        "10": { "start": { "line": 31, "column": 4 }, "end": { "line": 31, "column": null } },
+        "11": { "start": { "line": 33, "column": 4 }, "end": { "line": 33, "column": null } },
+        "12": { "start": { "line": 40, "column": 17 }, "end": { "line": 40, "column": null } },
+        "13": { "start": { "line": 41, "column": 2 }, "end": { "line": 41, "column": null } },
+        "14": { "start": { "line": 41, "column": 36 }, "end": { "line": 41, "column": null } },
+        "15": { "start": { "line": 42, "column": 2 }, "end": { "line": 45, "column": null } },
+        "16": { "start": { "line": 43, "column": 18 }, "end": { "line": 43, "column": null } },
+        "17": { "start": { "line": 44, "column": 4 }, "end": { "line": 44, "column": null } },
+        "18": { "start": { "line": 51, "column": 17 }, "end": { "line": 51, "column": null } },
+        "19": { "start": { "line": 52, "column": 2 }, "end": { "line": 52, "column": null } },
+        "20": { "start": { "line": 52, "column": 14 }, "end": { "line": 52, "column": null } },
+        "21": { "start": { "line": 54, "column": 13 }, "end": { "line": 54, "column": null } },
+        "22": { "start": { "line": 55, "column": 2 }, "end": { "line": 61, "column": null } },
+        "23": { "start": { "line": 56, "column": 4 }, "end": { "line": 56, "column": null } },
+        "24": { "start": { "line": 57, "column": 4 }, "end": { "line": 57, "column": null } },
+        "25": { "start": { "line": 59, "column": 4 }, "end": { "line": 59, "column": null } },
+        "26": { "start": { "line": 60, "column": 4 }, "end": { "line": 60, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "(anonymous_0)",
+          "decl": { "start": { "line": 10, "column": 2 }, "end": { "line": 10, "column": 17 } },
+          "loc": { "start": { "line": 10, "column": 17 }, "end": { "line": 10, "column": null } },
+          "line": 10
+        },
+        "1": {
+          "name": "(anonymous_1)",
+          "decl": { "start": { "line": 11, "column": 2 }, "end": { "line": 11, "column": 17 } },
+          "loc": { "start": { "line": 11, "column": 17 }, "end": { "line": 13, "column": null } },
+          "line": 11
+        },
+        "2": {
+          "name": "browserStorage",
+          "decl": { "start": { "line": 20, "column": 9 }, "end": { "line": 20, "column": 41 } },
+          "loc": { "start": { "line": 20, "column": 41 }, "end": { "line": 26, "column": null } },
+          "line": 20
+        },
+        "3": {
+          "name": "readValidId",
+          "decl": { "start": { "line": 28, "column": 9 }, "end": { "line": 28, "column": 21 } },
+          "loc": { "start": { "line": 28, "column": 65 }, "end": { "line": 35, "column": null } },
+          "line": 28
+        },
+        "4": {
+          "name": "newId",
+          "decl": { "start": { "line": 39, "column": 9 }, "end": { "line": 39, "column": 25 } },
+          "loc": { "start": { "line": 39, "column": 25 }, "end": { "line": 46, "column": null } },
+          "line": 39
+        },
+        "5": {
+          "name": "(anonymous_5)",
+          "decl": { "start": { "line": 42, "column": 56 }, "end": { "line": 42, "column": 66 } },
+          "loc": { "start": { "line": 42, "column": 77 }, "end": { "line": 45, "column": 3 } },
+          "line": 42
+        },
+        "6": {
+          "name": "getDeviceId",
+          "decl": { "start": { "line": 50, "column": 16 }, "end": { "line": 50, "column": 28 } },
+          "loc": { "start": { "line": 50, "column": 79 }, "end": { "line": 62, "column": null } },
+          "line": 50
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 22, "column": 11 }, "end": { "line": 22, "column": null } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 22, "column": 11 }, "end": { "line": 22, "column": 27 } },
+            { "start": { "line": 22, "column": 27 }, "end": { "line": 22, "column": null } }
+          ],
+          "line": 22
+        },
+        "1": {
+          "loc": { "start": { "line": 30, "column": 19 }, "end": { "line": 30, "column": null } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 30, "column": 19 }, "end": { "line": 30, "column": 53 } },
+            { "start": { "line": 30, "column": 53 }, "end": { "line": 30, "column": null } }
+          ],
+          "line": 30
+        },
+        "2": {
+          "loc": { "start": { "line": 31, "column": 11 }, "end": { "line": 31, "column": null } },
+          "type": "cond-expr",
+          "locations": [
+            { "start": { "line": 31, "column": 34 }, "end": { "line": 31, "column": 43 } },
+            { "start": { "line": 31, "column": 43 }, "end": { "line": 31, "column": null } }
+          ],
+          "line": 31
+        },
+        "3": {
+          "loc": { "start": { "line": 41, "column": 2 }, "end": { "line": 41, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 41, "column": 2 }, "end": { "line": 41, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 41
+        },
+        "4": {
+          "loc": { "start": { "line": 44, "column": 12 }, "end": { "line": 44, "column": 56 } },
+          "type": "cond-expr",
+          "locations": [
+            { "start": { "line": 44, "column": 29 }, "end": { "line": 44, "column": 38 } },
+            { "start": { "line": 44, "column": 38 }, "end": { "line": 44, "column": 56 } }
+          ],
+          "line": 44
+        },
+        "5": {
+          "loc": { "start": { "line": 50, "column": 28 }, "end": { "line": 50, "column": 79 } },
+          "type": "default-arg",
+          "locations": [
+            { "start": { "line": 50, "column": 53 }, "end": { "line": 50, "column": 79 } }
+          ],
+          "line": 50
+        },
+        "6": {
+          "loc": { "start": { "line": 52, "column": 2 }, "end": { "line": 52, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 52, "column": 2 }, "end": { "line": 52, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 52
+        }
+      },
+      "s": {
+        "0": 3,
+        "1": 3,
+        "2": 3,
+        "3": 12,
+        "4": 12,
+        "5": 13,
+        "6": 13,
+        "7": 9,
+        "8": 27,
+        "9": 27,
+        "10": 27,
+        "11": 2,
+        "12": 21,
+        "13": 21,
+        "14": 19,
+        "15": 2,
+        "16": 62,
+        "17": 62,
+        "18": 27,
+        "19": 27,
+        "20": 6,
+        "21": 21,
+        "22": 21,
+        "23": 21,
+        "24": 21,
+        "25": 14,
+        "26": 14
+      },
+      "f": { "0": 12, "1": 12, "2": 13, "3": 27, "4": 21, "5": 62, "6": 27 },
+      "b": {
+        "0": [13, 3],
+        "1": [27, 16],
+        "2": [6, 19],
+        "3": [19, 2],
+        "4": [60, 2],
+        "5": [27],
+        "6": [6, 21]
+      },
+      "meta": {
+        "lastBranch": 7,
+        "lastFunction": 7,
+        "lastStatement": 27,
+        "seen": {
+          "s:2:29:2:Infinity": 0,
+          "s:4:16:4:Infinity": 1,
+          "s:9:34:14:Infinity": 2,
+          "f:10:2:10:17": 0,
+          "s:10:17:10:Infinity": 3,
+          "f:11:2:11:17": 1,
+          "s:12:4:12:Infinity": 4,
+          "f:20:9:20:41": 2,
+          "s:21:2:25:Infinity": 5,
+          "s:22:4:22:Infinity": 6,
+          "b:22:11:22:27:22:27:22:Infinity": 0,
+          "s:24:4:24:Infinity": 7,
+          "f:28:9:28:21": 3,
+          "s:29:2:34:Infinity": 8,
+          "s:30:19:30:Infinity": 9,
+          "b:30:19:30:53:30:53:30:Infinity": 1,
+          "s:31:4:31:Infinity": 10,
+          "b:31:34:31:43:31:43:31:Infinity": 2,
+          "s:33:4:33:Infinity": 11,
+          "f:39:9:39:25": 4,
+          "s:40:17:40:Infinity": 12,
+          "b:41:2:41:Infinity:undefined:undefined:undefined:undefined": 3,
+          "s:41:2:41:Infinity": 13,
+          "s:41:36:41:Infinity": 14,
+          "s:42:2:45:Infinity": 15,
+          "f:42:56:42:66": 5,
+          "s:43:18:43:Infinity": 16,
+          "s:44:4:44:Infinity": 17,
+          "b:44:29:44:38:44:38:44:56": 4,
+          "f:50:16:50:28": 6,
+          "b:50:53:50:79": 5,
+          "s:51:17:51:Infinity": 18,
+          "b:52:2:52:Infinity:undefined:undefined:undefined:undefined": 6,
+          "s:52:2:52:Infinity": 19,
+          "s:52:14:52:Infinity": 20,
+          "s:54:13:54:Infinity": 21,
+          "s:55:2:61:Infinity": 22,
+          "s:56:4:56:Infinity": 23,
+          "s:57:4:57:Infinity": 24,
+          "s:59:4:59:Infinity": 25,
+          "s:60:4:60:Infinity": 26
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/banks.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/banks.ts",
+      "statementMap": {
+        "0": { "start": { "line": 4, "column": 21 }, "end": { "line": 15, "column": null } },
+        "1": { "start": { "line": 20, "column": 50 }, "end": { "line": 31, "column": null } },
+        "2": { "start": { "line": 33, "column": 28 }, "end": { "line": 37, "column": null } },
+        "3": { "start": { "line": 42, "column": 29 }, "end": { "line": 47, "column": null } },
+        "4": { "start": { "line": 53, "column": 2 }, "end": { "line": 53, "column": null } },
+        "5": { "start": { "line": 58, "column": 2 }, "end": { "line": 58, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "parseBankId",
+          "decl": { "start": { "line": 52, "column": 16 }, "end": { "line": 52, "column": 28 } },
+          "loc": { "start": { "line": 52, "column": 70 }, "end": { "line": 54, "column": null } },
+          "line": 52
+        },
+        "1": {
+          "name": "bankName",
+          "decl": { "start": { "line": 57, "column": 16 }, "end": { "line": 57, "column": 25 } },
+          "loc": { "start": { "line": 57, "column": 45 }, "end": { "line": 59, "column": null } },
+          "line": 57
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 53, "column": 9 }, "end": { "line": 53, "column": null } },
+          "type": "cond-expr",
+          "locations": [
+            { "start": { "line": 53, "column": 46 }, "end": { "line": 53, "column": 65 } },
+            { "start": { "line": 53, "column": 65 }, "end": { "line": 53, "column": null } }
+          ],
+          "line": 53
+        },
+        "1": {
+          "loc": { "start": { "line": 53, "column": 30 }, "end": { "line": 53, "column": 41 } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 53, "column": 30 }, "end": { "line": 53, "column": 39 } },
+            { "start": { "line": 53, "column": 39 }, "end": { "line": 53, "column": 41 } }
+          ],
+          "line": 53
+        },
+        "2": {
+          "loc": { "start": { "line": 58, "column": 9 }, "end": { "line": 58, "column": null } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 58, "column": 9 }, "end": { "line": 58, "column": 32 } },
+            { "start": { "line": 58, "column": 32 }, "end": { "line": 58, "column": null } }
+          ],
+          "line": 58
+        }
+      },
+      "s": { "0": 9, "1": 9, "2": 9, "3": 9, "4": 13, "5": 1243 },
+      "f": { "0": 13, "1": 1243 },
+      "b": { "0": [4, 9], "1": [13, 3], "2": [1243, 1] },
+      "meta": {
+        "lastBranch": 3,
+        "lastFunction": 2,
+        "lastStatement": 6,
+        "seen": {
+          "s:4:21:15:Infinity": 0,
+          "s:20:50:31:Infinity": 1,
+          "s:33:28:37:Infinity": 2,
+          "s:42:29:47:Infinity": 3,
+          "f:52:16:52:28": 0,
+          "s:53:2:53:Infinity": 4,
+          "b:53:46:53:65:53:65:53:Infinity": 0,
+          "b:53:30:53:39:53:39:53:41": 1,
+          "f:57:16:57:25": 1,
+          "s:58:2:58:Infinity": 5,
+          "b:58:9:58:32:58:32:58:Infinity": 2
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/status-fixture.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/status-fixture.ts",
+      "statementMap": {
+        "0": { "start": { "line": 7, "column": 18 }, "end": { "line": 7, "column": null } },
+        "1": { "start": { "line": 11, "column": 2 }, "end": { "line": 11, "column": null } },
+        "2": { "start": { "line": 11, "column": 21 }, "end": { "line": 11, "column": null } },
+        "3": { "start": { "line": 12, "column": 14 }, "end": { "line": 12, "column": null } },
+        "4": { "start": { "line": 13, "column": 2 }, "end": { "line": 13, "column": null } },
+        "5": { "start": { "line": 18, "column": 14 }, "end": { "line": 18, "column": null } },
+        "6": { "start": { "line": 19, "column": 16 }, "end": { "line": 30, "column": null } },
+        "7": { "start": { "line": 20, "column": 4 }, "end": { "line": 29, "column": null } },
+        "8": { "start": { "line": 21, "column": 31 }, "end": { "line": 21, "column": null } },
+        "9": { "start": { "line": 22, "column": 6 }, "end": { "line": 28, "column": null } },
+        "10": { "start": { "line": 31, "column": 2 }, "end": { "line": 31, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "message",
+          "decl": { "start": { "line": 10, "column": 9 }, "end": { "line": 10, "column": 17 } },
+          "loc": { "start": { "line": 10, "column": 79 }, "end": { "line": 14, "column": null } },
+          "line": 10
+        },
+        "1": {
+          "name": "fullStatus",
+          "decl": { "start": { "line": 17, "column": 16 }, "end": { "line": 17, "column": 27 } },
+          "loc": { "start": { "line": 17, "column": 90 }, "end": { "line": 32, "column": null } },
+          "line": 17
+        },
+        "2": {
+          "name": "(anonymous_2)",
+          "decl": { "start": { "line": 19, "column": 20 }, "end": { "line": 19, "column": 29 } },
+          "loc": { "start": { "line": 20, "column": 4 }, "end": { "line": 29, "column": null } },
+          "line": 20
+        },
+        "3": {
+          "name": "(anonymous_3)",
+          "decl": { "start": { "line": 20, "column": 8 }, "end": { "line": 20, "column": 13 } },
+          "loc": { "start": { "line": 20, "column": 29 }, "end": { "line": 29, "column": 5 } },
+          "line": 20
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 11, "column": 2 }, "end": { "line": 11, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 11, "column": 2 }, "end": { "line": 11, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 11
+        },
+        "1": {
+          "loc": { "start": { "line": 12, "column": 14 }, "end": { "line": 12, "column": null } },
+          "type": "cond-expr",
+          "locations": [
+            { "start": { "line": 12, "column": 30 }, "end": { "line": 12, "column": 52 } },
+            { "start": { "line": 12, "column": 52 }, "end": { "line": 12, "column": null } }
+          ],
+          "line": 12
+        },
+        "2": {
+          "loc": { "start": { "line": 17, "column": 27 }, "end": { "line": 17, "column": 90 } },
+          "type": "default-arg",
+          "locations": [
+            { "start": { "line": 17, "column": 70 }, "end": { "line": 17, "column": 90 } }
+          ],
+          "line": 17
+        },
+        "3": {
+          "loc": { "start": { "line": 21, "column": 31 }, "end": { "line": 21, "column": null } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 21, "column": 31 }, "end": { "line": 21, "column": 70 } },
+            { "start": { "line": 21, "column": 70 }, "end": { "line": 21, "column": null } }
+          ],
+          "line": 21
+        }
+      },
+      "s": {
+        "0": 4,
+        "1": 600,
+        "2": 585,
+        "3": 15,
+        "4": 600,
+        "5": 6,
+        "6": 6,
+        "7": 60,
+        "8": 600,
+        "9": 600,
+        "10": 6
+      },
+      "f": { "0": 600, "1": 6, "2": 60, "3": 600 },
+      "b": { "0": [585, 15], "1": [6, 9], "2": [6], "3": [600, 585] },
+      "meta": {
+        "lastBranch": 4,
+        "lastFunction": 4,
+        "lastStatement": 11,
+        "seen": {
+          "s:7:18:7:Infinity": 0,
+          "f:10:9:10:17": 0,
+          "b:11:2:11:Infinity:undefined:undefined:undefined:undefined": 0,
+          "s:11:2:11:Infinity": 1,
+          "s:11:21:11:Infinity": 2,
+          "s:12:14:12:Infinity": 3,
+          "b:12:30:12:52:12:52:12:Infinity": 1,
+          "s:13:2:13:Infinity": 4,
+          "f:17:16:17:27": 1,
+          "b:17:70:17:90": 2,
+          "s:18:14:18:Infinity": 5,
+          "s:19:16:30:Infinity": 6,
+          "f:19:20:19:29": 2,
+          "s:20:4:29:Infinity": 7,
+          "f:20:8:20:13": 3,
+          "s:21:31:21:Infinity": 8,
+          "b:21:31:21:70:21:70:21:Infinity": 3,
+          "s:22:6:28:Infinity": 9,
+          "s:31:2:31:Infinity": 10
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/matrix.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/matrix.ts",
+      "statementMap": {
+        "0": { "start": { "line": 26, "column": 33 }, "end": { "line": 30, "column": null } },
+        "1": { "start": { "line": 26, "column": 78 }, "end": { "line": 30, "column": 2 } },
+        "2": { "start": { "line": 33, "column": 2 }, "end": { "line": 33, "column": null } },
+        "3": { "start": { "line": 41, "column": 14 }, "end": { "line": 41, "column": null } },
+        "4": { "start": { "line": 43, "column": 2 }, "end": { "line": 43, "column": null } },
+        "5": { "start": { "line": 43, "column": 36 }, "end": { "line": 43, "column": null } },
+        "6": { "start": { "line": 44, "column": 16 }, "end": { "line": 44, "column": null } },
+        "7": { "start": { "line": 45, "column": 15 }, "end": { "line": 45, "column": null } },
+        "8": { "start": { "line": 46, "column": 2 }, "end": { "line": 46, "column": null } },
+        "9": { "start": { "line": 46, "column": 13 }, "end": { "line": 46, "column": null } },
+        "10": { "start": { "line": 47, "column": 16 }, "end": { "line": 47, "column": null } },
+        "11": { "start": { "line": 48, "column": 2 }, "end": { "line": 48, "column": null } },
+        "12": { "start": { "line": 53, "column": 16 }, "end": { "line": 53, "column": null } },
+        "13": { "start": { "line": 53, "column": 42 }, "end": { "line": 53, "column": 58 } },
+        "14": { "start": { "line": 54, "column": 15 }, "end": { "line": 57, "column": null } },
+        "15": { "start": { "line": 54, "column": 42 }, "end": { "line": 57, "column": 4 } },
+        "16": { "start": { "line": 56, "column": 42 }, "end": { "line": 56, "column": 76 } },
+        "17": { "start": { "line": 58, "column": 2 }, "end": { "line": 58, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "(anonymous_0)",
+          "decl": { "start": { "line": 26, "column": 65 }, "end": { "line": 26, "column": 70 } },
+          "loc": { "start": { "line": 26, "column": 78 }, "end": { "line": 30, "column": 2 } },
+          "line": 26
+        },
+        "1": {
+          "name": "reportsText",
+          "decl": { "start": { "line": 32, "column": 9 }, "end": { "line": 32, "column": 21 } },
+          "loc": { "start": { "line": 32, "column": 46 }, "end": { "line": 34, "column": null } },
+          "line": 32
+        },
+        "2": {
+          "name": "toCell",
+          "decl": { "start": { "line": 36, "column": 9 }, "end": { "line": 36, "column": null } },
+          "loc": { "start": { "line": 40, "column": 14 }, "end": { "line": 49, "column": null } },
+          "line": 40
+        },
+        "3": {
+          "name": "buildMatrix",
+          "decl": { "start": { "line": 52, "column": 16 }, "end": { "line": 52, "column": 28 } },
+          "loc": { "start": { "line": 52, "column": 53 }, "end": { "line": 59, "column": null } },
+          "line": 52
+        },
+        "4": {
+          "name": "(anonymous_4)",
+          "decl": { "start": { "line": 53, "column": 28 }, "end": { "line": 53, "column": 33 } },
+          "loc": { "start": { "line": 53, "column": 42 }, "end": { "line": 53, "column": 58 } },
+          "line": 53
+        },
+        "5": {
+          "name": "(anonymous_5)",
+          "decl": { "start": { "line": 54, "column": 25 }, "end": { "line": 54, "column": 30 } },
+          "loc": { "start": { "line": 54, "column": 42 }, "end": { "line": 57, "column": 4 } },
+          "line": 54
+        },
+        "6": {
+          "name": "(anonymous_6)",
+          "decl": { "start": { "line": 56, "column": 21 }, "end": { "line": 56, "column": 26 } },
+          "loc": { "start": { "line": 56, "column": 42 }, "end": { "line": 56, "column": 76 } },
+          "line": 56
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 33, "column": 23 }, "end": { "line": 33, "column": null } },
+          "type": "cond-expr",
+          "locations": [
+            { "start": { "line": 33, "column": 39 }, "end": { "line": 33, "column": 51 } },
+            { "start": { "line": 33, "column": 51 }, "end": { "line": 33, "column": null } }
+          ],
+          "line": 33
+        },
+        "1": {
+          "loc": { "start": { "line": 43, "column": 2 }, "end": { "line": 43, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 43, "column": 2 }, "end": { "line": 43, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 43
+        },
+        "2": {
+          "loc": { "start": { "line": 46, "column": 2 }, "end": { "line": 46, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 46, "column": 2 }, "end": { "line": 46, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 46
+        }
+      },
+      "s": {
+        "0": 3,
+        "1": 30,
+        "2": 1528,
+        "3": 1700,
+        "4": 1700,
+        "5": 170,
+        "6": 1530,
+        "7": 1530,
+        "8": 1530,
+        "9": 2,
+        "10": 1528,
+        "11": 1528,
+        "12": 17,
+        "13": 1698,
+        "14": 17,
+        "15": 170,
+        "16": 1700,
+        "17": 17
+      },
+      "f": { "0": 30, "1": 1528, "2": 1700, "3": 17, "4": 1698, "5": 170, "6": 1700 },
+      "b": { "0": [25, 1503], "1": [170, 1530], "2": [2, 1528] },
+      "meta": {
+        "lastBranch": 3,
+        "lastFunction": 7,
+        "lastStatement": 18,
+        "seen": {
+          "s:26:33:30:Infinity": 0,
+          "f:26:65:26:70": 0,
+          "s:26:78:30:2": 1,
+          "f:32:9:32:21": 1,
+          "s:33:2:33:Infinity": 2,
+          "b:33:39:33:51:33:51:33:Infinity": 0,
+          "f:36:9:36:Infinity": 2,
+          "s:41:14:41:Infinity": 3,
+          "b:43:2:43:Infinity:undefined:undefined:undefined:undefined": 1,
+          "s:43:2:43:Infinity": 4,
+          "s:43:36:43:Infinity": 5,
+          "s:44:16:44:Infinity": 6,
+          "s:45:15:45:Infinity": 7,
+          "b:46:2:46:Infinity:undefined:undefined:undefined:undefined": 2,
+          "s:46:2:46:Infinity": 8,
+          "s:46:13:46:Infinity": 9,
+          "s:47:16:47:Infinity": 10,
+          "s:48:2:48:Infinity": 11,
+          "f:52:16:52:28": 3,
+          "s:53:16:53:Infinity": 12,
+          "f:53:28:53:33": 4,
+          "s:53:42:53:58": 13,
+          "s:54:15:57:Infinity": 14,
+          "f:54:25:54:30": 5,
+          "s:54:42:57:4": 15,
+          "f:56:21:56:26": 6,
+          "s:56:42:56:76": 16,
+          "s:58:2:58:Infinity": 17
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/bank-view.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/bank-view.ts",
+      "statementMap": {
+        "0": { "start": { "line": 26, "column": 19 }, "end": { "line": 39, "column": null } },
+        "1": { "start": { "line": 43, "column": 2 }, "end": { "line": 43, "column": null } },
+        "2": { "start": { "line": 43, "column": 25 }, "end": { "line": 43, "column": null } },
+        "3": { "start": { "line": 44, "column": 15 }, "end": { "line": 44, "column": null } },
+        "4": { "start": { "line": 45, "column": 2 }, "end": { "line": 45, "column": null } },
+        "5": { "start": { "line": 49, "column": 43 }, "end": { "line": 49, "column": null } },
+        "6": { "start": { "line": 50, "column": 15 }, "end": { "line": 50, "column": null } },
+        "7": { "start": { "line": 52, "column": 16 }, "end": { "line": 54, "column": null } },
+        "8": { "start": { "line": 53, "column": 22 }, "end": { "line": 53, "column": 77 } },
+        "9": { "start": { "line": 55, "column": 16 }, "end": { "line": 55, "column": null } },
+        "10": { "start": { "line": 55, "column": 37 }, "end": { "line": 55, "column": 60 } },
+        "11": { "start": { "line": 56, "column": 22 }, "end": { "line": 56, "column": null } },
+        "12": { "start": { "line": 56, "column": 45 }, "end": { "line": 56, "column": 68 } },
+        "13": { "start": { "line": 57, "column": 2 }, "end": { "line": 65, "column": null } },
+        "14": { "start": { "line": 69, "column": 2 }, "end": { "line": 74, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "summary",
+          "decl": { "start": { "line": 42, "column": 9 }, "end": { "line": 42, "column": 17 } },
+          "loc": { "start": { "line": 42, "column": 77 }, "end": { "line": 46, "column": null } },
+          "line": 42
+        },
+        "1": {
+          "name": "group",
+          "decl": { "start": { "line": 48, "column": 9 }, "end": { "line": 48, "column": 15 } },
+          "loc": { "start": { "line": 48, "column": 79 }, "end": { "line": 66, "column": null } },
+          "line": 48
+        },
+        "2": {
+          "name": "(anonymous_2)",
+          "decl": { "start": { "line": 53, "column": 5 }, "end": { "line": 53, "column": 13 } },
+          "loc": { "start": { "line": 53, "column": 22 }, "end": { "line": 53, "column": 77 } },
+          "line": 53
+        },
+        "3": {
+          "name": "(anonymous_3)",
+          "decl": { "start": { "line": 55, "column": 22 }, "end": { "line": 55, "column": 28 } },
+          "loc": { "start": { "line": 55, "column": 37 }, "end": { "line": 55, "column": 60 } },
+          "line": 55
+        },
+        "4": {
+          "name": "(anonymous_4)",
+          "decl": { "start": { "line": 56, "column": 28 }, "end": { "line": 56, "column": 36 } },
+          "loc": { "start": { "line": 56, "column": 45 }, "end": { "line": 56, "column": 68 } },
+          "line": 56
+        },
+        "5": {
+          "name": "buildBankView",
+          "decl": { "start": { "line": 68, "column": 16 }, "end": { "line": 68, "column": 30 } },
+          "loc": { "start": { "line": 68, "column": 71 }, "end": { "line": 75, "column": null } },
+          "line": 68
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 43, "column": 2 }, "end": { "line": 43, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 43, "column": 2 }, "end": { "line": 43, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 43
+        },
+        "1": {
+          "loc": { "start": { "line": 44, "column": 15 }, "end": { "line": 44, "column": null } },
+          "type": "cond-expr",
+          "locations": [
+            { "start": { "line": 44, "column": 35 }, "end": { "line": 44, "column": 45 } },
+            { "start": { "line": 44, "column": 45 }, "end": { "line": 44, "column": null } }
+          ],
+          "line": 44
+        },
+        "2": {
+          "loc": { "start": { "line": 53, "column": 22 }, "end": { "line": 53, "column": 77 } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 53, "column": 22 }, "end": { "line": 53, "column": 45 } },
+            { "start": { "line": 53, "column": 45 }, "end": { "line": 53, "column": 77 } }
+          ],
+          "line": 53
+        },
+        "3": {
+          "loc": { "start": { "line": 55, "column": 16 }, "end": { "line": 55, "column": null } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 55, "column": 16 }, "end": { "line": 55, "column": 72 } },
+            { "start": { "line": 55, "column": 72 }, "end": { "line": 55, "column": null } }
+          ],
+          "line": 55
+        }
+      },
+      "s": {
+        "0": 3,
+        "1": 26,
+        "2": 10,
+        "3": 16,
+        "4": 26,
+        "5": 26,
+        "6": 26,
+        "7": 26,
+        "8": 2600,
+        "9": 26,
+        "10": 106,
+        "11": 26,
+        "12": 234,
+        "13": 26,
+        "14": 13
+      },
+      "f": { "0": 26, "1": 26, "2": 2600, "3": 106, "4": 234, "5": 13 },
+      "b": { "0": [10, 16], "1": [9, 7], "2": [2600, 260], "3": [26, 10] },
+      "meta": {
+        "lastBranch": 4,
+        "lastFunction": 6,
+        "lastStatement": 15,
+        "seen": {
+          "s:26:19:39:Infinity": 0,
+          "f:42:9:42:17": 0,
+          "b:43:2:43:Infinity:undefined:undefined:undefined:undefined": 0,
+          "s:43:2:43:Infinity": 1,
+          "s:43:25:43:Infinity": 2,
+          "s:44:15:44:Infinity": 3,
+          "b:44:35:44:45:44:45:44:Infinity": 1,
+          "s:45:2:45:Infinity": 4,
+          "f:48:9:48:15": 1,
+          "s:49:43:49:Infinity": 5,
+          "s:50:15:50:Infinity": 6,
+          "s:52:16:54:Infinity": 7,
+          "f:53:5:53:13": 2,
+          "s:53:22:53:77": 8,
+          "b:53:22:53:45:53:45:53:77": 2,
+          "s:55:16:55:Infinity": 9,
+          "b:55:16:55:72:55:72:55:Infinity": 3,
+          "f:55:22:55:28": 3,
+          "s:55:37:55:60": 10,
+          "s:56:22:56:Infinity": 11,
+          "f:56:28:56:36": 4,
+          "s:56:45:56:68": 12,
+          "s:57:2:65:Infinity": 13,
+          "f:68:16:68:30": 5,
+          "s:69:2:74:Infinity": 14
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/status.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/status.ts",
+      "statementMap": {
+        "0": { "start": { "line": 49, "column": 24 }, "end": { "line": 58, "column": null } },
+        "1": { "start": { "line": 61, "column": 26 }, "end": { "line": 61, "column": null } },
+        "2": { "start": { "line": 65, "column": 19 }, "end": { "line": 65, "column": null } },
+        "3": { "start": { "line": 67, "column": 24 }, "end": { "line": 67, "column": null } },
+        "4": { "start": { "line": 70, "column": 40 }, "end": { "line": 70, "column": null } },
+        "5": { "start": { "line": 74, "column": 2 }, "end": { "line": 74, "column": null } },
+        "6": { "start": { "line": 78, "column": 19 }, "end": { "line": 83, "column": null } },
+        "7": { "start": { "line": 86, "column": 2 }, "end": { "line": 86, "column": null } },
+        "8": { "start": { "line": 92, "column": 2 }, "end": { "line": 92, "column": null } },
+        "9": { "start": { "line": 96, "column": 2 }, "end": { "line": 105, "column": null } },
+        "10": { "start": { "line": 110, "column": 2 }, "end": { "line": 110, "column": null } },
+        "11": { "start": { "line": 110, "column": 25 }, "end": { "line": 110, "column": null } },
+        "12": { "start": { "line": 111, "column": 2 }, "end": { "line": 111, "column": null } },
+        "13": { "start": { "line": 111, "column": 39 }, "end": { "line": 111, "column": null } },
+        "14": { "start": { "line": 112, "column": 2 }, "end": { "line": 112, "column": null } },
+        "15": { "start": { "line": 112, "column": 18 }, "end": { "line": 112, "column": null } },
+        "16": { "start": { "line": 113, "column": 2 }, "end": { "line": 113, "column": null } },
+        "17": { "start": { "line": 113, "column": 25 }, "end": { "line": 113, "column": null } },
+        "18": { "start": { "line": 114, "column": 2 }, "end": { "line": 114, "column": null } },
+        "19": { "start": { "line": 118, "column": 14 }, "end": { "line": 118, "column": null } },
+        "20": { "start": { "line": 119, "column": 17 }, "end": { "line": 119, "column": null } },
+        "21": { "start": { "line": 119, "column": 38 }, "end": { "line": 119, "column": 61 } },
+        "22": { "start": { "line": 120, "column": 22 }, "end": { "line": 120, "column": null } },
+        "23": { "start": { "line": 122, "column": 2 }, "end": { "line": 130, "column": null } },
+        "24": { "start": { "line": 139, "column": 2 }, "end": { "line": 148, "column": null } },
+        "25": { "start": { "line": 140, "column": 21 }, "end": { "line": 140, "column": null } },
+        "26": { "start": { "line": 142, "column": 4 }, "end": { "line": 142, "column": null } },
+        "27": { "start": { "line": 142, "column": 33 }, "end": { "line": 142, "column": null } },
+        "28": { "start": { "line": 143, "column": 4 }, "end": { "line": 143, "column": null } },
+        "29": { "start": { "line": 143, "column": 22 }, "end": { "line": 143, "column": null } },
+        "30": { "start": { "line": 144, "column": 35 }, "end": { "line": 144, "column": null } },
+        "31": { "start": { "line": 145, "column": 4 }, "end": { "line": 145, "column": null } },
+        "32": { "start": { "line": 147, "column": 4 }, "end": { "line": 147, "column": null } },
+        "33": { "start": { "line": 166, "column": 8 }, "end": { "line": 169, "column": null } },
+        "34": { "start": { "line": 167, "column": 4 }, "end": { "line": 167, "column": null } },
+        "35": { "start": { "line": 168, "column": 4 }, "end": { "line": 168, "column": null } },
+        "36": { "start": { "line": 170, "column": 8 }, "end": { "line": 170, "column": null } },
+        "37": { "start": { "line": 170, "column": 24 }, "end": { "line": 170, "column": null } },
+        "38": { "start": { "line": 171, "column": 8 }, "end": { "line": 175, "column": null } },
+        "39": { "start": { "line": 172, "column": 4 }, "end": { "line": 172, "column": null } },
+        "40": { "start": { "line": 172, "column": 22 }, "end": { "line": 172, "column": null } },
+        "41": { "start": { "line": 173, "column": 4 }, "end": { "line": 173, "column": null } },
+        "42": { "start": { "line": 174, "column": 4 }, "end": { "line": 174, "column": null } },
+        "43": { "start": { "line": 176, "column": 2 }, "end": { "line": 176, "column": null } },
+        "44": { "start": { "line": 176, "column": 21 }, "end": { "line": 176, "column": null } },
+        "45": { "start": { "line": 177, "column": 2 }, "end": { "line": 177, "column": null } },
+        "46": { "start": { "line": 178, "column": 2 }, "end": { "line": 181, "column": null } },
+        "47": { "start": { "line": 179, "column": 4 }, "end": { "line": 179, "column": null } },
+        "48": { "start": { "line": 180, "column": 4 }, "end": { "line": 180, "column": null } },
+        "49": { "start": { "line": 194, "column": 16 }, "end": { "line": 197, "column": null } },
+        "50": { "start": { "line": 195, "column": 4 }, "end": { "line": 195, "column": null } },
+        "51": { "start": { "line": 196, "column": 4 }, "end": { "line": 196, "column": null } },
+        "52": { "start": { "line": 200, "column": 4 }, "end": { "line": 200, "column": null } },
+        "53": { "start": { "line": 200, "column": 35 }, "end": { "line": 200, "column": null } },
+        "54": { "start": { "line": 201, "column": 17 }, "end": { "line": 201, "column": null } },
+        "55": { "start": { "line": 202, "column": 4 }, "end": { "line": 202, "column": null } },
+        "56": { "start": { "line": 202, "column": 58 }, "end": { "line": 202, "column": null } },
+        "57": { "start": { "line": 207, "column": 4 }, "end": { "line": 207, "column": null } },
+        "58": { "start": { "line": 207, "column": 37 }, "end": { "line": 207, "column": 57 } },
+        "59": { "start": { "line": 208, "column": 4 }, "end": { "line": 208, "column": null } },
+        "60": { "start": { "line": 211, "column": 2 }, "end": { "line": 211, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "bySeverity",
+          "decl": { "start": { "line": 73, "column": 16 }, "end": { "line": 73, "column": 27 } },
+          "loc": { "start": { "line": 73, "column": 61 }, "end": { "line": 75, "column": null } },
+          "line": 73
+        },
+        "1": {
+          "name": "apiBaseUrl",
+          "decl": { "start": { "line": 85, "column": 16 }, "end": { "line": 85, "column": 27 } },
+          "loc": { "start": { "line": 85, "column": 62 }, "end": { "line": 87, "column": null } },
+          "line": 85
+        },
+        "2": {
+          "name": "statusUrl",
+          "decl": { "start": { "line": 91, "column": 16 }, "end": { "line": 91, "column": 26 } },
+          "loc": { "start": { "line": 91, "column": 80 }, "end": { "line": 93, "column": null } },
+          "line": 91
+        },
+        "3": {
+          "name": "toView",
+          "decl": { "start": { "line": 95, "column": 9 }, "end": { "line": 95, "column": 16 } },
+          "loc": { "start": { "line": 95, "column": 44 }, "end": { "line": 106, "column": null } },
+          "line": 95
+        },
+        "4": {
+          "name": "normalSummary",
+          "decl": { "start": { "line": 109, "column": 9 }, "end": { "line": 109, "column": 23 } },
+          "loc": { "start": { "line": 109, "column": 72 }, "end": { "line": 115, "column": null } },
+          "line": 109
+        },
+        "5": {
+          "name": "buildStatusView",
+          "decl": { "start": { "line": 117, "column": 16 }, "end": { "line": 117, "column": 32 } },
+          "loc": { "start": { "line": 117, "column": 68 }, "end": { "line": 131, "column": null } },
+          "line": 117
+        },
+        "6": {
+          "name": "(anonymous_6)",
+          "decl": { "start": { "line": 119, "column": 21 }, "end": { "line": 119, "column": 29 } },
+          "loc": { "start": { "line": 119, "column": 38 }, "end": { "line": 119, "column": 61 } },
+          "line": 119
+        },
+        "7": {
+          "name": "loadStatus",
+          "decl": {
+            "start": { "line": 134, "column": 22 },
+            "end": { "line": 134, "column": null }
+          },
+          "loc": { "start": { "line": 138, "column": 27 }, "end": { "line": 149, "column": null } },
+          "line": 138
+        },
+        "8": {
+          "name": "autoRefresh",
+          "decl": { "start": { "line": 164, "column": 9 }, "end": { "line": 164, "column": 21 } },
+          "loc": { "start": { "line": 164, "column": 91 }, "end": { "line": 182, "column": null } },
+          "line": 164
+        },
+        "9": {
+          "name": "(anonymous_9)",
+          "decl": { "start": { "line": 166, "column": 8 }, "end": { "line": 166, "column": 22 } },
+          "loc": { "start": { "line": 166, "column": 22 }, "end": { "line": 169, "column": null } },
+          "line": 166
+        },
+        "10": {
+          "name": "(anonymous_10)",
+          "decl": { "start": { "line": 170, "column": 8 }, "end": { "line": 170, "column": 24 } },
+          "loc": { "start": { "line": 170, "column": 24 }, "end": { "line": 170, "column": null } },
+          "line": 170
+        },
+        "11": {
+          "name": "(anonymous_11)",
+          "decl": { "start": { "line": 171, "column": 8 }, "end": { "line": 171, "column": 35 } },
+          "loc": { "start": { "line": 171, "column": 35 }, "end": { "line": 175, "column": null } },
+          "line": 171
+        },
+        "12": {
+          "name": "(anonymous_12)",
+          "decl": { "start": { "line": 178, "column": 2 }, "end": { "line": 178, "column": 15 } },
+          "loc": { "start": { "line": 178, "column": 15 }, "end": { "line": 181, "column": null } },
+          "line": 178
+        },
+        "13": {
+          "name": "createStatusScreen",
+          "decl": {
+            "start": { "line": 188, "column": 16 },
+            "end": { "line": 188, "column": null }
+          },
+          "loc": { "start": { "line": 192, "column": 16 }, "end": { "line": 212, "column": null } },
+          "line": 192
+        },
+        "14": {
+          "name": "(anonymous_14)",
+          "decl": { "start": { "line": 194, "column": 60 }, "end": { "line": 194, "column": 69 } },
+          "loc": { "start": { "line": 194, "column": 69 }, "end": { "line": 197, "column": 3 } },
+          "line": 194
+        },
+        "15": {
+          "name": "ask",
+          "decl": { "start": { "line": 199, "column": 17 }, "end": { "line": 199, "column": 23 } },
+          "loc": { "start": { "line": 199, "column": 23 }, "end": { "line": 203, "column": null } },
+          "line": 199
+        },
+        "16": {
+          "name": "refresh",
+          "decl": { "start": { "line": 206, "column": 11 }, "end": { "line": 206, "column": 21 } },
+          "loc": { "start": { "line": 206, "column": 21 }, "end": { "line": 209, "column": null } },
+          "line": 206
+        },
+        "17": {
+          "name": "(anonymous_17)",
+          "decl": { "start": { "line": 207, "column": 22 }, "end": { "line": 207, "column": 37 } },
+          "loc": { "start": { "line": 207, "column": 37 }, "end": { "line": 207, "column": 57 } },
+          "line": 207
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 86, "column": 10 }, "end": { "line": 86, "column": 34 } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 86, "column": 10 }, "end": { "line": 86, "column": 19 } },
+            { "start": { "line": 86, "column": 19 }, "end": { "line": 86, "column": 34 } }
+          ],
+          "line": 86
+        },
+        "1": {
+          "loc": { "start": { "line": 92, "column": 9 }, "end": { "line": 92, "column": null } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 92, "column": 9 }, "end": { "line": 92, "column": 21 } },
+            { "start": { "line": 92, "column": 21 }, "end": { "line": 92, "column": null } }
+          ],
+          "line": 92
+        },
+        "2": {
+          "loc": { "start": { "line": 110, "column": 2 }, "end": { "line": 110, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 110, "column": 2 }, "end": { "line": 110, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 110
+        },
+        "3": {
+          "loc": { "start": { "line": 111, "column": 2 }, "end": { "line": 111, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 111, "column": 2 }, "end": { "line": 111, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 111
+        },
+        "4": {
+          "loc": { "start": { "line": 111, "column": 6 }, "end": { "line": 111, "column": 39 } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 111, "column": 6 }, "end": { "line": 111, "column": 20 } },
+            { "start": { "line": 111, "column": 20 }, "end": { "line": 111, "column": 39 } }
+          ],
+          "line": 111
+        },
+        "5": {
+          "loc": { "start": { "line": 112, "column": 2 }, "end": { "line": 112, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 112, "column": 2 }, "end": { "line": 112, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 112
+        },
+        "6": {
+          "loc": { "start": { "line": 113, "column": 2 }, "end": { "line": 113, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 113, "column": 2 }, "end": { "line": 113, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 113
+        },
+        "7": {
+          "loc": { "start": { "line": 137, "column": 2 }, "end": { "line": 137, "column": null } },
+          "type": "default-arg",
+          "locations": [
+            { "start": { "line": 137, "column": 24 }, "end": { "line": 137, "column": null } }
+          ],
+          "line": 137
+        },
+        "8": {
+          "loc": { "start": { "line": 142, "column": 4 }, "end": { "line": 142, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 142, "column": 4 }, "end": { "line": 142, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 142
+        },
+        "9": {
+          "loc": { "start": { "line": 143, "column": 4 }, "end": { "line": 143, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 143, "column": 4 }, "end": { "line": 143, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 143
+        },
+        "10": {
+          "loc": { "start": { "line": 172, "column": 4 }, "end": { "line": 172, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 172, "column": 4 }, "end": { "line": 172, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 172
+        },
+        "11": {
+          "loc": { "start": { "line": 176, "column": 2 }, "end": { "line": 176, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 176, "column": 2 }, "end": { "line": 176, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 176
+        },
+        "12": {
+          "loc": { "start": { "line": 190, "column": 2 }, "end": { "line": 190, "column": null } },
+          "type": "default-arg",
+          "locations": [
+            { "start": { "line": 190, "column": 26 }, "end": { "line": 190, "column": null } }
+          ],
+          "line": 190
+        },
+        "13": {
+          "loc": { "start": { "line": 191, "column": 2 }, "end": { "line": 191, "column": null } },
+          "type": "default-arg",
+          "locations": [
+            { "start": { "line": 191, "column": 37 }, "end": { "line": 191, "column": null } }
+          ],
+          "line": 191
+        },
+        "14": {
+          "loc": { "start": { "line": 200, "column": 4 }, "end": { "line": 200, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 200, "column": 4 }, "end": { "line": 200, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 200
+        },
+        "15": {
+          "loc": { "start": { "line": 202, "column": 4 }, "end": { "line": 202, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 202, "column": 4 }, "end": { "line": 202, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 202
+        },
+        "16": {
+          "loc": { "start": { "line": 202, "column": 8 }, "end": { "line": 202, "column": 58 } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 202, "column": 8 }, "end": { "line": 202, "column": 31 } },
+            { "start": { "line": 202, "column": 31 }, "end": { "line": 202, "column": 58 } }
+          ],
+          "line": 202
+        }
+      },
+      "s": {
+        "0": 8,
+        "1": 8,
+        "2": 8,
+        "3": 8,
+        "4": 8,
+        "5": 396,
+        "6": 8,
+        "7": 3,
+        "8": 3,
+        "9": 586,
+        "10": 36,
+        "11": 3,
+        "12": 33,
+        "13": 1,
+        "14": 32,
+        "15": 2,
+        "16": 30,
+        "17": 25,
+        "18": 5,
+        "19": 36,
+        "20": 36,
+        "21": 586,
+        "22": 36,
+        "23": 36,
+        "24": 24,
+        "25": 24,
+        "26": 19,
+        "27": 2,
+        "28": 17,
+        "29": 1,
+        "30": 16,
+        "31": 16,
+        "32": 5,
+        "33": 11,
+        "34": 4,
+        "35": 4,
+        "36": 11,
+        "37": 11,
+        "38": 11,
+        "39": 2,
+        "40": 1,
+        "41": 1,
+        "42": 1,
+        "43": 11,
+        "44": 10,
+        "45": 11,
+        "46": 11,
+        "47": 3,
+        "48": 3,
+        "49": 10,
+        "50": 11,
+        "51": 11,
+        "52": 18,
+        "53": 11,
+        "54": 18,
+        "55": 18,
+        "56": 16,
+        "57": 21,
+        "58": 18,
+        "59": 21,
+        "60": 10
+      },
+      "f": {
+        "0": 396,
+        "1": 3,
+        "2": 3,
+        "3": 586,
+        "4": 36,
+        "5": 36,
+        "6": 586,
+        "7": 24,
+        "8": 11,
+        "9": 4,
+        "10": 11,
+        "11": 2,
+        "12": 3,
+        "13": 10,
+        "14": 11,
+        "15": 18,
+        "16": 21,
+        "17": 18
+      },
+      "b": {
+        "0": [3, 2],
+        "1": [3, 2],
+        "2": [3, 33],
+        "3": [1, 32],
+        "4": [33, 3],
+        "5": [2, 30],
+        "6": [25, 5],
+        "7": [24],
+        "8": [2, 17],
+        "9": [1, 16],
+        "10": [1, 1],
+        "11": [10, 1],
+        "12": [10],
+        "13": [10],
+        "14": [11, 7],
+        "15": [16, 2],
+        "16": [18, 4]
+      },
+      "meta": {
+        "lastBranch": 17,
+        "lastFunction": 18,
+        "lastStatement": 61,
+        "seen": {
+          "s:49:24:58:Infinity": 0,
+          "s:61:26:61:Infinity": 1,
+          "s:65:19:65:Infinity": 2,
+          "s:67:24:67:Infinity": 3,
+          "s:70:40:70:Infinity": 4,
+          "f:73:16:73:27": 0,
+          "s:74:2:74:Infinity": 5,
+          "s:78:19:83:Infinity": 6,
+          "f:85:16:85:27": 1,
+          "s:86:2:86:Infinity": 7,
+          "b:86:10:86:19:86:19:86:34": 0,
+          "f:91:16:91:26": 2,
+          "s:92:2:92:Infinity": 8,
+          "b:92:9:92:21:92:21:92:Infinity": 1,
+          "f:95:9:95:16": 3,
+          "s:96:2:105:Infinity": 9,
+          "f:109:9:109:23": 4,
+          "b:110:2:110:Infinity:undefined:undefined:undefined:undefined": 2,
+          "s:110:2:110:Infinity": 10,
+          "s:110:25:110:Infinity": 11,
+          "b:111:2:111:Infinity:undefined:undefined:undefined:undefined": 3,
+          "s:111:2:111:Infinity": 12,
+          "b:111:6:111:20:111:20:111:39": 4,
+          "s:111:39:111:Infinity": 13,
+          "b:112:2:112:Infinity:undefined:undefined:undefined:undefined": 5,
+          "s:112:2:112:Infinity": 14,
+          "s:112:18:112:Infinity": 15,
+          "b:113:2:113:Infinity:undefined:undefined:undefined:undefined": 6,
+          "s:113:2:113:Infinity": 16,
+          "s:113:25:113:Infinity": 17,
+          "s:114:2:114:Infinity": 18,
+          "f:117:16:117:32": 5,
+          "s:118:14:118:Infinity": 19,
+          "s:119:17:119:Infinity": 20,
+          "f:119:21:119:29": 6,
+          "s:119:38:119:61": 21,
+          "s:120:22:120:Infinity": 22,
+          "s:122:2:130:Infinity": 23,
+          "f:134:22:134:Infinity": 7,
+          "b:137:24:137:Infinity": 7,
+          "s:139:2:148:Infinity": 24,
+          "s:140:21:140:Infinity": 25,
+          "b:142:4:142:Infinity:undefined:undefined:undefined:undefined": 8,
+          "s:142:4:142:Infinity": 26,
+          "s:142:33:142:Infinity": 27,
+          "b:143:4:143:Infinity:undefined:undefined:undefined:undefined": 9,
+          "s:143:4:143:Infinity": 28,
+          "s:143:22:143:Infinity": 29,
+          "s:144:35:144:Infinity": 30,
+          "s:145:4:145:Infinity": 31,
+          "s:147:4:147:Infinity": 32,
+          "f:164:9:164:21": 8,
+          "s:166:8:169:Infinity": 33,
+          "f:166:8:166:22": 9,
+          "s:167:4:167:Infinity": 34,
+          "s:168:4:168:Infinity": 35,
+          "s:170:8:170:Infinity": 36,
+          "f:170:8:170:24": 10,
+          "s:170:24:170:Infinity": 37,
+          "s:171:8:175:Infinity": 38,
+          "f:171:8:171:35": 11,
+          "b:172:4:172:Infinity:undefined:undefined:undefined:undefined": 10,
+          "s:172:4:172:Infinity": 39,
+          "s:172:22:172:Infinity": 40,
+          "s:173:4:173:Infinity": 41,
+          "s:174:4:174:Infinity": 42,
+          "b:176:2:176:Infinity:undefined:undefined:undefined:undefined": 11,
+          "s:176:2:176:Infinity": 43,
+          "s:176:21:176:Infinity": 44,
+          "s:177:2:177:Infinity": 45,
+          "s:178:2:181:Infinity": 46,
+          "f:178:2:178:15": 12,
+          "s:179:4:179:Infinity": 47,
+          "s:180:4:180:Infinity": 48,
+          "f:188:16:188:Infinity": 13,
+          "b:190:26:190:Infinity": 12,
+          "b:191:37:191:Infinity": 13,
+          "s:194:16:197:Infinity": 49,
+          "f:194:60:194:69": 14,
+          "s:195:4:195:Infinity": 50,
+          "s:196:4:196:Infinity": 51,
+          "f:199:17:199:23": 15,
+          "b:200:4:200:Infinity:undefined:undefined:undefined:undefined": 14,
+          "s:200:4:200:Infinity": 52,
+          "s:200:35:200:Infinity": 53,
+          "s:201:17:201:Infinity": 54,
+          "b:202:4:202:Infinity:undefined:undefined:undefined:undefined": 15,
+          "s:202:4:202:Infinity": 55,
+          "b:202:8:202:31:202:31:202:58": 16,
+          "s:202:58:202:Infinity": 56,
+          "f:206:11:206:21": 16,
+          "s:207:4:207:Infinity": 57,
+          "f:207:22:207:37": 17,
+          "s:207:37:207:57": 58,
+          "s:208:4:208:Infinity": 59,
+          "s:211:2:211:Infinity": 60
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/sentry.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/sentry.ts",
+      "statementMap": {
+        "0": { "start": { "line": 20, "column": 2 }, "end": { "line": 20, "column": null } },
+        "1": { "start": { "line": 25, "column": 79 }, "end": { "line": 31, "column": null } },
+        "2": { "start": { "line": 35, "column": 28 }, "end": { "line": 35, "column": null } },
+        "3": { "start": { "line": 39, "column": 2 }, "end": { "line": 39, "column": null } },
+        "4": { "start": { "line": 39, "column": 42 }, "end": { "line": 39, "column": 82 } },
+        "5": { "start": { "line": 52, "column": 2 }, "end": { "line": 52, "column": null } },
+        "6": { "start": { "line": 52, "column": 12 }, "end": { "line": 52, "column": null } },
+        "7": { "start": { "line": 55, "column": 2 }, "end": { "line": 55, "column": null } },
+        "8": { "start": { "line": 60, "column": 2 }, "end": { "line": 64, "column": null } },
+        "9": { "start": { "line": 61, "column": 4 }, "end": { "line": 61, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "optionalEnv",
+          "decl": { "start": { "line": 19, "column": 16 }, "end": { "line": 19, "column": 28 } },
+          "loc": { "start": { "line": 19, "column": 75 }, "end": { "line": 21, "column": null } },
+          "line": 19
+        },
+        "1": {
+          "name": "withoutSessions",
+          "decl": { "start": { "line": 38, "column": 16 }, "end": { "line": 38, "column": 32 } },
+          "loc": { "start": { "line": 38, "column": 72 }, "end": { "line": 40, "column": null } },
+          "line": 38
+        },
+        "2": {
+          "name": "(anonymous_2)",
+          "decl": { "start": { "line": 39, "column": 18 }, "end": { "line": 39, "column": 26 } },
+          "loc": { "start": { "line": 39, "column": 42 }, "end": { "line": 39, "column": 82 } },
+          "line": 39
+        },
+        "3": {
+          "name": "initSentry",
+          "decl": { "start": { "line": 43, "column": 16 }, "end": { "line": 43, "column": 27 } },
+          "loc": { "start": { "line": 51, "column": 9 }, "end": { "line": 56, "column": null } },
+          "line": 51
+        },
+        "4": {
+          "name": "reportError",
+          "decl": { "start": { "line": 59, "column": 16 }, "end": { "line": 59, "column": 28 } },
+          "loc": { "start": { "line": 59, "column": 75 }, "end": { "line": 65, "column": null } },
+          "line": 59
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 20, "column": 9 }, "end": { "line": 20, "column": null } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 20, "column": 9 }, "end": { "line": 20, "column": 26 } },
+            { "start": { "line": 20, "column": 26 }, "end": { "line": 20, "column": null } }
+          ],
+          "line": 20
+        },
+        "1": {
+          "loc": { "start": { "line": 46, "column": 2 }, "end": { "line": 46, "column": null } },
+          "type": "default-arg",
+          "locations": [
+            { "start": { "line": 46, "column": 8 }, "end": { "line": 46, "column": null } }
+          ],
+          "line": 46
+        },
+        "2": {
+          "loc": { "start": { "line": 52, "column": 2 }, "end": { "line": 52, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 52, "column": 2 }, "end": { "line": 52, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 52
+        },
+        "3": {
+          "loc": { "start": { "line": 59, "column": 44 }, "end": { "line": 59, "column": 75 } },
+          "type": "default-arg",
+          "locations": [
+            { "start": { "line": 59, "column": 61 }, "end": { "line": 59, "column": 75 } }
+          ],
+          "line": 59
+        }
+      },
+      "s": { "0": 10, "1": 5, "2": 5, "3": 1, "4": 3, "5": 3, "6": 1, "7": 2, "8": 2, "9": 2 },
+      "f": { "0": 10, "1": 1, "2": 3, "3": 3, "4": 2 },
+      "b": { "0": [10, 9], "1": [3], "2": [1, 2], "3": [2] },
+      "meta": {
+        "lastBranch": 4,
+        "lastFunction": 5,
+        "lastStatement": 10,
+        "seen": {
+          "f:19:16:19:28": 0,
+          "s:20:2:20:Infinity": 0,
+          "b:20:9:20:26:20:26:20:Infinity": 0,
+          "s:25:79:31:Infinity": 1,
+          "s:35:28:35:Infinity": 2,
+          "f:38:16:38:32": 1,
+          "s:39:2:39:Infinity": 3,
+          "f:39:18:39:26": 2,
+          "s:39:42:39:82": 4,
+          "f:43:16:43:27": 3,
+          "b:46:8:46:Infinity": 1,
+          "b:52:2:52:Infinity:undefined:undefined:undefined:undefined": 2,
+          "s:52:2:52:Infinity": 5,
+          "s:52:12:52:Infinity": 6,
+          "s:55:2:55:Infinity": 7,
+          "f:59:16:59:28": 4,
+          "b:59:61:59:75": 3,
+          "s:60:2:64:Infinity": 8,
+          "s:61:4:61:Infinity": 9
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/env.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/env.ts",
+      "statementMap": {
+        "0": { "start": { "line": 7, "column": 25 }, "end": { "line": 38, "column": null } }
+      },
+      "fnMap": {},
+      "branchMap": {},
+      "s": { "0": 5 },
+      "f": {},
+      "b": {},
+      "meta": {
+        "lastBranch": 0,
+        "lastFunction": 0,
+        "lastStatement": 1,
+        "seen": { "s:7:25:38:Infinity": 0 },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/report.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/report.ts",
+      "statementMap": {
+        "0": { "start": { "line": 18, "column": 31 }, "end": { "line": 31, "column": null } },
+        "1": { "start": { "line": 34, "column": 19 }, "end": { "line": 34, "column": null } },
+        "2": { "start": { "line": 44, "column": 2 }, "end": { "line": 44, "column": null } },
+        "3": { "start": { "line": 50, "column": 17 }, "end": { "line": 50, "column": null } },
+        "4": { "start": { "line": 51, "column": 2 }, "end": { "line": 51, "column": null } },
+        "5": { "start": { "line": 51, "column": 34 }, "end": { "line": 51, "column": null } },
+        "6": { "start": { "line": 52, "column": 18 }, "end": { "line": 52, "column": null } },
+        "7": { "start": { "line": 54, "column": 4 }, "end": { "line": 56, "column": null } },
+        "8": { "start": { "line": 57, "column": 2 }, "end": { "line": 57, "column": null } },
+        "9": { "start": { "line": 73, "column": 2 }, "end": { "line": 89, "column": null } },
+        "10": { "start": { "line": 74, "column": 21 }, "end": { "line": 79, "column": null } },
+        "11": { "start": { "line": 80, "column": 4 }, "end": { "line": 80, "column": null } },
+        "12": { "start": { "line": 80, "column": 33 }, "end": { "line": 80, "column": null } },
+        "13": { "start": { "line": 81, "column": 4 }, "end": { "line": 81, "column": null } },
+        "14": { "start": { "line": 81, "column": 33 }, "end": { "line": 81, "column": null } },
+        "15": { "start": { "line": 82, "column": 4 }, "end": { "line": 82, "column": null } },
+        "16": { "start": { "line": 82, "column": 33 }, "end": { "line": 82, "column": null } },
+        "17": { "start": { "line": 83, "column": 4 }, "end": { "line": 85, "column": null } },
+        "18": { "start": { "line": 84, "column": 6 }, "end": { "line": 84, "column": null } },
+        "19": { "start": { "line": 86, "column": 4 }, "end": { "line": 86, "column": null } },
+        "20": { "start": { "line": 88, "column": 4 }, "end": { "line": 88, "column": null } },
+        "21": { "start": { "line": 100, "column": 2 }, "end": { "line": 104, "column": null } },
+        "22": { "start": { "line": 101, "column": 4 }, "end": { "line": 101, "column": null } },
+        "23": { "start": { "line": 103, "column": 4 }, "end": { "line": 103, "column": null } },
+        "24": { "start": { "line": 114, "column": 16 }, "end": { "line": 114, "column": null } },
+        "25": { "start": { "line": 115, "column": 16 }, "end": { "line": 115, "column": null } },
+        "26": { "start": { "line": 119, "column": 4 }, "end": { "line": 119, "column": null } },
+        "27": { "start": { "line": 119, "column": 17 }, "end": { "line": 119, "column": null } },
+        "28": { "start": { "line": 120, "column": 4 }, "end": { "line": 120, "column": null } },
+        "29": { "start": { "line": 121, "column": 4 }, "end": { "line": 121, "column": null } },
+        "30": { "start": { "line": 122, "column": 4 }, "end": { "line": 124, "column": null } },
+        "31": { "start": { "line": 125, "column": 4 }, "end": { "line": 125, "column": null } },
+        "32": { "start": { "line": 129, "column": 4 }, "end": { "line": 129, "column": null } },
+        "33": { "start": { "line": 132, "column": 2 }, "end": { "line": 132, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "canSend",
+          "decl": { "start": { "line": 38, "column": 16 }, "end": { "line": 38, "column": null } },
+          "loc": { "start": { "line": 43, "column": 11 }, "end": { "line": 45, "column": null } },
+          "line": 43
+        },
+        "1": {
+          "name": "limitMessage",
+          "decl": { "start": { "line": 49, "column": 9 }, "end": { "line": 49, "column": 22 } },
+          "loc": { "start": { "line": 49, "column": 57 }, "end": { "line": 58, "column": null } },
+          "line": 49
+        },
+        "2": {
+          "name": "sendReport",
+          "decl": { "start": { "line": 67, "column": 22 }, "end": { "line": 67, "column": null } },
+          "loc": { "start": { "line": 72, "column": 28 }, "end": { "line": 90, "column": null } },
+          "line": 72
+        },
+        "3": {
+          "name": "deviceIdOrUndefined",
+          "decl": { "start": { "line": 99, "column": 9 }, "end": { "line": 99, "column": 29 } },
+          "loc": { "start": { "line": 99, "column": 73 }, "end": { "line": 105, "column": null } },
+          "line": 99
+        },
+        "4": {
+          "name": "createReportForm",
+          "decl": {
+            "start": { "line": 109, "column": 16 },
+            "end": { "line": 109, "column": null }
+          },
+          "loc": { "start": { "line": 113, "column": 14 }, "end": { "line": 133, "column": null } },
+          "line": 113
+        },
+        "5": {
+          "name": "submit",
+          "decl": { "start": { "line": 117, "column": 17 }, "end": { "line": 117, "column": 24 } },
+          "loc": { "start": { "line": 117, "column": 40 }, "end": { "line": 126, "column": null } },
+          "line": 117
+        },
+        "6": {
+          "name": "reset",
+          "decl": { "start": { "line": 128, "column": 11 }, "end": { "line": 128, "column": 19 } },
+          "loc": { "start": { "line": 128, "column": 19 }, "end": { "line": 130, "column": null } },
+          "line": 128
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 44, "column": 9 }, "end": { "line": 44, "column": null } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 44, "column": 9 }, "end": { "line": 44, "column": 28 } },
+            { "start": { "line": 44, "column": 28 }, "end": { "line": 44, "column": 52 } },
+            { "start": { "line": 44, "column": 52 }, "end": { "line": 44, "column": 67 } },
+            { "start": { "line": 44, "column": 67 }, "end": { "line": 44, "column": null } }
+          ],
+          "line": 44
+        },
+        "1": {
+          "loc": { "start": { "line": 50, "column": 17 }, "end": { "line": 50, "column": null } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 50, "column": 17 }, "end": { "line": 50, "column": 31 } },
+            { "start": { "line": 50, "column": 31 }, "end": { "line": 50, "column": null } }
+          ],
+          "line": 50
+        },
+        "2": {
+          "loc": { "start": { "line": 51, "column": 2 }, "end": { "line": 51, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 51, "column": 2 }, "end": { "line": 51, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 51
+        },
+        "3": {
+          "loc": { "start": { "line": 54, "column": 4 }, "end": { "line": 56, "column": null } },
+          "type": "cond-expr",
+          "locations": [
+            { "start": { "line": 55, "column": 8 }, "end": { "line": 55, "column": null } },
+            { "start": { "line": 56, "column": 8 }, "end": { "line": 56, "column": null } }
+          ],
+          "line": 54
+        },
+        "4": {
+          "loc": { "start": { "line": 55, "column": 22 }, "end": { "line": 55, "column": null } },
+          "type": "cond-expr",
+          "locations": [
+            { "start": { "line": 55, "column": 38 }, "end": { "line": 55, "column": 50 } },
+            { "start": { "line": 55, "column": 50 }, "end": { "line": 55, "column": null } }
+          ],
+          "line": 55
+        },
+        "5": {
+          "loc": { "start": { "line": 56, "column": 38 }, "end": { "line": 56, "column": null } },
+          "type": "cond-expr",
+          "locations": [
+            { "start": { "line": 56, "column": 54 }, "end": { "line": 56, "column": 65 } },
+            { "start": { "line": 56, "column": 65 }, "end": { "line": 56, "column": null } }
+          ],
+          "line": 56
+        },
+        "6": {
+          "loc": { "start": { "line": 71, "column": 2 }, "end": { "line": 71, "column": null } },
+          "type": "default-arg",
+          "locations": [
+            { "start": { "line": 71, "column": 72 }, "end": { "line": 71, "column": null } }
+          ],
+          "line": 71
+        },
+        "7": {
+          "loc": { "start": { "line": 71, "column": 4 }, "end": { "line": 71, "column": 46 } },
+          "type": "default-arg",
+          "locations": [
+            { "start": { "line": 71, "column": 13 }, "end": { "line": 71, "column": 46 } }
+          ],
+          "line": 71
+        },
+        "8": {
+          "loc": { "start": { "line": 76, "column": 57 }, "end": { "line": 76, "column": 98 } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 76, "column": 57 }, "end": { "line": 76, "column": 69 } },
+            { "start": { "line": 76, "column": 69 }, "end": { "line": 76, "column": 98 } }
+          ],
+          "line": 76
+        },
+        "9": {
+          "loc": { "start": { "line": 80, "column": 4 }, "end": { "line": 80, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 80, "column": 4 }, "end": { "line": 80, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 80
+        },
+        "10": {
+          "loc": { "start": { "line": 81, "column": 4 }, "end": { "line": 81, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 81, "column": 4 }, "end": { "line": 81, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 81
+        },
+        "11": {
+          "loc": { "start": { "line": 82, "column": 4 }, "end": { "line": 82, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 82, "column": 4 }, "end": { "line": 82, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 82
+        },
+        "12": {
+          "loc": { "start": { "line": 83, "column": 4 }, "end": { "line": 85, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 83, "column": 4 }, "end": { "line": 85, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 83
+        },
+        "13": {
+          "loc": { "start": { "line": 111, "column": 2 }, "end": { "line": 111, "column": null } },
+          "type": "default-arg",
+          "locations": [
+            { "start": { "line": 111, "column": 26 }, "end": { "line": 111, "column": null } }
+          ],
+          "line": 111
+        },
+        "14": {
+          "loc": { "start": { "line": 112, "column": 2 }, "end": { "line": 112, "column": null } },
+          "type": "default-arg",
+          "locations": [
+            { "start": { "line": 112, "column": 27 }, "end": { "line": 112, "column": null } }
+          ],
+          "line": 112
+        },
+        "15": {
+          "loc": { "start": { "line": 119, "column": 4 }, "end": { "line": 119, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 119, "column": 4 }, "end": { "line": 119, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 119
+        }
+      },
+      "s": {
+        "0": 2,
+        "1": 2,
+        "2": 13,
+        "3": 12,
+        "4": 12,
+        "5": 6,
+        "6": 6,
+        "7": 6,
+        "8": 12,
+        "9": 26,
+        "10": 26,
+        "11": 24,
+        "12": 9,
+        "13": 15,
+        "14": 1,
+        "15": 14,
+        "16": 1,
+        "17": 13,
+        "18": 12,
+        "19": 1,
+        "20": 2,
+        "21": 8,
+        "22": 8,
+        "23": 1,
+        "24": 8,
+        "25": 8,
+        "26": 9,
+        "27": 1,
+        "28": 8,
+        "29": 8,
+        "30": 8,
+        "31": 8,
+        "32": 1,
+        "33": 8
+      },
+      "f": { "0": 13, "1": 12, "2": 26, "3": 8, "4": 8, "5": 9, "6": 1 },
+      "b": {
+        "0": [13, 6, 4, 3],
+        "1": [12, 1],
+        "2": [6, 6],
+        "3": [3, 3],
+        "4": [1, 2],
+        "5": [1, 2],
+        "6": [26],
+        "7": [26],
+        "8": [26, 8],
+        "9": [9, 15],
+        "10": [1, 14],
+        "11": [1, 13],
+        "12": [12, 1],
+        "13": [8],
+        "14": [8],
+        "15": [1, 8]
+      },
+      "meta": {
+        "lastBranch": 16,
+        "lastFunction": 7,
+        "lastStatement": 34,
+        "seen": {
+          "s:18:31:31:Infinity": 0,
+          "s:34:19:34:Infinity": 1,
+          "f:38:16:38:Infinity": 0,
+          "s:44:2:44:Infinity": 2,
+          "b:44:9:44:28:44:28:44:52:44:52:44:67:44:67:44:Infinity": 0,
+          "f:49:9:49:22": 1,
+          "s:50:17:50:Infinity": 3,
+          "b:50:17:50:31:50:31:50:Infinity": 1,
+          "b:51:2:51:Infinity:undefined:undefined:undefined:undefined": 2,
+          "s:51:2:51:Infinity": 4,
+          "s:51:34:51:Infinity": 5,
+          "s:52:18:52:Infinity": 6,
+          "s:54:4:56:Infinity": 7,
+          "b:55:8:55:Infinity:56:8:56:Infinity": 3,
+          "b:55:38:55:50:55:50:55:Infinity": 4,
+          "b:56:54:56:65:56:65:56:Infinity": 5,
+          "s:57:2:57:Infinity": 8,
+          "f:67:22:67:Infinity": 2,
+          "b:71:72:71:Infinity": 6,
+          "b:71:13:71:46": 7,
+          "s:73:2:89:Infinity": 9,
+          "s:74:21:79:Infinity": 10,
+          "b:76:57:76:69:76:69:76:98": 8,
+          "b:80:4:80:Infinity:undefined:undefined:undefined:undefined": 9,
+          "s:80:4:80:Infinity": 11,
+          "s:80:33:80:Infinity": 12,
+          "b:81:4:81:Infinity:undefined:undefined:undefined:undefined": 10,
+          "s:81:4:81:Infinity": 13,
+          "s:81:33:81:Infinity": 14,
+          "b:82:4:82:Infinity:undefined:undefined:undefined:undefined": 11,
+          "s:82:4:82:Infinity": 15,
+          "s:82:33:82:Infinity": 16,
+          "b:83:4:85:Infinity:undefined:undefined:undefined:undefined": 12,
+          "s:83:4:85:Infinity": 17,
+          "s:84:6:84:Infinity": 18,
+          "s:86:4:86:Infinity": 19,
+          "s:88:4:88:Infinity": 20,
+          "f:99:9:99:29": 3,
+          "s:100:2:104:Infinity": 21,
+          "s:101:4:101:Infinity": 22,
+          "s:103:4:103:Infinity": 23,
+          "f:109:16:109:Infinity": 4,
+          "b:111:26:111:Infinity": 13,
+          "b:112:27:112:Infinity": 14,
+          "s:114:16:114:Infinity": 24,
+          "s:115:16:115:Infinity": 25,
+          "f:117:17:117:24": 5,
+          "b:119:4:119:Infinity:undefined:undefined:undefined:undefined": 15,
+          "s:119:4:119:Infinity": 26,
+          "s:119:17:119:Infinity": 27,
+          "s:120:4:120:Infinity": 28,
+          "s:121:4:121:Infinity": 29,
+          "s:122:4:124:Infinity": 30,
+          "s:125:4:125:Infinity": 31,
+          "f:128:11:128:19": 6,
+          "s:129:4:129:Infinity": 32,
+          "s:132:2:132:Infinity": 33
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/hooks.client.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/hooks.client.ts",
+      "statementMap": {
+        "0": { "start": { "line": 5, "column": 0 }, "end": { "line": 5, "column": null } },
+        "1": { "start": { "line": 8, "column": 13 }, "end": { "line": 13, "column": null } },
+        "2": { "start": { "line": 9, "column": 2 }, "end": { "line": 9, "column": null } },
+        "3": { "start": { "line": 9, "column": 26 }, "end": { "line": 9, "column": null } },
+        "4": { "start": { "line": 10, "column": 2 }, "end": { "line": 10, "column": null } },
+        "5": { "start": { "line": 12, "column": 2 }, "end": { "line": 12, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "(anonymous_0)",
+          "decl": { "start": { "line": 8, "column": 13 }, "end": { "line": 8, "column": 47 } },
+          "loc": { "start": { "line": 8, "column": 67 }, "end": { "line": 13, "column": null } },
+          "line": 8
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 9, "column": 2 }, "end": { "line": 9, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 9, "column": 2 }, "end": { "line": 9, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 9
+        }
+      },
+      "s": { "0": 2, "1": 2, "2": 2, "3": 1, "4": 1, "5": 1 },
+      "f": { "0": 2 },
+      "b": { "0": [1, 1] },
+      "meta": {
+        "lastBranch": 1,
+        "lastFunction": 1,
+        "lastStatement": 6,
+        "seen": {
+          "s:5:0:5:Infinity": 0,
+          "s:8:13:13:Infinity": 1,
+          "f:8:13:8:47": 0,
+          "b:9:2:9:Infinity:undefined:undefined:undefined:undefined": 0,
+          "s:9:2:9:Infinity": 2,
+          "s:9:26:9:Infinity": 3,
+          "s:10:2:10:Infinity": 4,
+          "s:12:2:12:Infinity": 5
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/+layout.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/+layout.ts",
+      "statementMap": {
+        "0": { "start": { "line": 2, "column": 25 }, "end": { "line": 2, "column": 29 } }
+      },
+      "fnMap": {},
+      "branchMap": {},
+      "s": { "0": 1 },
+      "f": {},
+      "b": {},
+      "meta": {
+        "lastBranch": 0,
+        "lastFunction": 0,
+        "lastStatement": 1,
+        "seen": { "s:2:25:2:29": 0 },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/+layout.svelte": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/+layout.svelte",
+      "statementMap": {
+        "0": { "start": { "line": 6, "column": 31 }, "end": { "line": 6, "column": null } },
+        "1": { "start": { "line": 10, "column": 25 }, "end": { "line": 10, "column": null } },
+        "2": { "start": { "line": 13, "column": 9 }, "end": { "line": 13, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "(anonymous_0)",
+          "decl": { "start": { "line": 1, "column": 0 }, "end": { "line": 1, "column": null } },
+          "loc": { "start": { "line": 1, "column": 0 }, "end": { "line": 7, "column": null } },
+          "line": 1
+        }
+      },
+      "branchMap": {},
+      "s": { "0": 1, "1": 1, "2": 1 },
+      "f": { "0": 1 },
+      "b": {},
+      "meta": {
+        "lastBranch": 0,
+        "lastFunction": 1,
+        "lastStatement": 3,
+        "seen": {
+          "f:1:0:1:Infinity": 0,
+          "s:6:31:6:Infinity": 0,
+          "s:10:25:10:Infinity": 1,
+          "s:13:9:13:Infinity": 2
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/reportar/+page.svelte": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/reportar/+page.svelte",
+      "statementMap": {
+        "0": { "start": { "line": 6, "column": 25 }, "end": { "line": 6, "column": null } },
+        "1": { "start": { "line": 8, "column": 10 }, "end": { "line": 8, "column": null } },
+        "2": { "start": { "line": 8, "column": 22 }, "end": { "line": 8, "column": 31 } },
+        "3": { "start": { "line": 10, "column": 16 }, "end": { "line": 10, "column": 37 } },
+        "4": { "start": { "line": 11, "column": 19 }, "end": { "line": 11, "column": 48 } },
+        "5": { "start": { "line": 17, "column": 12 }, "end": { "line": 17, "column": null } },
+        "6": { "start": { "line": 18, "column": 17 }, "end": { "line": 18, "column": null } },
+        "7": { "start": { "line": 19, "column": 38 }, "end": { "line": 19, "column": 40 } },
+        "8": { "start": { "line": 21, "column": 14 }, "end": { "line": 21, "column": null } },
+        "9": { "start": { "line": 21, "column": 26 }, "end": { "line": 21, "column": 73 } },
+        "10": { "start": { "line": 41, "column": 7 }, "end": { "line": 104, "column": null } },
+        "11": { "start": { "line": 43, "column": 42 }, "end": { "line": 43, "column": null } },
+        "12": { "start": { "line": 69, "column": 17 }, "end": { "line": 69, "column": 26 } },
+        "13": { "start": { "line": 69, "column": 36 }, "end": { "line": 69, "column": null } },
+        "14": { "start": { "line": 70, "column": 27 }, "end": { "line": 70, "column": null } },
+        "15": { "start": { "line": 70, "column": 32 }, "end": { "line": 70, "column": null } },
+        "16": { "start": { "line": 79, "column": 17 }, "end": { "line": 79, "column": 26 } },
+        "17": { "start": { "line": 79, "column": 36 }, "end": { "line": 79, "column": null } },
+        "18": { "start": { "line": 80, "column": 27 }, "end": { "line": 80, "column": null } },
+        "19": { "start": { "line": 80, "column": 32 }, "end": { "line": 80, "column": null } },
+        "20": { "start": { "line": 88, "column": 17 }, "end": { "line": 88, "column": 29 } },
+        "21": { "start": { "line": 88, "column": 40 }, "end": { "line": 88, "column": null } },
+        "22": { "start": { "line": 90, "column": 53 }, "end": { "line": 90, "column": 69 } },
+        "23": { "start": { "line": 91, "column": 15 }, "end": { "line": 91, "column": null } },
+        "24": { "start": { "line": 97, "column": 11 }, "end": { "line": 98, "column": null } },
+        "25": { "start": { "line": 98, "column": 39 }, "end": { "line": 98, "column": null } },
+        "26": { "start": { "line": 103, "column": 63 }, "end": { "line": 103, "column": null } },
+        "27": { "start": { "line": 104, "column": 11 }, "end": { "line": 104, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "(anonymous_0)",
+          "decl": { "start": { "line": 1, "column": 0 }, "end": { "line": 1, "column": null } },
+          "loc": { "start": { "line": 1, "column": 0 }, "end": { "line": 22, "column": null } },
+          "line": 1
+        },
+        "1": {
+          "name": "(anonymous_1)",
+          "decl": { "start": { "line": 8, "column": 10 }, "end": { "line": 8, "column": 22 } },
+          "loc": { "start": { "line": 8, "column": 22 }, "end": { "line": 8, "column": 31 } },
+          "line": 8
+        },
+        "2": {
+          "name": "(anonymous_2)",
+          "decl": { "start": { "line": 21, "column": 14 }, "end": { "line": 21, "column": 26 } },
+          "loc": { "start": { "line": 21, "column": 26 }, "end": { "line": 21, "column": 73 } },
+          "line": 21
+        },
+        "3": {
+          "name": "(anonymous_3)",
+          "decl": { "start": { "line": 70, "column": 29 }, "end": { "line": 70, "column": 32 } },
+          "loc": { "start": { "line": 70, "column": 29 }, "end": { "line": 70, "column": null } },
+          "line": 70
+        },
+        "4": {
+          "name": "(anonymous_4)",
+          "decl": { "start": { "line": 80, "column": 29 }, "end": { "line": 80, "column": 32 } },
+          "loc": { "start": { "line": 80, "column": 29 }, "end": { "line": 80, "column": null } },
+          "line": 80
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 41, "column": 7 }, "end": { "line": 104, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 41, "column": 7 }, "end": { "line": 104, "column": null } }
+          ],
+          "line": 41
+        },
+        "1": {
+          "loc": { "start": { "line": 97, "column": 11 }, "end": { "line": 98, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 97, "column": 11 }, "end": { "line": 98, "column": null } }
+          ],
+          "line": 97
+        },
+        "2": {
+          "loc": { "start": { "line": 104, "column": 11 }, "end": { "line": 104, "column": 69 } },
+          "type": "cond-expr",
+          "locations": [
+            { "start": { "line": 104, "column": 39 }, "end": { "line": 104, "column": 50 } },
+            { "start": { "line": 104, "column": 53 }, "end": { "line": 104, "column": 69 } }
+          ],
+          "line": 104
+        }
+      },
+      "s": {
+        "0": 6,
+        "1": 6,
+        "2": 6,
+        "3": 6,
+        "4": 6,
+        "5": 6,
+        "6": 6,
+        "7": 6,
+        "8": 6,
+        "9": 5,
+        "10": 6,
+        "11": 1,
+        "12": 5,
+        "13": 50,
+        "14": 50,
+        "15": 50,
+        "16": 5,
+        "17": 50,
+        "18": 50,
+        "19": 50,
+        "20": 5,
+        "21": 20,
+        "22": 20,
+        "23": 20,
+        "24": 5,
+        "25": 1,
+        "26": 5,
+        "27": 5
+      },
+      "f": { "0": 6, "1": 6, "2": 5, "3": 50, "4": 50 },
+      "b": { "0": [1], "1": [1], "2": [1, 4] },
+      "meta": { "lastBranch": 0, "lastFunction": 0, "lastStatement": 0, "seen": {}, "fnNames": {} }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/reportar/+page.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/reportar/+page.ts",
+      "statementMap": {
+        "0": { "start": { "line": 7, "column": 13 }, "end": { "line": 7, "column": null } },
+        "1": { "start": { "line": 7, "column": 37 }, "end": { "line": 7, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "(anonymous_0)",
+          "decl": { "start": { "line": 7, "column": 13 }, "end": { "line": 7, "column": 37 } },
+          "loc": { "start": { "line": 7, "column": 37 }, "end": { "line": 7, "column": null } },
+          "line": 7
+        }
+      },
+      "branchMap": {},
+      "s": { "0": 1, "1": 1 },
+      "f": { "0": 1 },
+      "b": {},
+      "meta": {
+        "lastBranch": 0,
+        "lastFunction": 1,
+        "lastStatement": 2,
+        "seen": { "s:7:13:7:Infinity": 0, "f:7:13:7:37": 0, "s:7:37:7:Infinity": 1 },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/components/PairList.svelte": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/components/PairList.svelte",
+      "statementMap": {
+        "0": { "start": { "line": 4, "column": 38 }, "end": { "line": 4, "column": null } },
+        "1": { "start": { "line": 9, "column": 9 }, "end": { "line": 9, "column": 18 } },
+        "2": { "start": { "line": 9, "column": 22 }, "end": { "line": 9, "column": null } },
+        "3": { "start": { "line": 11, "column": 31 }, "end": { "line": 11, "column": 64 } },
+        "4": { "start": { "line": 11, "column": 64 }, "end": { "line": 11, "column": null } },
+        "5": { "start": { "line": 13, "column": 29 }, "end": { "line": 13, "column": null } },
+        "6": { "start": { "line": 14, "column": 29 }, "end": { "line": 14, "column": null } },
+        "7": { "start": { "line": 15, "column": 13 }, "end": { "line": 16, "column": null } },
+        "8": { "start": { "line": 16, "column": 33 }, "end": { "line": 16, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "(anonymous_0)",
+          "decl": { "start": { "line": 1, "column": 0 }, "end": { "line": 1, "column": null } },
+          "loc": { "start": { "line": 1, "column": 0 }, "end": { "line": 5, "column": null } },
+          "line": 1
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 15, "column": 13 }, "end": { "line": 16, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 15, "column": 13 }, "end": { "line": 16, "column": null } }
+          ],
+          "line": 15
+        }
+      },
+      "s": {
+        "0": 18,
+        "1": 18,
+        "2": 102,
+        "3": 102,
+        "4": 102,
+        "5": 102,
+        "6": 102,
+        "7": 102,
+        "8": 39
+      },
+      "f": { "0": 18 },
+      "b": { "0": [39] },
+      "meta": {
+        "lastBranch": 1,
+        "lastFunction": 1,
+        "lastStatement": 9,
+        "seen": {
+          "f:1:0:1:Infinity": 0,
+          "s:4:38:4:Infinity": 0,
+          "s:9:9:9:18": 1,
+          "s:9:22:9:Infinity": 2,
+          "s:11:31:11:64": 3,
+          "s:11:64:11:Infinity": 4,
+          "s:13:29:13:Infinity": 5,
+          "s:14:29:14:Infinity": 6,
+          "b:15:13:16:Infinity": 0,
+          "s:15:13:16:Infinity": 7,
+          "s:16:33:16:Infinity": 8
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/+page.svelte": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/+page.svelte",
+      "statementMap": {
+        "0": { "start": { "line": 9, "column": 25 }, "end": { "line": 9, "column": null } },
+        "1": { "start": { "line": 13, "column": 12 }, "end": { "line": 13, "column": null } },
+        "2": { "start": { "line": 13, "column": 24 }, "end": { "line": 13, "column": 35 } },
+        "3": { "start": { "line": 14, "column": 10 }, "end": { "line": 14, "column": null } },
+        "4": { "start": { "line": 14, "column": 22 }, "end": { "line": 14, "column": 71 } },
+        "5": { "start": { "line": 17, "column": 16 }, "end": { "line": 17, "column": 29 } },
+        "6": { "start": { "line": 26, "column": 7 }, "end": { "line": 29, "column": null } },
+        "7": { "start": { "line": 28, "column": 22 }, "end": { "line": 28, "column": null } },
+        "8": { "start": { "line": 29, "column": 21 }, "end": { "line": 29, "column": null } },
+        "9": { "start": { "line": 35, "column": 5 }, "end": { "line": 39, "column": null } },
+        "10": { "start": { "line": 38, "column": 15 }, "end": { "line": 38, "column": null } },
+        "11": { "start": { "line": 39, "column": 18 }, "end": { "line": 39, "column": null } },
+        "12": { "start": { "line": 46, "column": 7 }, "end": { "line": 79, "column": null } },
+        "13": { "start": { "line": 47, "column": 9 }, "end": { "line": 68, "column": null } },
+        "14": { "start": { "line": 48, "column": 25 }, "end": { "line": 48, "column": null } },
+        "15": { "start": { "line": 53, "column": 15 }, "end": { "line": 56, "column": null } },
+        "16": { "start": { "line": 54, "column": 29 }, "end": { "line": 54, "column": null } },
+        "17": { "start": { "line": 56, "column": 29 }, "end": { "line": 56, "column": null } },
+        "18": { "start": { "line": 58, "column": 15 }, "end": { "line": 59, "column": null } },
+        "19": { "start": { "line": 59, "column": 56 }, "end": { "line": 59, "column": null } },
+        "20": { "start": { "line": 64, "column": 22 }, "end": { "line": 64, "column": null } },
+        "21": { "start": { "line": 68, "column": 23 }, "end": { "line": 68, "column": null } },
+        "22": { "start": { "line": 72, "column": 12 }, "end": { "line": 79, "column": null } },
+        "23": { "start": { "line": 73, "column": 37 }, "end": { "line": 73, "column": null } },
+        "24": { "start": { "line": 76, "column": 9 }, "end": { "line": 79, "column": null } },
+        "25": { "start": { "line": 77, "column": 38 }, "end": { "line": 77, "column": null } },
+        "26": { "start": { "line": 79, "column": 39 }, "end": { "line": 79, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "(anonymous_0)",
+          "decl": { "start": { "line": 1, "column": 0 }, "end": { "line": 1, "column": null } },
+          "loc": { "start": { "line": 1, "column": 0 }, "end": { "line": 18, "column": null } },
+          "line": 1
+        },
+        "1": {
+          "name": "(anonymous_1)",
+          "decl": { "start": { "line": 13, "column": 12 }, "end": { "line": 13, "column": 24 } },
+          "loc": { "start": { "line": 13, "column": 24 }, "end": { "line": 13, "column": 35 } },
+          "line": 13
+        },
+        "2": {
+          "name": "(anonymous_2)",
+          "decl": { "start": { "line": 14, "column": 10 }, "end": { "line": 14, "column": 22 } },
+          "loc": { "start": { "line": 14, "column": 22 }, "end": { "line": 14, "column": 71 } },
+          "line": 14
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 14, "column": 22 }, "end": { "line": 14, "column": 71 } },
+          "type": "cond-expr",
+          "locations": [
+            { "start": { "line": 14, "column": 47 }, "end": { "line": 14, "column": 62 } },
+            { "start": { "line": 14, "column": 62 }, "end": { "line": 14, "column": 71 } }
+          ],
+          "line": 14
+        },
+        "1": {
+          "loc": { "start": { "line": 26, "column": 7 }, "end": { "line": 29, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 26, "column": 7 }, "end": { "line": 29, "column": null } }
+          ],
+          "line": 26
+        },
+        "2": {
+          "loc": { "start": { "line": 35, "column": 5 }, "end": { "line": 39, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 35, "column": 5 }, "end": { "line": 39, "column": null } }
+          ],
+          "line": 35
+        },
+        "3": {
+          "loc": { "start": { "line": 35, "column": 5 }, "end": { "line": 35, "column": 46 } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 35, "column": 5 }, "end": { "line": 35, "column": 13 } },
+            { "start": { "line": 35, "column": 13 }, "end": { "line": 35, "column": 46 } }
+          ],
+          "line": 35
+        },
+        "4": {
+          "loc": { "start": { "line": 46, "column": 7 }, "end": { "line": 79, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 46, "column": 7 }, "end": { "line": 79, "column": null } },
+            { "start": { "line": 72, "column": 12 }, "end": { "line": 79, "column": null } }
+          ],
+          "line": 46
+        },
+        "5": {
+          "loc": { "start": { "line": 47, "column": 9 }, "end": { "line": 68, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 47, "column": 9 }, "end": { "line": 68, "column": null } }
+          ],
+          "line": 47
+        },
+        "6": {
+          "loc": { "start": { "line": 53, "column": 15 }, "end": { "line": 56, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 53, "column": 15 }, "end": { "line": 56, "column": null } }
+          ],
+          "line": 53
+        },
+        "7": {
+          "loc": { "start": { "line": 58, "column": 15 }, "end": { "line": 59, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 58, "column": 15 }, "end": { "line": 59, "column": null } }
+          ],
+          "line": 58
+        },
+        "8": {
+          "loc": { "start": { "line": 72, "column": 12 }, "end": { "line": 79, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 72, "column": 12 }, "end": { "line": 79, "column": null } }
+          ],
+          "line": 72
+        },
+        "9": {
+          "loc": { "start": { "line": 76, "column": 9 }, "end": { "line": 79, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 76, "column": 9 }, "end": { "line": 79, "column": null } }
+          ],
+          "line": 76
+        }
+      },
+      "s": {
+        "0": 19,
+        "1": 19,
+        "2": 19,
+        "3": 19,
+        "4": 19,
+        "5": 19,
+        "6": 19,
+        "7": 13,
+        "8": 13,
+        "9": 19,
+        "10": 4,
+        "11": 4,
+        "12": 19,
+        "13": 13,
+        "14": 1,
+        "15": 12,
+        "16": 10,
+        "17": 2,
+        "18": 12,
+        "19": 12,
+        "20": 12,
+        "21": 12,
+        "22": 6,
+        "23": 2,
+        "24": 4,
+        "25": 2,
+        "26": 2
+      },
+      "f": { "0": 19, "1": 19, "2": 19 },
+      "b": {
+        "0": [13, 6],
+        "1": [13],
+        "2": [4],
+        "3": [19, 13],
+        "4": [13, 6],
+        "5": [1],
+        "6": [10],
+        "7": [12],
+        "8": [2],
+        "9": [2]
+      },
+      "meta": {
+        "lastBranch": 10,
+        "lastFunction": 3,
+        "lastStatement": 27,
+        "seen": {
+          "f:1:0:1:Infinity": 0,
+          "s:9:25:9:Infinity": 0,
+          "s:13:12:13:Infinity": 1,
+          "f:13:12:13:24": 1,
+          "s:13:24:13:35": 2,
+          "s:14:10:14:Infinity": 3,
+          "f:14:10:14:22": 2,
+          "s:14:22:14:71": 4,
+          "b:14:47:14:62:14:62:14:71": 0,
+          "s:17:16:17:29": 5,
+          "b:26:7:29:Infinity": 1,
+          "s:26:7:29:Infinity": 6,
+          "s:28:22:28:Infinity": 7,
+          "s:29:21:29:Infinity": 8,
+          "b:35:5:39:Infinity": 2,
+          "s:35:5:39:Infinity": 9,
+          "b:35:5:35:13:35:13:35:46": 3,
+          "s:38:15:38:Infinity": 10,
+          "s:39:18:39:Infinity": 11,
+          "b:46:7:79:Infinity:72:12:79:Infinity": 4,
+          "s:46:7:79:Infinity": 12,
+          "b:47:9:68:Infinity": 5,
+          "s:47:9:68:Infinity": 13,
+          "s:48:25:48:Infinity": 14,
+          "b:53:15:56:Infinity": 6,
+          "s:53:15:56:Infinity": 15,
+          "s:54:29:54:Infinity": 16,
+          "s:56:29:56:Infinity": 17,
+          "b:58:15:59:Infinity": 7,
+          "s:58:15:59:Infinity": 18,
+          "s:59:56:59:Infinity": 19,
+          "s:64:22:64:Infinity": 20,
+          "s:68:23:68:Infinity": 21,
+          "b:72:12:79:Infinity": 8,
+          "s:72:12:79:Infinity": 22,
+          "s:73:37:73:Infinity": 23,
+          "b:76:9:79:Infinity": 9,
+          "s:76:9:79:Infinity": 24,
+          "s:77:38:77:Infinity": 25,
+          "s:79:39:79:Infinity": 26
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/share.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/share.ts",
+      "statementMap": {
+        "0": { "start": { "line": 11, "column": 17 }, "end": { "line": 11, "column": null } },
+        "1": { "start": { "line": 15, "column": 30 }, "end": { "line": 15, "column": null } },
+        "2": { "start": { "line": 16, "column": 24 }, "end": { "line": 16, "column": null } },
+        "3": { "start": { "line": 18, "column": 16 }, "end": { "line": 21, "column": null } },
+        "4": { "start": { "line": 23, "column": 2 }, "end": { "line": 23, "column": null } },
+        "5": { "start": { "line": 28, "column": 2 }, "end": { "line": 28, "column": null } },
+        "6": { "start": { "line": 37, "column": 2 }, "end": { "line": 54, "column": null } },
+        "7": { "start": { "line": 38, "column": 4 }, "end": { "line": 53, "column": null } },
+        "8": { "start": { "line": 39, "column": 6 }, "end": { "line": 43, "column": null } },
+        "9": { "start": { "line": 44, "column": 6 }, "end": { "line": 44, "column": null } },
+        "10": { "start": { "line": 45, "column": 6 }, "end": { "line": 45, "column": null } },
+        "11": { "start": { "line": 48, "column": 6 }, "end": { "line": 51, "column": null } },
+        "12": { "start": { "line": 49, "column": 8 }, "end": { "line": 49, "column": null } },
+        "13": { "start": { "line": 50, "column": 8 }, "end": { "line": 50, "column": null } },
+        "14": { "start": { "line": 57, "column": 2 }, "end": { "line": 62, "column": null } },
+        "15": { "start": { "line": 58, "column": 4 }, "end": { "line": 58, "column": null } },
+        "16": { "start": { "line": 59, "column": 4 }, "end": { "line": 59, "column": null } },
+        "17": { "start": { "line": 61, "column": 4 }, "end": { "line": 61, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "buildShareText",
+          "decl": { "start": { "line": 14, "column": 16 }, "end": { "line": 14, "column": 31 } },
+          "loc": { "start": { "line": 14, "column": 77 }, "end": { "line": 24, "column": null } },
+          "line": 14
+        },
+        "1": {
+          "name": "buildShareUrl",
+          "decl": { "start": { "line": 27, "column": 16 }, "end": { "line": 27, "column": 30 } },
+          "loc": { "start": { "line": 27, "column": 54 }, "end": { "line": 29, "column": null } },
+          "line": 27
+        },
+        "2": {
+          "name": "shareBank",
+          "decl": { "start": { "line": 32, "column": 22 }, "end": { "line": 32, "column": null } },
+          "loc": { "start": { "line": 36, "column": 17 }, "end": { "line": 63, "column": null } },
+          "line": 36
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 37, "column": 2 }, "end": { "line": 54, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 37, "column": 2 }, "end": { "line": 54, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 37
+        },
+        "1": {
+          "loc": { "start": { "line": 48, "column": 6 }, "end": { "line": 51, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 48, "column": 6 }, "end": { "line": 51, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 48
+        },
+        "2": {
+          "loc": { "start": { "line": 48, "column": 10 }, "end": { "line": 48, "column": 72 } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 48, "column": 10 }, "end": { "line": 48, "column": 43 } },
+            { "start": { "line": 48, "column": 43 }, "end": { "line": 48, "column": 72 } }
+          ],
+          "line": 48
+        }
+      },
+      "s": {
+        "0": 1,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0,
+        "17": 0
+      },
+      "f": { "0": 0, "1": 0, "2": 0 },
+      "b": { "0": [0, 0], "1": [0, 0], "2": [0, 0] },
+      "meta": {
+        "lastBranch": 3,
+        "lastFunction": 3,
+        "lastStatement": 18,
+        "seen": {
+          "s:11:17:11:Infinity": 0,
+          "f:14:16:14:31": 0,
+          "s:15:30:15:Infinity": 1,
+          "s:16:24:16:Infinity": 2,
+          "s:18:16:21:Infinity": 3,
+          "s:23:2:23:Infinity": 4,
+          "f:27:16:27:30": 1,
+          "s:28:2:28:Infinity": 5,
+          "f:32:22:32:Infinity": 2,
+          "b:37:2:54:Infinity:undefined:undefined:undefined:undefined": 0,
+          "s:37:2:54:Infinity": 6,
+          "s:38:4:53:Infinity": 7,
+          "s:39:6:43:Infinity": 8,
+          "s:44:6:44:Infinity": 9,
+          "s:45:6:45:Infinity": 10,
+          "b:48:6:51:Infinity:undefined:undefined:undefined:undefined": 1,
+          "s:48:6:51:Infinity": 11,
+          "b:48:10:48:43:48:43:48:72": 2,
+          "s:49:8:49:Infinity": 12,
+          "s:50:8:50:Infinity": 13,
+          "s:57:2:62:Infinity": 14,
+          "s:58:4:58:Infinity": 15,
+          "s:59:4:59:Infinity": 16,
+          "s:61:4:61:Infinity": 17
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/components/BankPanel.svelte": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/components/BankPanel.svelte",
+      "statementMap": {
+        "0": { "start": { "line": 8, "column": 70 }, "end": { "line": 8, "column": null } },
+        "1": { "start": { "line": 10, "column": 16 }, "end": { "line": 10, "column": 37 } },
+        "2": { "start": { "line": 12, "column": 10 }, "end": { "line": 12, "column": null } },
+        "3": { "start": { "line": 12, "column": 22 }, "end": { "line": 12, "column": 61 } },
+        "4": { "start": { "line": 14, "column": 56 }, "end": { "line": 14, "column": 62 } },
+        "5": { "start": { "line": 17, "column": 4 }, "end": { "line": 17, "column": null } },
+        "6": { "start": { "line": 17, "column": 15 }, "end": { "line": 17, "column": null } },
+        "7": { "start": { "line": 18, "column": 4 }, "end": { "line": 18, "column": null } },
+        "8": { "start": { "line": 19, "column": 17 }, "end": { "line": 19, "column": 43 } },
+        "9": { "start": { "line": 20, "column": 16 }, "end": { "line": 20, "column": 40 } },
+        "10": { "start": { "line": 21, "column": 4 }, "end": { "line": 25, "column": null } },
+        "11": { "start": { "line": 23, "column": 13 }, "end": { "line": 23, "column": 35 } },
+        "12": { "start": { "line": 24, "column": 13 }, "end": { "line": 24, "column": 34 } },
+        "13": { "start": { "line": 45, "column": 13 }, "end": { "line": 45, "column": 22 } },
+        "14": { "start": { "line": 45, "column": 32 }, "end": { "line": 45, "column": null } },
+        "15": { "start": { "line": 46, "column": 23 }, "end": { "line": 46, "column": null } },
+        "16": { "start": { "line": 46, "column": 28 }, "end": { "line": 46, "column": null } },
+        "17": { "start": { "line": 51, "column": 7 }, "end": { "line": 83, "column": null } },
+        "18": { "start": { "line": 54, "column": 30 }, "end": { "line": 54, "column": null } },
+        "19": { "start": { "line": 55, "column": 106 }, "end": { "line": 55, "column": null } },
+        "20": { "start": { "line": 56, "column": 15 }, "end": { "line": 58, "column": null } },
+        "21": { "start": { "line": 58, "column": 20 }, "end": { "line": 58, "column": null } },
+        "22": { "start": { "line": 65, "column": 46 }, "end": { "line": 65, "column": null } },
+        "23": { "start": { "line": 67, "column": 15 }, "end": { "line": 67, "column": 46 } },
+        "24": { "start": { "line": 67, "column": 51 }, "end": { "line": 67, "column": null } },
+        "25": { "start": { "line": 69, "column": 17 }, "end": { "line": 69, "column": null } },
+        "26": { "start": { "line": 71, "column": 40 }, "end": { "line": 71, "column": 55 } },
+        "27": { "start": { "line": 71, "column": 55 }, "end": { "line": 71, "column": null } },
+        "28": { "start": { "line": 72, "column": 21 }, "end": { "line": 72, "column": null } },
+        "29": { "start": { "line": 80, "column": 13 }, "end": { "line": 80, "column": 44 } },
+        "30": { "start": { "line": 80, "column": 49 }, "end": { "line": 80, "column": null } },
+        "31": { "start": { "line": 81, "column": 37 }, "end": { "line": 81, "column": null } },
+        "32": { "start": { "line": 82, "column": 21 }, "end": { "line": 82, "column": 40 } },
+        "33": { "start": { "line": 82, "column": 40 }, "end": { "line": 82, "column": 60 } },
+        "34": { "start": { "line": 82, "column": 60 }, "end": { "line": 82, "column": null } },
+        "35": { "start": { "line": 83, "column": 27 }, "end": { "line": 83, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "(anonymous_0)",
+          "decl": { "start": { "line": 1, "column": 0 }, "end": { "line": 1, "column": null } },
+          "loc": { "start": { "line": 1, "column": 0 }, "end": { "line": 27, "column": null } },
+          "line": 1
+        },
+        "1": {
+          "name": "(anonymous_1)",
+          "decl": { "start": { "line": 12, "column": 10 }, "end": { "line": 12, "column": 22 } },
+          "loc": { "start": { "line": 12, "column": 22 }, "end": { "line": 12, "column": 61 } },
+          "line": 12
+        },
+        "2": {
+          "name": "handleShare",
+          "decl": { "start": { "line": 16, "column": 17 }, "end": { "line": 16, "column": 28 } },
+          "loc": { "start": { "line": 16, "column": 31 }, "end": { "line": 26, "column": null } },
+          "line": 16
+        },
+        "3": {
+          "name": "(anonymous_3)",
+          "decl": { "start": { "line": 23, "column": 6 }, "end": { "line": 23, "column": 13 } },
+          "loc": { "start": { "line": 23, "column": 13 }, "end": { "line": 23, "column": 35 } },
+          "line": 23
+        },
+        "4": {
+          "name": "(anonymous_4)",
+          "decl": { "start": { "line": 24, "column": 6 }, "end": { "line": 24, "column": 13 } },
+          "loc": { "start": { "line": 24, "column": 13 }, "end": { "line": 24, "column": 34 } },
+          "line": 24
+        },
+        "5": {
+          "name": "(anonymous_5)",
+          "decl": { "start": { "line": 46, "column": 25 }, "end": { "line": 46, "column": 28 } },
+          "loc": { "start": { "line": 46, "column": 25 }, "end": { "line": 46, "column": null } },
+          "line": 46
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 12, "column": 22 }, "end": { "line": 12, "column": 61 } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 12, "column": 22 }, "end": { "line": 12, "column": 27 } },
+            { "start": { "line": 12, "column": 31 }, "end": { "line": 12, "column": 61 } }
+          ],
+          "line": 12
+        },
+        "1": {
+          "loc": { "start": { "line": 17, "column": 4 }, "end": { "line": 17, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 17, "column": 4 }, "end": { "line": 17, "column": null } },
+            { "start": {}, "end": {} }
+          ],
+          "line": 17
+        },
+        "2": {
+          "loc": { "start": { "line": 43, "column": 43 }, "end": { "line": 43, "column": 54 } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 43, "column": 43 }, "end": { "line": 43, "column": 48 } },
+            { "start": { "line": 43, "column": 52 }, "end": { "line": 43, "column": 54 } }
+          ],
+          "line": 43
+        },
+        "3": {
+          "loc": { "start": { "line": 51, "column": 7 }, "end": { "line": 83, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 51, "column": 7 }, "end": { "line": 83, "column": null } }
+          ],
+          "line": 51
+        },
+        "4": {
+          "loc": { "start": { "line": 56, "column": 15 }, "end": { "line": 58, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 56, "column": 15 }, "end": { "line": 58, "column": null } },
+            { "start": { "line": 58, "column": 20 }, "end": { "line": 58, "column": null } }
+          ],
+          "line": 56
+        },
+        "5": {
+          "loc": { "start": { "line": 58, "column": 20 }, "end": { "line": 58, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 58, "column": 20 }, "end": { "line": 58, "column": null } }
+          ],
+          "line": 58
+        }
+      },
+      "s": {
+        "0": 12,
+        "1": 12,
+        "2": 12,
+        "3": 12,
+        "4": 12,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 12,
+        "14": 120,
+        "15": 120,
+        "16": 120,
+        "17": 12,
+        "18": 4,
+        "19": 4,
+        "20": 4,
+        "21": 4,
+        "22": 4,
+        "23": 4,
+        "24": 8,
+        "25": 8,
+        "26": 8,
+        "27": 8,
+        "28": 8,
+        "29": 4,
+        "30": 8,
+        "31": 8,
+        "32": 8,
+        "33": 8,
+        "34": 8,
+        "35": 8
+      },
+      "f": { "0": 12, "1": 12, "2": 0, "3": 0, "4": 0, "5": 120 },
+      "b": { "0": [12, 4], "1": [0, 0], "2": [12, 8], "3": [4], "4": [0, 4], "5": [0] },
+      "meta": { "lastBranch": 0, "lastFunction": 0, "lastStatement": 0, "seen": {}, "fnNames": {} }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/components/PairMatrix.svelte": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/components/PairMatrix.svelte",
+      "statementMap": {
+        "0": { "start": { "line": 6, "column": 70 }, "end": { "line": 6, "column": null } },
+        "1": { "start": { "line": 8, "column": 17 }, "end": { "line": 8, "column": 45 } },
+        "2": { "start": { "line": 10, "column": 12 }, "end": { "line": 10, "column": null } },
+        "3": { "start": { "line": 10, "column": 24 }, "end": { "line": 10, "column": 45 } },
+        "4": { "start": { "line": 22, "column": 11 }, "end": { "line": 22, "column": 21 } },
+        "5": { "start": { "line": 22, "column": 35 }, "end": { "line": 22, "column": null } },
+        "6": { "start": { "line": 23, "column": 33 }, "end": { "line": 23, "column": 46 } },
+        "7": { "start": { "line": 23, "column": 46 }, "end": { "line": 23, "column": null } },
+        "8": { "start": { "line": 31, "column": 17 }, "end": { "line": 31, "column": 33 } },
+        "9": { "start": { "line": 31, "column": 39 }, "end": { "line": 31, "column": null } },
+        "10": { "start": { "line": 33, "column": 31 }, "end": { "line": 33, "column": null } },
+        "11": { "start": { "line": 34, "column": 42 }, "end": { "line": 34, "column": null } },
+        "12": { "start": { "line": 35, "column": 39 }, "end": { "line": 35, "column": null } },
+        "13": { "start": { "line": 42, "column": 15 }, "end": { "line": 42, "column": 30 } },
+        "14": { "start": { "line": 42, "column": 33 }, "end": { "line": 42, "column": null } },
+        "15": { "start": { "line": 46, "column": 30 }, "end": { "line": 47, "column": null } },
+        "16": { "start": { "line": 49, "column": 42 }, "end": { "line": 49, "column": null } },
+        "17": { "start": { "line": 50, "column": 39 }, "end": { "line": 50, "column": null } },
+        "18": { "start": { "line": 53, "column": 19 }, "end": { "line": 53, "column": 32 } },
+        "19": { "start": { "line": 53, "column": 36 }, "end": { "line": 53, "column": null } },
+        "20": { "start": { "line": 54, "column": 19 }, "end": { "line": 65, "column": null } },
+        "21": { "start": { "line": 56, "column": 33 }, "end": { "line": 56, "column": null } },
+        "22": { "start": { "line": 57, "column": 35 }, "end": { "line": 57, "column": null } },
+        "23": { "start": { "line": 58, "column": 46 }, "end": { "line": 58, "column": null } },
+        "24": { "start": { "line": 59, "column": 43 }, "end": { "line": 59, "column": null } },
+        "25": { "start": { "line": 65, "column": 41 }, "end": { "line": 65, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "(anonymous_0)",
+          "decl": { "start": { "line": 1, "column": 0 }, "end": { "line": 1, "column": null } },
+          "loc": { "start": { "line": 1, "column": 0 }, "end": { "line": 11, "column": null } },
+          "line": 1
+        },
+        "1": {
+          "name": "(anonymous_1)",
+          "decl": { "start": { "line": 10, "column": 12 }, "end": { "line": 10, "column": 24 } },
+          "loc": { "start": { "line": 10, "column": 24 }, "end": { "line": 10, "column": 45 } },
+          "line": 10
+        }
+      },
+      "branchMap": {
+        "0": {
+          "loc": { "start": { "line": 33, "column": 66 }, "end": { "line": 33, "column": 98 } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 33, "column": 66 }, "end": { "line": 33, "column": 85 } },
+            { "start": { "line": 33, "column": 89 }, "end": { "line": 33, "column": 98 } }
+          ],
+          "line": 33
+        },
+        "1": {
+          "loc": { "start": { "line": 47, "column": 30 }, "end": { "line": 47, "column": 64 } },
+          "type": "binary-expr",
+          "locations": [
+            { "start": { "line": 47, "column": 30 }, "end": { "line": 47, "column": 51 } },
+            { "start": { "line": 47, "column": 55 }, "end": { "line": 47, "column": 64 } }
+          ],
+          "line": 47
+        },
+        "2": {
+          "loc": { "start": { "line": 54, "column": 19 }, "end": { "line": 65, "column": null } },
+          "type": "if",
+          "locations": [
+            { "start": { "line": 54, "column": 19 }, "end": { "line": 65, "column": null } }
+          ],
+          "line": 54
+        }
+      },
+      "s": {
+        "0": 12,
+        "1": 12,
+        "2": 12,
+        "3": 12,
+        "4": 12,
+        "5": 36,
+        "6": 36,
+        "7": 36,
+        "8": 12,
+        "9": 120,
+        "10": 120,
+        "11": 120,
+        "12": 120,
+        "13": 12,
+        "14": 120,
+        "15": 120,
+        "16": 120,
+        "17": 120,
+        "18": 120,
+        "19": 1200,
+        "20": 1200,
+        "21": 1079,
+        "22": 1079,
+        "23": 1079,
+        "24": 1079,
+        "25": 121
+      },
+      "f": { "0": 12, "1": 12 },
+      "b": { "0": [120, 116], "1": [120, 116], "2": [1079] },
+      "meta": { "lastBranch": 0, "lastFunction": 0, "lastStatement": 0, "seen": {}, "fnNames": {} }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/+page.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/routes/+page.ts",
+      "statementMap": {
+        "0": { "start": { "line": 8, "column": 19 }, "end": { "line": 8, "column": null } },
+        "1": { "start": { "line": 16, "column": 13 }, "end": { "line": 19, "column": null } },
+        "2": { "start": { "line": 17, "column": 2 }, "end": { "line": 17, "column": null } },
+        "3": { "start": { "line": 18, "column": 2 }, "end": { "line": 18, "column": null } }
+      },
+      "fnMap": {
+        "0": {
+          "name": "(anonymous_0)",
+          "decl": { "start": { "line": 16, "column": 13 }, "end": { "line": 16, "column": 31 } },
+          "loc": { "start": { "line": 16, "column": 43 }, "end": { "line": 19, "column": null } },
+          "line": 16
+        }
+      },
+      "branchMap": {},
+      "s": { "0": 1, "1": 1, "2": 6, "3": 6 },
+      "f": { "0": 6 },
+      "b": {},
+      "meta": {
+        "lastBranch": 0,
+        "lastFunction": 1,
+        "lastStatement": 4,
+        "seen": {
+          "s:8:19:8:Infinity": 0,
+          "s:16:13:19:Infinity": 1,
+          "f:16:13:16:31": 0,
+          "s:17:2:17:Infinity": 2,
+          "s:18:2:18:Infinity": 3
+        },
+        "fnNames": {}
+      }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/index.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/lib/index.ts",
+      "statementMap": {},
+      "fnMap": {},
+      "branchMap": {},
+      "s": {},
+      "f": {},
+      "b": {},
+      "meta": { "lastBranch": 0, "lastFunction": 0, "lastStatement": 0, "seen": {}, "fnNames": {} }
+    },
+    "/private/tmp/monitor-caidas-bancarias/apps/web/src/app.d.ts": {
+      "path": "/private/tmp/monitor-caidas-bancarias/apps/web/src/app.d.ts",
+      "statementMap": {},
+      "fnMap": {},
+      "branchMap": {},
+      "s": {},
+      "f": {},
+      "b": {},
+      "meta": { "lastBranch": 0, "lastFunction": 0, "lastStatement": 0, "seen": {}, "fnNames": {} }
+    }
+  }
+}

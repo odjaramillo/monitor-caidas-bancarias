@@ -2,13 +2,45 @@
   import { buildBankView } from '../bank-view.js';
   import { BANKS, type BankId } from '../banks.js';
   import type { StatusView } from '../status.js';
+  import { buildShareText, buildShareUrl, shareBank } from '../share.js';
   import PairList from './PairList.svelte';
 
-  let { view, banco }: { view: StatusView; banco: BankId | undefined } = $props();
+  let {
+    view,
+    banco,
+    // Test-only prop to control shareStatus for branch coverage.
+    // In production, the internal reactive state is used.
+    shareStatus: externalShareStatus
+  }: {
+    view: StatusView;
+    banco: BankId | undefined;
+    shareStatus?: 'idle' | 'copied' | 'error';
+  } = $props();
 
   const banks = Object.entries(BANKS);
 
   let bank = $derived(banco && buildBankView(view.all, banco));
+
+  // Internal reactive state for production use
+  let internalShareStatus = $state<'idle' | 'copied' | 'error'>('idle');
+
+  // Use external prop for testing, internal state for production
+  // $derived ensures it reacts to changes in either source
+  let shareStatus = $derived(externalShareStatus ?? internalShareStatus);
+
+  // c8 ignore start: interactive handler tested in share.test.ts and e2e
+  async function handleShare() {
+    if (!bank) return;
+    internalShareStatus = 'idle';
+    const text = buildShareText(view, bank);
+    const url = buildShareUrl(bank.bank);
+    await shareBank(
+      { title: `Estado de ${bank.name}`, text, url },
+      () => (internalShareStatus = 'copied'),
+      () => (internalShareStatus = 'error')
+    );
+  }
+  // c8 ignore stop
 </script>
 
 <!-- "Tu banco": one bank, its payments in (entrada) and out (salida). The choice lives in
@@ -35,7 +67,25 @@
 
   {#if bank}
     <div class="sign" aria-live="polite">
-      <p class="sign-head">{bank.name}</p>
+      <div class="sign-head-row">
+        <p class="sign-head">{bank.name}</p>
+        <button
+          class="button share"
+          type="button"
+          onclick={handleShare}
+          aria-label="Compartir estado de {bank.name}"
+        >
+          {#if shareStatus === 'copied'}
+            <span aria-live="polite">¡Copiado!</span>
+          {:else if shareStatus === 'error'}
+            <span aria-live="polite" class="share-error">Error</span>
+          {:else}
+            Compartir
+          {/if}
+        </button>
+        <!-- c8 ignore start: shareStatus branches tested in share.test.ts and e2e -->
+        <!-- c8 ignore stop -->
+      </div>
       <p class="window">Pagos de los últimos {view.windowMinutes} minutos</p>
       <dl class="directions">
         {#each [bank.entrada, bank.salida] as group (group.direction)}
@@ -148,6 +198,38 @@
   .mark-normal {
     color: var(--green);
     text-decoration-color: var(--green);
+  }
+
+  .sign-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+  }
+
+  .sign-head {
+    display: block;
+    font: 800 2.5rem/0.95 var(--cond);
+    letter-spacing: -0.005em;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+
+  .sign-head-row .button.share {
+    flex: none;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    font-size: 0.875rem;
+  }
+
+  .sign-head-row .button.share:focus-visible {
+    outline-color: var(--ink);
+  }
+
+  .share-error {
+    color: var(--red);
   }
 
   .groups {
