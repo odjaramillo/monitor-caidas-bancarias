@@ -259,6 +259,7 @@ Qué administra cada plataforma y qué administra el equipo está en
 | [Observabilidad](docs/observabilidad.md)                     | El panel de métricas: qué mide, cómo abrirlo y qué no ve la API   |
 | [Contenedor](docs/contenedor.md)                             | La imagen de la API: etapas, puerto, variables y cómo ejecutarla  |
 | [Calidad](docs/calidad.md)                                   | Qué control hace cumplir cada regla y la prueba de que falla      |
+| [Prueba de carga](docs/carga.md)                             | La quincena simulada con k6: cómo correrla y qué midió            |
 | [Datos](docs/datos.md)                                       | Qué guarda cada tabla de PostgreSQL y qué componente tiene estado |
 | [Decisiones](docs/decisiones.md)                             | Qué se eligió, por qué y qué se descartó                          |
 | [Informe técnico](docs/informe/README.md)                    | Las 16 secciones del informe final y cómo generar su PDF          |
@@ -301,7 +302,7 @@ apps/
   api/      API en Fastify con TypeScript, empaquetada con Docker
   web/      Frontend en SvelteKit, compilado a archivos estáticos
 infra/      Terraform: el proyecto de Vercel y el servicio de Render (#63)
-tooling/    Pruebas del contrato del repositorio, scripts de métricas y el panel local (observabilidad/)
+tooling/    Pruebas del contrato del repositorio, scripts de métricas, el panel local (observabilidad/) y la prueba de carga de k6
 docs/       Enunciado, propuesta, requisitos y decisiones
 ```
 

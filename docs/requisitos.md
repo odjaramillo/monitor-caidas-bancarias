@@ -27,7 +27,7 @@ Es la única fuente del estado de un requisito: los issues no llevan labels de e
 | E11 | Secretos fuera del código; ninguna credencial en el repositorio                                                    | p. 3, p. 8 | 1     | #3, #20, #71, #117                            | hecho     |
 | E12 | Logs, monitoreo de errores y estado del servicio visibles                                                          | p. 3, p. 5 | 2     | #42, #43, #44, #60                            | parcial   |
 | E13 | Medidas mínimas de seguridad                                                                                       | p. 5       | 2     | #27, #30, #32, #46, #57, #70                  | parcial   |
-| E14 | Análisis de cuellos de botella y propuesta ante demanda masiva                                                     | p. 3, p. 5 | 2     | #36, #39, #45, #58                            | pendiente |
+| E14 | Análisis de cuellos de botella y propuesta ante demanda masiva                                                     | p. 3, p. 5 | 2     | #36, #39, #45, #58                            | parcial   |
 | E15 | Infraestructura como código (opcional, bonificación)                                                               | p. 3       | Final | #60, #63, #64                                 | parcial   |
 | E16 | Informe técnico final en PDF con las 16 secciones mínimas                                                          | p. 6       | Final | #55, #56, #57, #58, #59, #60, #61, #62, #68   | pendiente |
 | E17 | Demostración en vivo sobre la versión desplegada y defensa de 20 minutos                                           | p. 7       | Final | #13, #48, #65, #66, #67, #68                  | pendiente |
@@ -69,6 +69,10 @@ Evidencia de lo que ya está `parcial` o `hecho`:
 - **E13.** El CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica (`pnpm audit`, #70).
   La API rechaza un reporte con campos de más o con valores fuera de las listas (#5). Los límites por dispositivo e IP con
   respuesta 429 están hechos (#30). El CAPTCHA invisible de Turnstile está hecho en el código: el formulario manda su token y la API lo verifica antes de los límites (#27, D29). Falta activarlo en producción con las claves. Faltan las cabeceras.
+- **E14.** [`carga.md`](carga.md) trae la prueba de carga y sus números medidos: con 1 CPU la API no se acerca a su
+  límite a 500 lecturas y 50 reportes por segundo, y con 0,1 CPU (el plan gratuito de Render) se satura cerca de 405
+  lecturas y 41 reportes por segundo (#45). Falta el análisis de cuellos de botella con esos datos (#36) y el plan
+  ante demanda masiva en el informe (#58).
 
 - **E15.** Terraform define el proyecto de Vercel y el servicio de Render en `infra/terraform`, con sus
   variables sin valores secretos y un `import` de cada recurso que ya existe (#63). El estado no se versiona y
@@ -89,16 +93,16 @@ Estas reglas aplican siempre y no tienen issue propio:
 
 ## Requisitos del producto
 
-| ID  | Requisito                                                                                                                                    | Corte | Issues                                   | Estado    |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---------------------------------------- | --------- |
-| R1  | Estado por par de bancos (origen → destino): normal, posibles problemas o muchos reportes, comparando los últimos 15 minutos con lo habitual | 1, 2  | #4, #6, #7, #12, #15, #18, #21, #33, #37 | parcial   |
-| R2  | Reportar en un toque y sin cuenta: banco de origen, banco de destino y qué pasó; máximo un reporte por dispositivo, par y 15 minutos         | 1, 2  | #4, #5, #15, #16, #18, #30               | parcial   |
-| R3  | Detalle por banco: reportes de las últimas 24 horas como origen y como destino, y los pares más afectados                                    | 2     | #18, #25, #29                            | parcial   |
-| R4  | Nunca decir "el banco está caído"; decir "N personas reportan problemas con … en los últimos 15 minutos"                                     | 1     | #6, #7, #15                              | hecho     |
-| R5  | Frenar el abuso: límite por dispositivo e IP, CAPTCHA invisible y respuesta 429                                                              | 2     | #27, #30                                 | parcial   |
-| R6  | Seguir funcionando si cae PostgreSQL, Redis, el worker o el CAPTCHA (plan de la sección 7 de la [propuesta](propuesta.md))                   | 2     | #26, #38, #54                            | parcial   |
-| R7  | Responder "¿dónde se rompe este pago?" en menos de 5 segundos, en un teléfono con mala señal                                                 | 1     | #7, #16, #18                             | parcial   |
-| R8  | Quincena simulada con k6: de 5 a 500 lecturas y 50 reportes por segundo en 10 minutos, con un banco caído                                    | 2     | #45, #66                                 | pendiente |
+| ID  | Requisito                                                                                                                                    | Corte | Issues                                   | Estado  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---------------------------------------- | ------- |
+| R1  | Estado por par de bancos (origen → destino): normal, posibles problemas o muchos reportes, comparando los últimos 15 minutos con lo habitual | 1, 2  | #4, #6, #7, #12, #15, #18, #21, #33, #37 | parcial |
+| R2  | Reportar en un toque y sin cuenta: banco de origen, banco de destino y qué pasó; máximo un reporte por dispositivo, par y 15 minutos         | 1, 2  | #4, #5, #15, #16, #18, #30               | parcial |
+| R3  | Detalle por banco: reportes de las últimas 24 horas como origen y como destino, y los pares más afectados                                    | 2     | #18, #25, #29                            | parcial |
+| R4  | Nunca decir "el banco está caído"; decir "N personas reportan problemas con … en los últimos 15 minutos"                                     | 1     | #6, #7, #15                              | hecho   |
+| R5  | Frenar el abuso: límite por dispositivo e IP, CAPTCHA invisible y respuesta 429                                                              | 2     | #27, #30                                 | parcial |
+| R6  | Seguir funcionando si cae PostgreSQL, Redis, el worker o el CAPTCHA (plan de la sección 7 de la [propuesta](propuesta.md))                   | 2     | #26, #38, #54                            | parcial |
+| R7  | Responder "¿dónde se rompe este pago?" en menos de 5 segundos, en un teléfono con mala señal                                                 | 1     | #7, #16, #18                             | parcial |
+| R8  | Quincena simulada con k6: de 5 a 500 lecturas y 50 reportes por segundo en 10 minutos, con un banco caído                                    | 2     | #45, #66                                 | parcial |
 
 Evidencia de R5:
 
@@ -109,6 +113,13 @@ Evidencia de R5:
   con el límite por IP de `RATE_LIMIT_FALLBACK_IP_MAX` y registra el error (#27, D29,
   [`api.md`](api.md#verificación-de-turnstile)). Falta crear el widget en Cloudflare y poner las dos claves en Render y
   Vercel; hasta entonces la API no verifica nada y el requisito sigue `parcial`.
+
+Evidencia de R8:
+
+- **R8.** `tooling/k6/quincena.js` simula la quincena en 10 minutos, de 5 a 500 lecturas y de 1 a 50 reportes por
+  segundo, con los reportes concentrados en un banco. La corrida completa contra la pila local pasó todos los
+  umbrales (VM local, sin CDN, 2026-12-10; [`carga.md`](carga.md)). El script se niega a apuntar a producción sin una
+  confirmación, y no toca la cuota de Upstash. Faltan las métricas del panel (#44) y usarla en la demo (#66).
 
 Evidencia de R7:
 
