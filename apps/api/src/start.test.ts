@@ -564,19 +564,24 @@ describe('createServer metrics', () => {
 describe('createServer Turnstile', () => {
   const secret = 'test-secret-never-printed';
   const env = { DATABASE_URL: TEST_DATABASE_URL };
-  const payload = { origin: 'banesco', destination: 'mercantil', type: 'no_sale' };
+  // A pair that no other test counts: they run at the same time against the same database.
+  const payload = { origin: 'exterior', destination: 'bdt', type: 'no_sale' };
 
-  async function post(server: ReturnType<typeof createServer>, body: object) {
-    const res = await server.app.inject({
+  // The report is not saved: the tests of other files count the reports of the same database.
+  function withoutSaving(server: ReturnType<typeof createServer>) {
+    vi.spyOn(server.pool, 'query').mockResolvedValue({
+      rows: [{ id: '1', created_at: new Date('2026-12-10T12:00:00.000Z') }]
+    } as never);
+    return server;
+  }
+
+  function post(server: ReturnType<typeof createServer>, body: object) {
+    return server.app.inject({
       method: 'POST',
       url: '/reports',
       payload: body,
       remoteAddress: uniqueAddress()
     });
-    if (res.statusCode === 201) {
-      await server.pool.query('delete from reports where id = $1', [res.json().id]);
-    }
-    return res;
   }
 
   // The lines that the server logs, as objects.
@@ -595,7 +600,9 @@ describe('createServer Turnstile', () => {
 
   it('verifies the token with TURNSTILE_SECRET_KEY before it saves the report', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ success: true }));
-    const server = createServer({ ...env, TURNSTILE_SECRET_KEY: secret }, { logger: false });
+    const server = withoutSaving(
+      createServer({ ...env, TURNSTILE_SECRET_KEY: secret }, { logger: false })
+    );
 
     const res = await post(server, { ...payload, turnstileToken: 'browser-token' });
     await server.app.close();
@@ -622,9 +629,11 @@ describe('createServer Turnstile', () => {
   it('uses RATE_LIMIT_FALLBACK_IP_MAX when Cloudflare does not answer, and logs without the key', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
     const { lines, logger } = capture();
-    const server = createServer(
-      { ...env, TURNSTILE_SECRET_KEY: secret, RATE_LIMIT_FALLBACK_IP_MAX: '1' },
-      { logger }
+    const server = withoutSaving(
+      createServer(
+        { ...env, TURNSTILE_SECRET_KEY: secret, RATE_LIMIT_FALLBACK_IP_MAX: '1' },
+        { logger }
+      )
     );
     const ip = uniqueAddress();
     const send = () =>
@@ -637,7 +646,6 @@ describe('createServer Turnstile', () => {
 
     const first = await send();
     const second = await send();
-    await server.pool.query('delete from reports where id = $1', [first.json().id]);
     await server.app.close();
 
     expect([first.statusCode, second.statusCode]).toEqual([201, 429]);
@@ -651,7 +659,7 @@ describe('createServer Turnstile', () => {
   it('warns once at start, and verifies nothing, without TURNSTILE_SECRET_KEY', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch');
     const { lines, logger } = capture();
-    const server = createServer(env, { logger });
+    const server = withoutSaving(createServer(env, { logger }));
     await server.app.ready();
 
     const without = await post(server, payload);
