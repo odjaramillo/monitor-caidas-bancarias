@@ -19,11 +19,11 @@ Es la única fuente del estado de un requisito: los issues no llevan labels de e
 | E3  | Diagrama de arquitectura con frontend, backend/API, persistencia, caché y servicios externos, actualizado          | p. 3, p. 5 | 1, 2  | #10, #47, #58                                 | parcial   |
 | E4  | Problema, usuarios objetivo y alcance del MVP                                                                      | p. 5       | 1     | #11, #50, #52, #56                            | parcial   |
 | E5  | Aplicación básica funcional: flujo frontend → backend/API → persistencia                                           | p. 5       | 1     | #4, #5, #7, #12, #15, #16, #19, #20, #21, #54 | hecho     |
-| E6  | Docker en un componente clave, con explicación de imagen, contenedor, puertos, variables y ejecución               | p. 3, p. 5 | 1     | #8, #9, #19, #60                              | parcial   |
+| E6  | Docker en un componente clave, con explicación de imagen, contenedor, puertos, variables y ejecución               | p. 3, p. 5 | 1     | #8, #9, #19, #60                              | hecho     |
 | E7  | Modelos de servicio cloud identificados y justificados                                                             | p. 5       | 1     | #10, #58                                      | parcial   |
 | E8  | Base de datos administrada en la nube, adaptada al caso de uso y operativa en producción                           | p. 3, p. 5 | 1, 2  | #3, #4, #20, #39, #40, #59                    | parcial   |
 | E9  | Caché implementada o justificación técnica de no usarla                                                            | p. 5       | 2     | #37, D26, #59                                 | parcial   |
-| E10 | CI/CD o automatización equivalente funcionando                                                                     | p. 3, p. 5 | 2     | #28, #41, #46, #60, #70, #71                  | parcial   |
+| E10 | CI/CD o automatización equivalente funcionando                                                                     | p. 3, p. 5 | 2     | #28, #41, #46, #60, #70, #71                  | hecho     |
 | E11 | Secretos fuera del código; ninguna credencial en el repositorio                                                    | p. 3, p. 8 | 1     | #3, #20, #71, #117                            | hecho     |
 | E12 | Logs, monitoreo de errores y estado del servicio visibles                                                          | p. 3, p. 5 | 2     | #42, #43, #44, #60                            | parcial   |
 | E13 | Medidas mínimas de seguridad                                                                                       | p. 5       | 2     | #27, #30, #32, #46, #57, #70                  | parcial   |
@@ -50,7 +50,7 @@ Evidencia de lo que ya está `parcial` o `hecho`:
   30 segundos (#21) y la pantalla de estado lo muestra con `GET /status` (#7). El PR del formulario (#103) lo
   probó de punta a punta contra PostgreSQL local. La URL pública es E2.
 - **E6.** `apps/api/Dockerfile` existe; el CI construye la imagen, la arranca y exige que `/health` responda
-  (#80). `compose.yaml` levanta PostgreSQL y Redis en local (#19, #54). [`contenedor.md`](contenedor.md) explica la imagen, el contenedor, el puerto, las variables y la ejecución (#9). Render corre esa imagen en producción (#8). Falta llevarlo al informe (#60).
+  (#80). `compose.yaml` levanta PostgreSQL y Redis en local (#19, #54). [`contenedor.md`](contenedor.md) explica la imagen, el contenedor, el puerto, las variables y la ejecución (#9). Render corre esa imagen en producción (#8). La sección 6 del [informe](informe/06-contenedores.md) lo resume (#60).
 - **E7.** [`arquitectura.md`](arquitectura.md) da el modelo de servicio de cada pieza (PaaS, DBaaS, SaaS) y por qué
   (#10). Falta llevarlo al informe (#58).
 - **E8.** El esquema está adaptado al caso de uso: llaves foráneas a los bancos, tipos de falla cerrados e
@@ -61,11 +61,17 @@ Evidencia de lo que ya está `parcial` o `hecho`:
   frontend, y `pnpm test` falla si un proyecto no tiene ninguna (#78) o si su cobertura baja del piso medido (#70).
   Vercel despliega `main` y una vista previa por PR (#22). El job `deploy` del CI despliega `main` en Render con su
   Deploy Hook cuando pasan los checks, y falla si `/health` no responde 200 con el commit desplegado (#8, #41, D23). El
-  README describe el disparador y cada etapa.
+  README describe el disparador y cada etapa, y la sección 9 del [informe](informe/09-ci-cd.md) los resume (#60).
 - **E11.** Solo se versiona `.env.example`. Las credenciales viven solo en las plataformas, bajo la cuenta del
   equipo (#3, D13). La API lee `DATABASE_URL` del entorno y no arranca sin ella (#20). gitleaks revisa cada commit
   de todas las ramas y tags en cada PR y en cada push a `main` (#117).
-- **E12.** Los logs son una línea JSON por evento y los errores 5xx van a Sentry con `SENTRY_DSN` (#42). Better Stack llama a `/health` (#43). El panel de métricas existe y se probó en local: `GET /metrics` de la API y un tablero de Grafana con reportes por minuto, latencia p95, errores, 429, caché de `/status`, atraso del worker y pool de conexiones ([`observabilidad.md`](observabilidad.md), D30, #44). Faltan el `METRICS_TOKEN` en Render para verlo sobre la API desplegada, el DSN real de Sentry y llevarlo al informe (#60).
+- **E12.** La API escribe logs JSON con nivel, ruta y duración, que se ven en Render (#42). Envía a Sentry cada
+  error 5xx, y el frontend los suyos, cuando tienen su DSN (#42). Better Stack llama a `/health` cada 3 minutos y
+  publica una página de estado (#43). El panel de métricas existe y se probó en local: `GET /metrics` de la API y un
+  tablero de Grafana con reportes por minuto, latencia p95, errores, 429, caché de `/status`, atraso del worker y pool
+  de conexiones ([`observabilidad.md`](observabilidad.md), D30, #44). Faltan el DSN real con un error provocado visible
+  en Sentry (#42), la prueba de que una caída avisa al equipo (#43) y ver el panel sobre la API desplegada (#44). La
+  sección 11 del [informe](informe/11-observabilidad.md) lo describe y marca lo pendiente (#60).
 - **E13.** El CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica (`pnpm audit`, #70).
   La API rechaza un reporte con campos de más o con valores fuera de las listas (#5). Los límites por dispositivo e IP con
   respuesta 429 están hechos (#30). El CAPTCHA invisible de Turnstile está hecho en el código: el formulario manda su token y la API lo verifica antes de los límites (#27, D29). Falta activarlo en producción con las claves. Faltan las cabeceras.
