@@ -1,0 +1,22 @@
+# Copy this file to terraform.tfvars and fill in the values. Never commit terraform.tfvars.
+# The same names work as TF_VAR_<name> environment variables.
+
+# Credentials: create them in the account settings of each platform.
+vercel_api_token = "REPLACE_WITH_THE_VERCEL_TOKEN"
+render_api_key   = "REPLACE_WITH_THE_RENDER_KEY"
+
+# Account identifiers.
+# vercel_team is optional: leave it commented for a personal account.
+# vercel_team     = "team_or_slug"
+render_owner_id = "tea-REPLACE"
+
+# Identifiers of what exists today. The import blocks use them.
+vercel_project_id = "prj_REPLACE"
+render_service_id = "srv-REPLACE"
+
+# Secret settings of the API and the frontend.
+database_url = "postgresql://REPLACE"
+# Optional: leave them out while the service does not use them.
+# redis_url      = "rediss://REPLACE"
+# sentry_dsn_api = "https://REPLACE"
+# sentry_dsn_web = "https://REPLACE"
