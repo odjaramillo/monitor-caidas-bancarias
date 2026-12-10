@@ -1,9 +1,14 @@
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
-import { DEFAULT_RATE_LIMIT_IP_MAX, DEFAULT_RATE_LIMIT_WINDOW_SECONDS } from './config.js';
+import {
+  DEFAULT_RATE_LIMIT_IP_MAX,
+  DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
+  type MetricsAccess
+} from './config.js';
 import type { Db } from './db.js';
 import { createNoopErrorReporter, type ErrorReporter } from './error-reporter.js';
 import { registerErrorHandler } from './errors.js';
+import { registerMetrics, type Metrics } from './metrics.js';
 import { createRateLimitHooks } from './rate-limit-hook.js';
 import type { RateLimiter } from './rate-limiter.js';
 import { reportRoutes } from './reports.js';
@@ -25,6 +30,10 @@ export interface AppDeps {
   ipMax?: number;
   ipWindowSeconds?: number;
   deviceWindowSeconds?: number;
+  // Counts the requests and serves GET /metrics (#44). Without it the API records nothing.
+  metrics?: Metrics;
+  // Who may read GET /metrics. Without it the route does not exist. Comes from loadConfig.
+  metricsAccess?: MetricsAccess;
 }
 
 // buildApp creates the server without listening, so tests can call app.inject().
@@ -46,9 +55,11 @@ export function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
     exposedHeaders: ['Retry-After']
   });
 
+  // The metrics hook goes first, so it also counts the answers of the routes below.
+  if (deps.metrics) registerMetrics(app, deps.metrics, deps.metricsAccess ?? 'closed');
   healthRoute(app, deps);
   reportRoutes(app, deps.db, rateLimitHooks(deps));
-  statusRoute(app, deps.statusStore);
+  statusRoute(app, deps.statusStore, deps.metrics);
 
   return app;
 }
@@ -82,9 +93,10 @@ function healthRoute(app: FastifyInstance, { db, commit }: AppDeps) {
 export const STATUS_CACHE_CONTROL = 'public, max-age=0, s-maxage=10, stale-while-revalidate=10';
 
 // Answers from the status store and never queries the database (docs/api.md): the worker keeps it fresh.
-function statusRoute(app: FastifyInstance, store: StatusStore) {
+function statusRoute(app: FastifyInstance, store: StatusStore, metrics?: Metrics) {
   app.get('/status', async (_req, reply) => {
     const status = await store.get();
+    metrics?.recordStatusLookup(status !== undefined);
     if (!status) {
       // A cached 503 would hide the status for the life of the cache after the first pass ends.
       return reply.code(503).header('Cache-Control', 'no-store').send({
