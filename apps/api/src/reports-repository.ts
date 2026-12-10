@@ -48,23 +48,24 @@ export interface PairHistory extends HourlyHistory {
 }
 
 export interface HourlyHistoryWindow {
-  // Reports from this instant (inclusive) to `to` (exclusive) count.
+  // The totals of the hours from the hour of this instant (whole) to `to` (exclusive) count.
   from: Date;
   to: Date;
-  // Only the reports at the hour of day of this instant count (Venezuela time).
+  // Only the hours at the hour of day of this instant count (Venezuela time).
   at: Date;
 }
 
 // Reports per pair at the hour of day of $3 (Venezuela time, UTC-4 with no DST) between $1 and $2,
-// in one grouped query for all pairs. $2 is one hour before now, so the reports of the current
-// hour today (the ones being judged) never count as their own baseline.
+// in one grouped query for all pairs. It reads the hourly totals (#39), not the raw reports, so the
+// baseline keeps working after the raw reports are deleted. $2 is one hour before now, so the
+// current hour today (the one being judged) never counts as its own baseline.
 const HOURLY_HISTORY_SQL = `
   select origin, destination,
-         count(distinct (created_at at time zone 'America/Caracas')::date)::int as days,
-         count(*)::int as reports
-  from reports
-  where created_at >= $1 and created_at < $2
-    and extract(hour from created_at at time zone 'America/Caracas')
+         count(distinct (hour_start at time zone 'America/Caracas')::date)::int as days,
+         sum(reports)::int as reports
+  from report_hourly_totals
+  where hour_start >= date_trunc('hour', $1::timestamptz, 'UTC') and hour_start < $2
+    and extract(hour from hour_start at time zone 'America/Caracas')
       = extract(hour from $3::timestamptz at time zone 'America/Caracas')
   group by origin, destination`;
 
@@ -74,6 +75,85 @@ export async function readHourlyHistory(
 ): Promise<PairHistory[]> {
   const { rows } = await db.query<PairHistory>(HOURLY_HISTORY_SQL, [from, to, at]);
   return rows;
+}
+
+// The raw reports stay this long (#39). The hourly totals keep the history the baseline needs.
+export const RAW_REPORTS_RETENTION_DAYS = 30;
+
+const HOUR_MS = 3_600_000;
+const DAY_MS = 86_400_000;
+
+function startOfHour(at: Date): Date {
+  return new Date(Math.floor(at.getTime() / HOUR_MS) * HOUR_MS);
+}
+
+// Counts the reports of each pair per UTC hour between $1 and $2 and saves the counts.
+const ROLLUP_SQL = `
+  insert into report_hourly_totals (origin, destination, hour_start, reports)
+  select origin, destination, date_trunc('hour', created_at, 'UTC'), count(*)::int
+  from reports
+  where created_at >= $1 and created_at < $2
+  group by 1, 2, 3
+  on conflict (origin, destination, hour_start) do update set reports = excluded.reports`;
+
+// Saves the totals of every closed hour whose reports are all still kept: from the first whole hour
+// inside the 30 days to the start of the current hour. Each pass counts them all again, so a missed
+// pass or a report dated back (seed:demo) heals on the next one, and running it twice changes nothing.
+// A pair whose reports of an hour were all deleted (seed:demo replaces them) keeps its old total.
+export async function rollupHourlyTotals(db: Db, now: Date): Promise<void> {
+  const oldestKept = new Date(now.getTime() - RAW_REPORTS_RETENTION_DAYS * DAY_MS);
+  const from = new Date(startOfHour(oldestKept).getTime() + HOUR_MS);
+  await db.query(ROLLUP_SQL, [from, startOfHour(now)]);
+}
+
+// Deletes the raw reports older than the cutoff and returns how many it deleted.
+export async function deleteReportsBefore(db: Db, cutoff: Date): Promise<number> {
+  const result = await db.query('delete from reports where created_at < $1', [cutoff]);
+  // pg types rowCount as number | null, but a delete always sets it.
+  return Number(result.rowCount);
+}
+
+// The partition of a UTC month is named after it: reports_2026_12 holds December 2026.
+const MONTH_PARTITION = /^reports_(\d{4})_(\d{2})$/;
+
+function monthPartitionName(monthStart: Date): string {
+  const month = String(monthStart.getUTCMonth() + 1).padStart(2, '0');
+  return `reports_${monthStart.getUTCFullYear()}_${month}`;
+}
+
+// Creates the partitions of the month of `now` and of the next one, if they do not exist yet.
+// The next month is ready before its first report, so the default partition stays empty.
+export async function ensureMonthPartitions(db: Db, now: Date): Promise<void> {
+  for (const offset of [0, 1]) {
+    const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
+    const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset + 1, 1));
+    // DDL takes no parameters. The name and the bounds come from a Date, never from input.
+    await db.query(
+      `create table if not exists ${monthPartitionName(from)} partition of reports
+       for values from ('${from.toISOString()}') to ('${to.toISOString()}')`
+    );
+  }
+}
+
+// Drops the month partitions that end on or before the cutoff and returns their names. Their reports
+// are all older than the cutoff, so deleteReportsBefore already emptied them; dropping the table gives
+// the disk space back at once, which a delete alone does not.
+export async function dropPartitionsBefore(db: Db, cutoff: Date): Promise<string[]> {
+  const { rows } = await db.query<{ name: string }>(
+    `select c.relname as name from pg_inherits i join pg_class c on c.oid = i.inhrelid
+     where i.inhparent = 'reports'::regclass order by c.relname`
+  );
+  const dropped: string[] = [];
+  for (const { name } of rows) {
+    const match = MONTH_PARTITION.exec(name);
+    if (!match) continue;
+    // Date.UTC counts months from 0, so the month number of the name is already the next month.
+    const end = Date.UTC(Number(match[1]), Number(match[2]), 1);
+    if (end > cutoff.getTime()) continue;
+    await db.query(`drop table ${name}`);
+    dropped.push(name);
+  }
+  return dropped;
 }
 
 export interface BackdatedReport {

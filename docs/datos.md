@@ -33,6 +33,57 @@ Un reporte por cada persona que avisa que un pago falló. Es lo único que crece
   existe, aunque la API tenga un error.
 - El índice `reports_created_at_idx` sirve para la consulta que más se repite: el worker (#6, #21)
   cuenta los reportes de los últimos 15 minutos en cada pasada.
+- La tabla está partida por mes de `created_at` (#39): cada mes UTC vive en su propia tabla, como
+  `reports_2026_12`. Así, borrar un mes viejo es borrar una tabla, y el disco se libera de inmediato.
+  La llave primaria es `(id, created_at)`, porque PostgreSQL exige la columna de la partición; el `id`
+  sigue siendo único porque una sola secuencia numera todos los meses.
+- `reports_default` recibe un reporte que no tenga partición de su mes. El trabajo de mantenimiento
+  crea cada mes por adelantado, así que esa partición debería estar siempre vacía.
+- Los reportes se guardan 30 días. Lo que dura más es su total por hora, en `report_hourly_totals`.
+
+### `report_hourly_totals`
+
+Cuántos reportes tuvo cada par en cada hora cerrada (#39). La línea base por hora (#33, D20) se
+calcula desde esta tabla, así que sigue funcionando después de borrar los reportes crudos.
+
+| Columna       | Tipo          | Qué guarda                                                                   |
+| ------------- | ------------- | ---------------------------------------------------------------------------- |
+| `origin`      | `text`        | Banco de origen. Llave foránea a `banks`                                     |
+| `destination` | `text`        | Banco de destino. Llave foránea a `banks`                                    |
+| `hour_start`  | `timestamptz` | Inicio de la hora UTC. Venezuela es UTC-4 sin horario de verano: hora entera |
+| `reports`     | `integer`     | Reportes del par en esa hora. Siempre mayor que 0                            |
+
+- La llave primaria es `(origin, destination, hour_start)`: un total por par y hora.
+- Solo hay filas para las horas con reportes. Una hora sin fila cuenta como cero.
+- El índice `report_hourly_totals_hour_start_idx` sirve a la línea base, que lee la misma hora del
+  día en todos los pares y los últimos 14 días.
+
+## Retención: 30 días de reportes, totales por hora para siempre
+
+El plan gratuito de Supabase tiene 500 MB, y `reports` es la única tabla que crece con el uso. Un
+trabajo de mantenimiento corre dentro del proceso de la API, como el worker (D1): al arrancar y
+después una vez por hora ([`maintenance.ts`](../apps/api/src/maintenance.ts), D27). En cada pasada,
+en este orden:
+
+1. **Totales.** Cuenta de nuevo los reportes de cada hora cerrada de los últimos 30 días y guarda el
+   total de cada par. Como siempre recalcula todo, una pasada que falló o un reporte con fecha
+   anterior (`seed:demo`) se corrige en la siguiente, y correrla dos veces da lo mismo.
+2. **Borrado.** Borra los reportes de más de 30 días. Va después de los totales, así ningún reporte
+   se borra antes de quedar contado.
+3. **Meses viejos.** Elimina las particiones de los meses que ya quedaron enteros fuera de los 30
+   días.
+4. **Mes siguiente.** Crea la partición de este mes y la del siguiente, si no existen.
+
+Si una pasada falla, el error queda en el log y la siguiente reintenta. Si el paso 4 falla, los
+anteriores ya corrieron.
+
+**Qué cuesta.** Cada hora relee los reportes de 30 días. Con el volumen del MVP es poco; con mucho
+más tráfico convendría contar solo las horas nuevas (análisis de escalabilidad, #36).
+
+**Al desplegar.** La migración de #39 se aplica con `pnpm --filter api migrate up` _antes_ de
+desplegar la API que la usa: el código nuevo lee `report_hourly_totals`, y el código anterior
+funciona igual con la tabla partida. La migración copia los reportes existentes a las particiones,
+en una sola transacción.
 
 ## Qué tiene estado
 
@@ -164,6 +215,3 @@ pnpm --filter api seed:demo
 - Los números asumen los umbrales fijos de #6, que rigen mientras el par tenga menos de 3 días de
   historial a esa hora (una base nueva, como la de la demo; la línea base por hora es #33). Si
   cambian, se ajusta `DEMO_PAIRS` en `apps/api/src/demo-seed.ts`.
-
-Fuera de este esquema, para el Corte 2: totales por hora y borrado de los reportes crudos a los 30
-días (#39).

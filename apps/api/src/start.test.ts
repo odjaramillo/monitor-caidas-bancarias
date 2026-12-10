@@ -122,6 +122,22 @@ describe('createServer status worker', () => {
     await app.close();
     expect(stop).toHaveBeenCalledOnce();
   });
+
+  it('starts the maintenance job when the server is ready and stops it when the server closes', async () => {
+    const { app, maintenance } = createServer(
+      { DATABASE_URL: TEST_DATABASE_URL },
+      { logger: false }
+    );
+    const start = vi.spyOn(maintenance, 'start').mockImplementation(() => {});
+    const stop = vi.spyOn(maintenance, 'stop');
+
+    await app.ready();
+    expect(start).toHaveBeenCalledOnce();
+    expect(stop).not.toHaveBeenCalled();
+
+    await app.close();
+    expect(stop).toHaveBeenCalledOnce();
+  });
 });
 
 describe('createServer status store', () => {
