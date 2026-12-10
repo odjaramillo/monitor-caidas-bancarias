@@ -29,7 +29,7 @@ It reports by bank pair (origin → destination), not by bank. That is the only 
 
 ## Capabilities and Constraints
 
-- Screens: status (all 100 pairs), report form (`/reportar`). Planned: bank detail with the last 24 hours and the most affected pairs (R3), a 10×10 origin → destination matrix, a stale-status notice, an invisible CAPTCHA.
+- Screens: status (all 100 pairs), report form (`/reportar`). Planned: bank detail with the last 24 hours and the most affected pairs (R3), a 10×10 origin → destination matrix, a stale-status notice. The report form carries an invisible Cloudflare Turnstile check (#27).
 - Levels: `normal`, `posibles_problemas`, `muchos_reportes` (labels: Normal, Posibles problemas, Muchos reportes).
 - 10 banks: see `apps/web/src/lib/banks.ts`.
 - Static SvelteKit site on Vercel; the API sleeps on Render's free plan, so the first load can take tens of seconds.
