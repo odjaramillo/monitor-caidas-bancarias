@@ -344,6 +344,7 @@ docker compose exec redis redis-cli
 | `pnpm coverage:check`    | Falla si la cobertura subió más de 0,1 puntos sobre su piso. Lee el resumen del último `pnpm test` |
 | `pnpm coverage:ratchet`  | Corre `pnpm test` y sube el piso de cobertura a lo medido, con la fecha de hoy                     |
 | `pnpm measure:functions` | Mide parámetros, niveles de bloques y líneas de cada función de producción (JSON)                  |
+| `pnpm pdf:informe`       | Genera el PDF del informe técnico final desde `docs/informe/`                                      |
 
 Para construir y correr la imagen de la API, ver [Contenedor](#contenedor).
 
