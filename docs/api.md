@@ -185,9 +185,12 @@ primer reporte de una llave abre la ventana, y el contador vuelve a cero cuando 
 - **Un reporte que no se guarda devuelve su unidad.** Si la API rechaza el reporte o no puede
   guardarlo (por ejemplo, un `503` porque PostgreSQL no responde), devuelve a los contadores las
   unidades que ese reporte consumió. Así, reintentar no cuenta doble.
-- **Si el límite falla, el reporte pasa.** Si Redis no responde o tarda más de 500 ms, la API deja
-  pasar el reporte y registra el fallo (`rate limiter failed`). Hasta que llegue el respaldo de
-  #38, una caída de Redis no frena los reportes, y mientras dure no hay límites.
+- **Si Redis falla, el límite por IP es más estricto.** Si Redis no responde o tarda más de 500 ms,
+  la API cuenta ese reporte en su memoria y registra el fallo
+  (`rate limiter failed, using the memory fallback`). Los reportes siguen entrando, pero cada IP
+  acepta como máximo `RATE_LIMIT_FALLBACK_IP_MAX` reportes (10 por defecto) en su ventana, porque
+  cada instancia cuenta por su lado. El límite por dispositivo y par no cambia. Cada reporte prueba
+  Redis primero, así que los contadores vuelven a Redis cuando responde (#38, D27).
 
 ### Respuesta `201 Created`
 

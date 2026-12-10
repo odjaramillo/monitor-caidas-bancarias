@@ -9,7 +9,11 @@ import {
   type ErrorReporter,
   type SentryReporterOptions
 } from './error-reporter.js';
-import { createMemoryRateLimiter, createRedisRateLimiter } from './rate-limiter.js';
+import {
+  createFallbackRateLimiter,
+  createMemoryRateLimiter,
+  createRedisRateLimiter
+} from './rate-limiter.js';
 import { connectInBackground, createRedisClient, type RedisClient } from './redis.js';
 import { readStatus } from './status-reader.js';
 import { createMemoryStatusStore, type StatusStore } from './status-store.js';
@@ -17,8 +21,13 @@ import { createStatusWorker, type WorkerLog } from './status-worker.js';
 
 // The limits of POST /reports live in Redis, so every API instance counts together (#30).
 // Without REDIS_URL each instance counts alone, which is enough for one process.
-function createRateLimiter(redis: RedisClient | undefined) {
-  return redis ? createRedisRateLimiter(redis) : createMemoryRateLimiter();
+// When Redis does not answer, each instance counts in memory with the lower IP limit (#38).
+function createRateLimiter({ config, redis, log }: Pick<Wiring, 'config' | 'redis' | 'log'>) {
+  if (!redis) return createMemoryRateLimiter();
+  return createFallbackRateLimiter(createRedisRateLimiter(redis), createMemoryRateLimiter(), {
+    fallbackIpMax: config.rateLimitFallbackIpMax,
+    onFallback: (err) => log.error({ err }, 'rate limiter failed, using the memory fallback')
+  });
 }
 
 // The errors go to Sentry only when SENTRY_DSN is set. Without it the API sends nothing (#42).
@@ -37,16 +46,18 @@ interface Wiring {
   store: StatusStore;
   redis: RedisClient | undefined;
   errorReporter: ErrorReporter;
+  log: WorkerLog;
 }
 
-function appDeps({ config, pool, store, redis, errorReporter }: Wiring) {
+function appDeps(wiring: Wiring) {
+  const { config, pool, store, errorReporter } = wiring;
   return {
     db: pool,
     statusStore: store,
     errorReporter,
     corsOrigin: config.corsOrigin,
     commit: config.commit,
-    rateLimiter: createRateLimiter(redis),
+    rateLimiter: createRateLimiter(wiring),
     ipMax: config.rateLimitIpMax,
     ipWindowSeconds: config.rateLimitIpWindowSeconds,
     deviceWindowSeconds: config.rateLimitDeviceWindowSeconds
@@ -111,7 +122,7 @@ export function createServer(
     log,
     store
   });
-  const wiring = { config, pool, store, redis, errorReporter };
+  const wiring = { config, pool, store, redis, errorReporter, log };
   const app = buildApp(appDeps(wiring), serverOptions(config, opts));
 
   // An idle connection can drop (for example, when Supabase restarts). Log it instead of crashing.

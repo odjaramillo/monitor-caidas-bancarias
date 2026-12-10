@@ -11,6 +11,8 @@ const MAX_STATUS_INTERVAL_MS = 3_600_000;
 // The limits on POST /reports (#30). A person reports a pair once per window.
 // The IP limit is a ceiling for a whole network (a school or a mobile carrier shares one address).
 export const DEFAULT_RATE_LIMIT_IP_MAX = 60;
+// The IP limit while Redis does not answer (#38). Each instance then counts alone, so it is lower.
+export const DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX = 10;
 export const DEFAULT_RATE_LIMIT_WINDOW_SECONDS = 900;
 // Render puts one proxy in front of the API, so the client address is the last hop.
 export const DEFAULT_TRUST_PROXY_HOPS = 1;
@@ -43,6 +45,8 @@ export interface Config {
   sentryDsn: string | undefined;
   // How many reports one IP may send in each window (#30).
   rateLimitIpMax: number;
+  // How many reports one IP may send in each window while Redis does not answer (#38).
+  rateLimitFallbackIpMax: number;
   rateLimitIpWindowSeconds: number;
   // The window in which a device may report a pair once (#30).
   rateLimitDeviceWindowSeconds: number;
@@ -87,36 +91,37 @@ function optional(raw: string | undefined): string | undefined {
 
 type RateLimitConfig = Pick<
   Config,
-  'rateLimitIpMax' | 'rateLimitIpWindowSeconds' | 'rateLimitDeviceWindowSeconds' | 'trustProxyHops'
+  | 'rateLimitIpMax'
+  | 'rateLimitFallbackIpMax'
+  | 'rateLimitIpWindowSeconds'
+  | 'rateLimitDeviceWindowSeconds'
+  | 'trustProxyHops'
 >;
 
 // The limits on POST /reports and the proxy depth that decides which address the IP limit counts (#30).
 function parseRateLimits(env: NodeJS.ProcessEnv): RateLimitConfig {
+  const read = (name: string, fallback: number, range: [number, number]) =>
+    parseWholeNumber(name, env[name], fallback, range);
+  const ipRange: [number, number] = [1, MAX_RATE_LIMIT_IP_MAX];
+  const windowRange: [number, number] = [1, MAX_RATE_LIMIT_WINDOW_SECONDS];
   return {
-    rateLimitIpMax: parseWholeNumber(
-      'RATE_LIMIT_IP_MAX',
-      env.RATE_LIMIT_IP_MAX,
-      DEFAULT_RATE_LIMIT_IP_MAX,
-      [1, MAX_RATE_LIMIT_IP_MAX]
+    rateLimitIpMax: read('RATE_LIMIT_IP_MAX', DEFAULT_RATE_LIMIT_IP_MAX, ipRange),
+    rateLimitFallbackIpMax: read(
+      'RATE_LIMIT_FALLBACK_IP_MAX',
+      DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX,
+      ipRange
     ),
-    rateLimitIpWindowSeconds: parseWholeNumber(
+    rateLimitIpWindowSeconds: read(
       'RATE_LIMIT_IP_WINDOW_SECONDS',
-      env.RATE_LIMIT_IP_WINDOW_SECONDS,
       DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
-      [1, MAX_RATE_LIMIT_WINDOW_SECONDS]
+      windowRange
     ),
-    rateLimitDeviceWindowSeconds: parseWholeNumber(
+    rateLimitDeviceWindowSeconds: read(
       'RATE_LIMIT_DEVICE_WINDOW_SECONDS',
-      env.RATE_LIMIT_DEVICE_WINDOW_SECONDS,
       DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
-      [1, MAX_RATE_LIMIT_WINDOW_SECONDS]
+      windowRange
     ),
-    trustProxyHops: parseWholeNumber(
-      'TRUST_PROXY_HOPS',
-      env.TRUST_PROXY_HOPS,
-      DEFAULT_TRUST_PROXY_HOPS,
-      [0, MAX_TRUST_PROXY_HOPS]
-    )
+    trustProxyHops: read('TRUST_PROXY_HOPS', DEFAULT_TRUST_PROXY_HOPS, [0, MAX_TRUST_PROXY_HOPS])
   };
 }
 

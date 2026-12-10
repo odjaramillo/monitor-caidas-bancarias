@@ -270,17 +270,31 @@ describe('createServer report limits', () => {
     }
   });
 
-  it('lets the report through and logs when Redis is down', async () => {
-    const server = createServer({ ...env, REDIS_URL: 'redis://127.0.0.1:1' }, { logger: false });
+  it('keeps taking reports with the stricter memory limit and logs when Redis is down', async () => {
+    // Nothing listens on port 1, so Redis refuses every connection.
+    const server = createServer(
+      {
+        ...env,
+        RATE_LIMIT_IP_MAX: '5',
+        RATE_LIMIT_FALLBACK_IP_MAX: '2',
+        REDIS_URL: 'redis://127.0.0.1:1'
+      },
+      { logger: false }
+    );
     const logError = vi.spyOn(server.app.log, 'error');
     await server.app.ready();
 
     const first = await postReport(server, {});
     const second = await postReport(server, {});
+    const third = await postReport(server, {});
     await server.app.close();
 
-    expect([first.statusCode, second.statusCode]).toEqual([201, 201]);
-    expect(logError).toHaveBeenCalled();
+    expect([first.statusCode, second.statusCode, third.statusCode]).toEqual([201, 201, 429]);
+    expect(third.headers['retry-after']).toMatch(/^[1-9]\d*$/);
+    expect(logError).toHaveBeenCalledWith(
+      expect.objectContaining({ err: expect.any(Error) }),
+      'rate limiter failed, using the memory fallback'
+    );
   });
 
   it('limits the device and the pair with the window from the environment', async () => {
