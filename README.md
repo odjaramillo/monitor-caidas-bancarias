@@ -262,6 +262,7 @@ Qué administra cada plataforma y qué administra el equipo está en
 | [Datos](docs/datos.md)                                       | Qué guarda cada tabla de PostgreSQL y qué componente tiene estado |
 | [Decisiones](docs/decisiones.md)                             | Qué se eligió, por qué y qué se descartó                          |
 | [Informe técnico](docs/informe/README.md)                    | Las 16 secciones del informe final y cómo generar su PDF          |
+| [Infraestructura](infra/terraform/README.md)                 | Terraform de Vercel y Render: primer `plan`, estado y variables   |
 
 ## Equipo
 
@@ -299,6 +300,7 @@ que hace cumplir el CI.
 apps/
   api/      API en Fastify con TypeScript, empaquetada con Docker
   web/      Frontend en SvelteKit, compilado a archivos estáticos
+infra/      Terraform: el proyecto de Vercel y el servicio de Render (#63)
 tooling/    Pruebas del contrato del repositorio, scripts de métricas y el panel local (observabilidad/)
 docs/       Enunciado, propuesta, requisitos y decisiones
 ```
@@ -493,6 +495,12 @@ El pipeline empieza con un PR hacia `main` y termina con la prueba de la API des
    - `issue`: exige `Closes #N` o `[sin-issue]`. Si el autor del PR es `dependabot[bot]`, pasa
      sin enlace y lo dice en un aviso. Corre igual en cada PR, porque un check requerido que se
      salta cuenta como aprobado.
+
+   `.github/workflows/terraform.yml` corre solo cuando cambia `infra/terraform` y no es un check requerido:
+   - Siempre: `terraform fmt -check`, `init -backend=false` y `validate`, sin credenciales.
+   - En un push a `main` o a mano, si los secretos del repositorio existen: `terraform plan`, que falla si
+     la plataforma real y el código difieren. Si falta un secreto, se salta con un aviso. Un PR nunca
+     recibe los tokens. `apply` no corre en el CI (D28).
 
    Vercel publica además una vista previa del frontend para cada PR.
 

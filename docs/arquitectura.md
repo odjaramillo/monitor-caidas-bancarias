@@ -57,6 +57,16 @@ frontend no tiene servidor propio: son archivos estáticos (D3).
 | Prometheus y Grafana  | Muestra las métricas de la API: reportes, latencia, errores, caché, worker y pool                                          | Prometheus lee `GET /metrics` de la API cada 5 s, con token bearer si `METRICS_TOKEN` existe. Grafana dibuja el tablero. Corre en local con `docker compose` o en Grafana Cloud                                                                                                                                                                   | Hecho en el código y en local (#44). Falta `METRICS_TOKEN` en Render                                                                        |
 | GitHub Actions        | CI en cada PR: lint, tipos, pruebas, build y arranque de la imagen, secretos y auditoría. CD al fusionar en `main`         | Lee el repositorio. El job `deploy` llama al Deploy Hook de Render y prueba `/health` (D23)                                                                                                                                                                                                                                                       | CI y CD activos (#41)                                                                                                                       |
 
+## Infraestructura como código
+
+Terraform define el proyecto de Vercel y el servicio de Render en [`infra/terraform`](../infra/terraform/README.md)
+(#63). Hay un módulo por plataforma, así que #64 agrega Supabase y Upstash al lado. El código
+describe lo que ya existe: la configuración del servicio (Docker, plan gratuito, Oregon, `/health`,
+Auto-Deploy apagado) y los nombres de las variables. Los secretos son variables sin valor.
+El estado de Terraform guarda esos secretos, así que no se versiona: vive en un archivo local de
+quien aplica (D28). El CI revisa el formato y la validez de los archivos, y compara el código con
+la plataforma real cuando están los secretos del repositorio. Nunca aplica.
+
 ## Dónde vive el estado
 
 PostgreSQL es la fuente de verdad: si se pierde, se pierde la historia. El estado de cada par de
