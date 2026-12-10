@@ -101,7 +101,7 @@ flowchart LR
   A -.->|Corte 2 · verifica el token| T
   A -.->|con SENTRY_DSN · errores 5xx| S
   U -.->|con PUBLIC_SENTRY_DSN · errores del navegador| S
-  B -.->|Corte 2 · GET /health cada 30 s| A
+  B -.->|GET /health cada 3 min| A
   G -.->|Deploy Hook| R1
 ```
 
@@ -114,18 +114,18 @@ origen: Vercel lo reescribe hacia `GET /status` de la API y guarda la respuesta 
 La API responde desde la memoria del proceso, sin consultar la base. Los reportes van directo a la
 API. Redis guarda solo los contadores de los límites de reportes (#30). El detalle de cada componente está en [Arquitectura](docs/arquitectura.md).
 
-| Capa               | Componente                   | Responsabilidad                                                                                                      |
-| ------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Frontend           | SvelteKit estático en Vercel | Muestra el estado de cada par de bancos y el formulario de reporte. No tiene servidor propio (D3)                    |
-| Backend/API        | API en Fastify               | Recibe los reportes, los valida, aplica los límites por dispositivo e IP, los guarda en PostgreSQL y sirve el estado |
-| Backend/API        | Worker                       | Cada 30 s recalcula el nivel de cada par desde PostgreSQL y lo deja en memoria                                       |
-| Persistencia       | Supabase PostgreSQL          | Fuente de verdad: los bancos y los reportes. Solo la API y el worker se conectan                                     |
-| Caché              | CDN de Vercel                | Guarda `GET /status` 10 s, así el pico de lecturas no llega a Render (D26)                                           |
-| Caché              | Upstash Redis                | Los contadores de los límites de reportes (#30), con `REDIS_URL`                                                     |
-| Servicios Externos | Cloudflare Turnstile         | Corte 2: CAPTCHA invisible contra bots. La API verifica el token antes de guardar (#27)                              |
-| Servicios Externos | Sentry                       | Guarda los errores 5xx de la API y los del navegador con su ruta y su traza (#42). Sin su DSN no envía nada          |
-| Servicios Externos | Better Stack                 | Corte 2: llama a `/health` cada 30 s y mantiene despierta la API (D5, #43)                                           |
-| CI/CD              | GitHub Actions               | Revisa cada PR y despliega la API en Render al fusionar en `main` (D23)                                              |
+| Capa               | Componente                   | Responsabilidad                                                                                                                                       |
+| ------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend           | SvelteKit estático en Vercel | Muestra el estado de cada par de bancos y el formulario de reporte. No tiene servidor propio (D3)                                                     |
+| Backend/API        | API en Fastify               | Recibe los reportes, los valida, aplica los límites por dispositivo e IP, los guarda en PostgreSQL y sirve el estado                                  |
+| Backend/API        | Worker                       | Cada 30 s recalcula el nivel de cada par desde PostgreSQL y lo deja en memoria                                                                        |
+| Persistencia       | Supabase PostgreSQL          | Fuente de verdad: los bancos y los reportes. Solo la API y el worker se conectan                                                                      |
+| Caché              | CDN de Vercel                | Guarda `GET /status` 10 s, así el pico de lecturas no llega a Render (D26)                                                                            |
+| Caché              | Upstash Redis                | Los contadores de los límites de reportes (#30), con `REDIS_URL`                                                                                      |
+| Servicios Externos | Cloudflare Turnstile         | Corte 2: CAPTCHA invisible contra bots. La API verifica el token antes de guardar (#27)                                                               |
+| Servicios Externos | Sentry                       | Guarda los errores 5xx de la API y los del navegador con su ruta y su traza (#42). Sin su DSN no envía nada                                           |
+| Servicios Externos | Better Stack                 | Llama a `/health` cada 3 min, mantiene despierta la API (D5) y publica la [página de estado](https://monitor-caidas-bancarias.betteruptime.com) (#43) |
+| CI/CD              | GitHub Actions               | Revisa cada PR y despliega la API en Render al fusionar en `main` (D23)                                                                               |
 
 ### Si algo falla
 
