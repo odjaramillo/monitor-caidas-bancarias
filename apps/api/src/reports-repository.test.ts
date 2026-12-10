@@ -288,18 +288,26 @@ describe('ensureMonthPartitions', () => {
   // month. The next months must still be created, or every later month would land in the default too.
   it('still creates the later months when one month fails, and then rejects', async () => {
     const attempted: string[] = [];
+    const violation = new Error('partition constraint would be violated');
     const failing = {
       query: async (sql: string) => {
         const name = /create table if not exists (\w+)/.exec(sql)?.[1] ?? '';
         attempted.push(name);
-        if (name === 'reports_2031_05') throw new Error('partition constraint would be violated');
+        if (name === 'reports_2031_05') throw violation;
         return { rows: [] };
       }
     } as unknown as Db;
 
-    await expect(ensureMonthPartitions(failing, now)).rejects.toThrow('reports_2031_05');
+    const error = await ensureMonthPartitions(failing, now).catch((err: unknown) => err);
 
     expect(attempted).toEqual(['reports_2031_05', 'reports_2031_06', 'reports_2031_07']);
+    // The reason of PostgreSQL reaches the log: a conflict with the default partition needs a person,
+    // a lost connection does not.
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe(
+      'could not create the partitions reports_2031_05 (partition constraint would be violated)'
+    );
+    expect((error as Error).cause).toEqual([violation]);
   });
 
   it('does nothing when the partitions already exist', async () => {

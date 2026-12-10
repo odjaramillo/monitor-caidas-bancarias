@@ -121,10 +121,10 @@ function monthPartitionName(monthStart: Date): string {
   return `reports_${monthStart.getUTCFullYear()}_${month}`;
 }
 
-// Creates the partitions of the month of `now` and of the next one, if they do not exist yet.
-// The next month is ready before its first report, so the default partition stays empty.
+// Creates the partitions of the month of `now` and of the next two, if they do not exist yet.
+// Each month is ready well before its first report, so the default partition stays empty.
 export async function ensureMonthPartitions(db: Db, now: Date): Promise<void> {
-  const failed: string[] = [];
+  const failed: { name: string; err: Error }[] = [];
   for (const offset of [0, 1, 2]) {
     const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
     const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset + 1, 1));
@@ -137,11 +137,18 @@ export async function ensureMonthPartitions(db: Db, now: Date): Promise<void> {
         `create table if not exists ${name} partition of reports
          for values from ('${from.toISOString()}') to ('${to.toISOString()}')`
       );
-    } catch {
-      failed.push(name);
+    } catch (err) {
+      // pg rejects with an Error for every failed query.
+      failed.push({ name, err: err as Error });
     }
   }
-  if (failed.length > 0) throw new Error(`could not create the partitions ${failed.join(', ')}`);
+  if (failed.length === 0) return;
+  // The reason of PostgreSQL stays in the message: a month stuck behind the default partition needs a
+  // person to move its rows, while a lost connection heals on the next pass.
+  const reasons = failed.map(({ name, err }) => `${name} (${err.message})`);
+  throw new Error(`could not create the partitions ${reasons.join(', ')}`, {
+    cause: failed.map(({ err }) => err)
+  });
 }
 
 // Drops the month partitions that end on or before the cutoff and returns their names. Their reports

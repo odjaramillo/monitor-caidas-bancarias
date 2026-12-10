@@ -131,7 +131,7 @@ describe('createServer status worker', () => {
   });
 
   it('starts the maintenance job when the server is ready and stops it when the server closes', async () => {
-    const { app, maintenance } = createServer(
+    const { app, maintenance, pool } = createServer(
       { DATABASE_URL: TEST_DATABASE_URL },
       { logger: false }
     );
@@ -146,7 +146,8 @@ describe('createServer status worker', () => {
     await app.close();
     expect(stop).toHaveBeenCalledOnce();
     // The first pass ran at start, with the database pool of the server.
-    expect(runMaintenance).toHaveBeenCalledWith(expect.anything(), expect.any(Date));
+    expect(runMaintenance).toHaveBeenCalledOnce();
+    expect(runMaintenance).toHaveBeenCalledWith(pool, expect.any(Date));
   });
 });
 
