@@ -52,7 +52,7 @@ El `plan` debe mostrar los dos `import`. Léelo antes de aplicar:
 - Si el servicio de Render o el proyecto de Vercel muestran un cambio, la plataforma manda: copia su
   valor real al módulo hasta que el `plan` no muestre cambios. No apliques un cambio que no entiendes.
 - El `plan` muestra una variable de Vercel por crear (`vercel_project_environment_variables`).
-  Vercel rechaza una variable que ya existe. Si `terraform apply` falla por eso, borra
+  El proveedor no puede importarlas, y Vercel puede rechazar una variable que ya existe. Si `terraform apply` falla por eso, borra
   `PUBLIC_API_URL`, `PUBLIC_STATUS_URL` y `PUBLIC_SENTRY_DSN` en Vercel (Settings, Environment Variables)
   y corre `terraform apply` otra vez: las crea con los mismos valores. Después, el `plan` no muestra
   cambios.
@@ -76,7 +76,8 @@ Después del `init`, usa el mismo comando con `plan` o `apply` en vez de `init -
   `terraform validate`. No necesitan credenciales.
 - En cada push a `main` y a mano desde Actions, solo si los secretos del repositorio existen:
   `terraform plan`. Falla si el `plan` propone algo distinto de adoptar lo que ya existe: es la
-  señal de que alguien cambió la plataforma a mano. Si falta un secreto, el paso lo avisa y se salta.
+  señal de que alguien cambió la plataforma a mano. No revisa las variables de Vercel, porque el
+  proveedor no las importa y el estado del CI está vacío: ese cambio solo lo ve un `plan` local. Si falta un secreto, el paso lo avisa y se salta.
 - `apply` no corre en el CI nunca. Lo corre una persona, desde su máquina.
 
 Los secretos del repositorio son `VERCEL_API_TOKEN`, `RENDER_API_KEY`, `RENDER_OWNER_ID`,

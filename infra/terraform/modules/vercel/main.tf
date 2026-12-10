@@ -37,7 +37,8 @@ locals {
   )
 }
 
-# Vercel rejects a variable that already exists. For the first apply, see infra/terraform/README.md.
+# The provider cannot import this resource. The first apply can fail on a variable that exists.
+# See infra/terraform/README.md.
 resource "vercel_project_environment_variables" "web" {
   project_id = vercel_project.web.id
 
