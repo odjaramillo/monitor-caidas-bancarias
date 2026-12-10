@@ -21,6 +21,8 @@ const TARGET = assertSafeTarget(BASE_URL, __ENV);
 
 const PROFILE = profileOf(__ENV);
 const FAILED_BANK = (__ENV.FAILED_BANK || 'banesco').trim();
+// The share of reports that name any bank as origin instead of the failed one.
+const NOISE_SHARE = Number(__ENV.NOISE_SHARE || 0.005);
 // How many simulated networks send reports. Each one has its own IP limit (60 per 15 minutes).
 const IP_POOL = Number(__ENV.IP_POOL || 2000);
 // The share of reports that repeat the last one of the same virtual user: the device limit answers 429.
@@ -90,7 +92,7 @@ function newReport() {
   return {
     device: uuidv4(),
     ip: fakeIp(Math.random, IP_POOL),
-    body: reportBody(Math.random, FAILED_BANK)
+    body: reportBody(Math.random, FAILED_BANK, NOISE_SHARE)
   };
 }
 
@@ -115,7 +117,8 @@ export function sendReport() {
 }
 
 // After the load, the failed bank must show up on the status screen. The worker needs up to
-// STATUS_INTERVAL_MS to recalculate, so this reads what the last pass saw.
+// STATUS_INTERVAL_MS to recalculate, so this reads what the last pass saw. The log also says how
+// many other pairs reached muchos_reportes: with the default noise it should be few.
 export function teardown() {
   const res = http.get(`${BASE_URL}/status`);
   const pairs = res.status === 200 ? res.json('pairs') : [];

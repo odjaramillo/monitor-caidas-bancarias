@@ -140,15 +140,30 @@ describe('reportBody', () => {
     }
   });
 
-  it('concentrates about 90 % of the reports on the failed bank as origin', () => {
-    const random = seeded(3);
+  function failedShare(noise, seed) {
+    const random = seeded(seed);
     const total = 20_000;
     let onFailed = 0;
     for (let i = 0; i < total; i += 1) {
-      if (reportBody(random, 'banesco').origin === 'banesco') onFailed += 1;
+      if (reportBody(random, 'banesco', noise).origin === 'banesco') onFailed += 1;
     }
-    const share = onFailed / total;
-    assert.ok(share > 0.9 && share < 0.93, `share was ${share}`);
+    return onFailed / total;
+  }
+
+  it('puts 99.5 % of the reports on the failed bank as origin by default', () => {
+    const share = failedShare(undefined, 3);
+    assert.ok(share > 0.993 && share < 0.998, `share was ${share}`);
+  });
+
+  it('spreads the reports over every bank when the noise is 1', () => {
+    const share = failedShare(1, 6);
+    assert.ok(share > 0.08 && share < 0.12, `share was ${share}`);
+  });
+
+  it('refuses a noise outside 0 to 1', () => {
+    for (const noise of [-0.1, 1.1, Number.NaN]) {
+      assert.throws(() => reportBody(seeded(7), 'banesco', noise), /NOISE_SHARE/);
+    }
   });
 
   it('refuses a failed bank that is not in the list', () => {

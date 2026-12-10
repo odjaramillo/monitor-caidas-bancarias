@@ -97,13 +97,17 @@ function pick(list, random) {
   return list[Math.floor(random() * list.length)];
 }
 
-// A report body. About 90 % of the reports name the failed bank as origin, and the rest spread
-// over every bank, so one bank looks failed on the status screen and the others stay quiet.
-export function reportBody(random, failedBank) {
+// A report body. All but `noise` of the reports name the failed bank as origin, and the noise
+// spreads over every bank. So one bank looks in trouble on the status screen and the others stay
+// quiet: at 50 reports per second, 0.5 % of noise is about 2 reports per pair in 15 minutes.
+export function reportBody(random, failedBank, noise = 0.005) {
   if (!BANKS.includes(failedBank)) {
     throw new Error(`FAILED_BANK must be one of ${BANKS.join(', ')}, got "${failedBank}".`);
   }
-  const concentrated = random() < 0.9;
+  if (!(noise >= 0 && noise <= 1)) {
+    throw new Error(`NOISE_SHARE must be a number from 0 to 1, got "${noise}".`);
+  }
+  const concentrated = random() >= noise;
   return {
     origin: concentrated ? failedBank : pick(BANKS, random),
     destination: pick(BANKS, random),
