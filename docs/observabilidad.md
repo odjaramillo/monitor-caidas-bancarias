@@ -1,6 +1,6 @@
 # Observabilidad: el panel de métricas
 
-Este documento explica cómo se mide la API y cómo abrir el panel (#44, D28). Los logs y los errores
+Este documento explica cómo se mide la API y cómo abrir el panel (#44, D30). Los logs y los errores
 están en [Arquitectura](arquitectura.md#errores-y-logs). El monitor de `/health` es Better Stack (#43).
 
 El panel responde, sin interpretar nada, las seis preguntas del issue:

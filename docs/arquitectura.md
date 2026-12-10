@@ -32,7 +32,7 @@ flowchart LR
 
 Figura 1. Las líneas continuas son el tráfico de la aplicación hoy. Las punteadas son servicios
 externos, el despliegue, lo que llega en el Corte 2, y las conexiones a Redis y a Sentry, que existen
-solo con `REDIS_URL` y con `SENTRY_DSN` o `PUBLIC_SENTRY_DSN`. Prometheus lee `GET /metrics` de la API (#44, D28): corre en local o en Grafana Cloud, no en Render. Con `REDIS_URL`, la API cuenta los
+solo con `REDIS_URL` y con `SENTRY_DSN` o `PUBLIC_SENTRY_DSN`. Prometheus lee `GET /metrics` de la API (#44, D30): corre en local o en Grafana Cloud, no en Render. Con `REDIS_URL`, la API cuenta los
 límites de reportes en Redis (#30). El estado vive en la memoria del proceso, y la CDN de Vercel
 guarda `GET /status` 10 s (D26). En producción, el equipo define la variable en Render (#64 crea
 Upstash con Terraform). La API y el worker leen y escriben el estado por el puerto `StatusStore`
@@ -117,7 +117,7 @@ El error aparece en el proyecto `api` o `web` de Sentry con su traza.
 ## Métricas y panel
 
 La API cuenta lo que puede observar de sí misma y lo publica en `GET /metrics`, en el formato de texto de
-Prometheus (D28). Un gancho por respuesta cuenta cada petición por método, ruta (el patrón, no la URL),
+Prometheus (D30). Un gancho por respuesta cuenta cada petición por método, ruta (el patrón, no la URL),
 estado y tiempo. `GET /status` cuenta si la copia en memoria respondió. El worker cuenta cada pasada,
 y la edad del último estado sale de su `updatedAt`. El pool de PostgreSQL aporta sus conexiones totales,
 libres y en espera. Son números agregados: ninguna serie lleva un reporte, un dispositivo ni una IP.

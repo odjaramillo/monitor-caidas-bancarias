@@ -1,5 +1,5 @@
 // A small writer of the Prometheus text format, version 0.0.4. The API needs two counters, one
-// histogram and a few gauges, so this file replaces a client library (docs/decisiones.md, D28).
+// histogram and a few gauges, so this file replaces a client library (docs/decisiones.md, D30).
 
 export type Labels = Record<string, string>;
 
