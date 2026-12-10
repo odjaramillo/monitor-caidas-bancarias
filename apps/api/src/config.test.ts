@@ -5,6 +5,7 @@ import {
   DEFAULT_HOST,
   DEFAULT_LOG_LEVEL,
   DEFAULT_PORT,
+  DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX,
   DEFAULT_RATE_LIMIT_IP_MAX,
   DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
   DEFAULT_STATUS_INTERVAL_MS,
@@ -28,6 +29,7 @@ describe('loadConfig', () => {
       redisUrl: undefined,
       sentryDsn: undefined,
       rateLimitIpMax: DEFAULT_RATE_LIMIT_IP_MAX,
+      rateLimitFallbackIpMax: DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX,
       rateLimitIpWindowSeconds: DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
       rateLimitDeviceWindowSeconds: DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
       trustProxyHops: DEFAULT_TRUST_PROXY_HOPS
@@ -186,6 +188,7 @@ describe('loadConfig report limits', () => {
 
     expect(config).toMatchObject({
       rateLimitIpMax: 60,
+      rateLimitFallbackIpMax: 10,
       rateLimitIpWindowSeconds: 900,
       rateLimitDeviceWindowSeconds: 900,
       trustProxyHops: 1
@@ -193,15 +196,25 @@ describe('loadConfig report limits', () => {
   });
 
   it('treats a blank value as not set', () => {
-    const config = loadConfig({ DATABASE_URL: url, RATE_LIMIT_IP_MAX: ' ', TRUST_PROXY_HOPS: '' });
+    const config = loadConfig({
+      DATABASE_URL: url,
+      RATE_LIMIT_IP_MAX: ' ',
+      RATE_LIMIT_FALLBACK_IP_MAX: ' ',
+      TRUST_PROXY_HOPS: ''
+    });
 
-    expect(config).toMatchObject({ rateLimitIpMax: 60, trustProxyHops: 1 });
+    expect(config).toMatchObject({
+      rateLimitIpMax: 60,
+      rateLimitFallbackIpMax: 10,
+      trustProxyHops: 1
+    });
   });
 
-  it('reads the four values from the environment', () => {
+  it('reads the five values from the environment', () => {
     const config = loadConfig({
       DATABASE_URL: url,
       RATE_LIMIT_IP_MAX: '5',
+      RATE_LIMIT_FALLBACK_IP_MAX: '3',
       RATE_LIMIT_IP_WINDOW_SECONDS: '120',
       RATE_LIMIT_DEVICE_WINDOW_SECONDS: '300',
       TRUST_PROXY_HOPS: '2'
@@ -209,6 +222,7 @@ describe('loadConfig report limits', () => {
 
     expect(config).toMatchObject({
       rateLimitIpMax: 5,
+      rateLimitFallbackIpMax: 3,
       rateLimitIpWindowSeconds: 120,
       rateLimitDeviceWindowSeconds: 300,
       trustProxyHops: 2
@@ -219,6 +233,7 @@ describe('loadConfig report limits', () => {
     const low = loadConfig({
       DATABASE_URL: url,
       RATE_LIMIT_IP_MAX: '1',
+      RATE_LIMIT_FALLBACK_IP_MAX: '1',
       RATE_LIMIT_IP_WINDOW_SECONDS: '1',
       RATE_LIMIT_DEVICE_WINDOW_SECONDS: '1',
       TRUST_PROXY_HOPS: '0'
@@ -226,21 +241,29 @@ describe('loadConfig report limits', () => {
     const high = loadConfig({
       DATABASE_URL: url,
       RATE_LIMIT_IP_MAX: '10000',
+      RATE_LIMIT_FALLBACK_IP_MAX: '10000',
       RATE_LIMIT_IP_WINDOW_SECONDS: '86400',
       RATE_LIMIT_DEVICE_WINDOW_SECONDS: '86400',
       TRUST_PROXY_HOPS: '5'
     });
 
-    expect([low.rateLimitIpMax, low.rateLimitIpWindowSeconds, low.trustProxyHops]).toEqual([
-      1, 1, 0
-    ]);
-    expect([high.rateLimitIpMax, high.rateLimitDeviceWindowSeconds, high.trustProxyHops]).toEqual([
-      10000, 86400, 5
-    ]);
+    expect([
+      low.rateLimitIpMax,
+      low.rateLimitFallbackIpMax,
+      low.rateLimitIpWindowSeconds,
+      low.trustProxyHops
+    ]).toEqual([1, 1, 1, 0]);
+    expect([
+      high.rateLimitIpMax,
+      high.rateLimitFallbackIpMax,
+      high.rateLimitDeviceWindowSeconds,
+      high.trustProxyHops
+    ]).toEqual([10000, 10000, 86400, 5]);
   });
 
   it.each([
     ['RATE_LIMIT_IP_MAX', ['0', '10001', '1.5', 'many', '-1']],
+    ['RATE_LIMIT_FALLBACK_IP_MAX', ['0', '10001', '1.5', 'many', '-1']],
     ['RATE_LIMIT_IP_WINDOW_SECONDS', ['0', '86401', '1.5', 'soon', '-1']],
     ['RATE_LIMIT_DEVICE_WINDOW_SECONDS', ['0', '86401', '1.5', 'soon', '-1']],
     ['TRUST_PROXY_HOPS', ['-1', '6', '1.5', 'one']]

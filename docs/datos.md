@@ -111,7 +111,9 @@ memoria. Las reglas del límite están en [`api.md`](api.md#límites).
   vencimiento.
 - Cuando un reporte no se guarda, la API devuelve su unidad: resta 1 sin bajar de 0, y borra la
   llave si llega a 0.
-- La API espera como máximo 500 ms a Redis. Si no responde, deja pasar el reporte y lo registra.
+- La API espera como máximo 500 ms a Redis. Si no responde, cuenta el reporte en su memoria, con
+  un límite por IP más bajo (`RATE_LIMIT_FALLBACK_IP_MAX`), y registra el fallo (#38, D27). Esas
+  cuentas no pasan a Redis cuando vuelve: Redis sigue con lo que tenía.
 
 **Cómo se invalida.**
 

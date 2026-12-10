@@ -4,7 +4,7 @@ import { REDIS_TIMEOUT_MS, withTimeout } from './redis.js';
 export type ConsumeResult = { allowed: true } | { allowed: false; retryAfterSeconds: number };
 
 // A fixed-window counter (#30). The first consume of a key starts its window. The window ends
-// windowSeconds later, and the count starts again. The Redis backup of #38 sits behind this interface.
+// windowSeconds later, and the count starts again. The memory backup of #38 sits behind this interface.
 export interface RateLimiter {
   // Takes one unit of key. At most limit units fit in the window.
   consume(key: string, limit: number, windowSeconds: number): Promise<ConsumeResult>;
@@ -117,7 +117,7 @@ export interface RedisRateLimiterOptions {
 }
 
 // Keeps the counters in Redis, so every API instance shares them. A call that fails or exceeds
-// the timeout rejects, and the caller decides what to do (the API lets the request pass).
+// the timeout rejects, and the caller decides what to do (the API counts in memory, see below).
 export function createRedisRateLimiter(
   redis: RedisEval,
   { prefix = 'ratelimit:', timeoutMs = REDIS_TIMEOUT_MS }: RedisRateLimiterOptions = {}
@@ -142,6 +142,47 @@ export function createRedisRateLimiter(
         () => redis.eval(RELEASE_SCRIPT, { keys: [prefix + key], arguments: [] }),
         timeoutMs
       );
+    }
+  };
+}
+
+export interface FallbackRateLimiterOptions {
+  // The most units that one IP key may take in the fallback, below the normal IP limit.
+  fallbackIpMax: number;
+  // Gets the error each time the primary fails. The caller logs it.
+  onFallback?: (err: unknown) => void;
+}
+
+// The prefix of the IP keys that rate-limit-hook.ts builds.
+const IP_KEY_PREFIX = 'ip:';
+
+// Uses the primary while it answers. When a call to the primary fails, the same call goes to the
+// fallback, so a Redis outage never removes the limits (#38). The fallback counts each instance
+// alone, so an IP key takes at most fallbackIpMax units there. A device key keeps its limit:
+// it is already 1 per pair. Each call tries the primary again, so the counters go back to Redis
+// as soon as Redis answers.
+export function createFallbackRateLimiter(
+  primary: RateLimiter,
+  fallback: RateLimiter,
+  { fallbackIpMax, onFallback }: FallbackRateLimiterOptions
+): RateLimiter {
+  return {
+    async consume(key, limit, windowSeconds) {
+      try {
+        return await primary.consume(key, limit, windowSeconds);
+      } catch (err) {
+        onFallback?.(err);
+        const max = key.startsWith(IP_KEY_PREFIX) ? Math.min(limit, fallbackIpMax) : limit;
+        return fallback.consume(key, max, windowSeconds);
+      }
+    },
+    async release(key) {
+      try {
+        await primary.release(key);
+      } catch (err) {
+        onFallback?.(err);
+        await fallback.release(key);
+      }
     }
   };
 }
