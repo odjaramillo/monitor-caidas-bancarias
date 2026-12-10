@@ -1,3 +1,4 @@
+import { createIntervalJob, type IntervalJob } from './interval-job.js';
 import type { Status } from './levels.js';
 import type { StatusStore } from './status-store.js';
 
@@ -15,12 +16,7 @@ export interface StatusWorkerDeps {
   store: StatusStore;
 }
 
-export interface StatusWorker {
-  runOnce(): Promise<void>;
-  start(): void;
-  // Stops the interval and waits for a pass in flight, so the pool can close right after.
-  stop(): Promise<void>;
-}
+export type StatusWorker = IntervalJob;
 
 // One pass: read, save. A failure keeps the last snapshot: a stale status is better than none,
 // and the next pass retries.
@@ -39,28 +35,5 @@ async function runPass({
 // createStatusWorker recalculates every pair in one pass (R1) and saves the result in the status store.
 // GET /status reads that snapshot, so requests never wait for the database.
 export function createStatusWorker(deps: StatusWorkerDeps): StatusWorker {
-  let timer: NodeJS.Timeout | undefined;
-  let inFlight: Promise<void> | undefined;
-
-  // A slow database must not stack passes, so a tick is skipped while one is still running.
-  function runOnce(): Promise<void> {
-    inFlight ??= runPass(deps).finally(() => {
-      inFlight = undefined;
-    });
-    return inFlight;
-  }
-
-  return {
-    runOnce,
-    start() {
-      if (timer) return;
-      timer = setInterval(() => void runOnce(), deps.intervalMs);
-      void runOnce();
-    },
-    async stop() {
-      clearInterval(timer);
-      timer = undefined;
-      await inFlight;
-    }
-  };
+  return createIntervalJob(() => runPass(deps), deps.intervalMs);
 }
