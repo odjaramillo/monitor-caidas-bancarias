@@ -68,7 +68,7 @@ Evidencia de lo que ya está `parcial` o `hecho`:
 - **E12.** Los logs son una línea JSON por evento y los errores 5xx van a Sentry con `SENTRY_DSN` (#42). Better Stack llama a `/health` (#43). El panel de métricas existe y se probó en local: `GET /metrics` de la API y un tablero de Grafana con reportes por minuto, latencia p95, errores, 429, caché de `/status`, atraso del worker y pool de conexiones ([`observabilidad.md`](observabilidad.md), D30, #44). Faltan el `METRICS_TOKEN` en Render para verlo sobre la API desplegada, el DSN real de Sentry y llevarlo al informe (#60).
 - **E13.** El CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica (`pnpm audit`, #70).
   La API rechaza un reporte con campos de más o con valores fuera de las listas (#5). Los límites por dispositivo e IP con
-  respuesta 429 están hechos (#30). El CAPTCHA invisible de Turnstile está hecho en el código: el formulario manda su token y la API lo verifica antes de los límites (#27, D28). Falta activarlo en producción con las claves. Faltan las cabeceras.
+  respuesta 429 están hechos (#30). El CAPTCHA invisible de Turnstile está hecho en el código: el formulario manda su token y la API lo verifica antes de los límites (#27, D29). Falta activarlo en producción con las claves. Faltan las cabeceras.
 
 ### Prácticas no aceptables (p. 8)
 
@@ -100,7 +100,7 @@ Evidencia de R5:
   reportes por IP y ventana. Al pasarlos, responde 429 con `Retry-After` (#30, [`api.md`](api.md#límites)).
   El formulario obtiene un token de Turnstile sin pedir nada, y `POST /reports` lo verifica con
   `TURNSTILE_SECRET_KEY`: sin token o con uno rechazado responde 403, y si Cloudflare no responde deja pasar el reporte
-  con el límite por IP de `RATE_LIMIT_FALLBACK_IP_MAX` y registra el error (#27, D28,
+  con el límite por IP de `RATE_LIMIT_FALLBACK_IP_MAX` y registra el error (#27, D29,
   [`api.md`](api.md#verificación-de-turnstile)). Falta crear el widget en Cloudflare y poner las dos claves en Render y
   Vercel; hasta entonces la API no verifica nada y el requisito sigue `parcial`.
 
