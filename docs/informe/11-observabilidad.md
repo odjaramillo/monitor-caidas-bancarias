@@ -59,8 +59,13 @@ Sentry tiene un proyecto por componente: `api` (Node.js) y `web` (Svelte, navega
   `/sentry-check`. En el navegador, `setTimeout(() => { throw new Error('Sentry check') })` en la consola
   del sitio.
 
-[PENDIENTE: se completa al cerrar #42. El código está integrado (PR #154). Falta definir el DSN real en
-Render y Vercel y adjuntar la captura de un error provocado en Sentry con su ruta y su traza.]
+**Comprobación.** El 2026-12-09 se provocó un error en cada proyecto de Sentry y los dos llegaron con su
+ruta y su traza. API-1 salió de `pnpm --filter api sentry:check`, con la ruta `/sentry-check`, el método y
+una traza legible hasta `error-reporter.ts`. WEB-1 salió de un error lanzado en la página publicada desde
+un Chromium limpio. La evidencia está en el comentario del issue #42 que registra esa comprobación.
+
+[PENDIENTE: la traza de la web sale minificada porque no se suben los source maps. Un bloqueador de
+anuncios impide que el error llegue desde el navegador, salvo que se use la opción `tunnel` del SDK.]
 
 ## Estado de los servicios
 

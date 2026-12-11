@@ -38,9 +38,26 @@ app del banco eso no se distingue. Los incidentes y sus fuentes están en la
 
 Quien paga o cobra reporta en un toque qué falló: banco de origen, banco de destino y qué pasó.
 No necesita cuenta. Cada 30 segundos, el worker cuenta los reportes de los últimos 15 minutos y le
-da un nivel a cada uno de los 100 pares origen → destino. La pantalla de estado muestra los 100:
-primero los pares de tu banco, con lo que entra y lo que sale, y después la matriz de 10 × 10. Su
-diseño está en [`apps/web/DESIGN.md`](apps/web/DESIGN.md).
+da un nivel a cada uno de los 100 pares origen → destino. La pantalla de estado muestra ese
+resultado en tres bloques. En el teléfono van uno bajo otro, en este orden. En escritorio, los dos
+primeros van lado a lado y la matriz queda debajo.
+
+- **Tu banco.** La persona elige un banco y ve sus pagos de **entrada** (los que llegan a ese banco)
+  y de **salida** (los que salen de él). Cada uno trae su nivel y cuántos bancos tienen reportes. Al
+  tocar un banco de la lista, la pantalla abre ese par y ofrece reportarlo. El banco queda en
+  `?banco=`, así que un enlace muestra el mismo banco en cualquier teléfono. Sin `?banco=`, la
+  pantalla abre en el último banco que se eligió en ese dispositivo.
+- **Con reportes ahora.** Los pares que no están en nivel normal, de «Muchos reportes» a «Posibles
+  problemas». Si no hay ninguno, lo dice.
+- **Todos los pares.** La matriz de 10 × 10: el origen en las filas y el destino en las columnas. La
+  diagonal, un banco consigo mismo, queda vacía. El código de un banco abre ese banco en «Tu banco».
+
+La pantalla pide el estado al abrirse y otra vez cada 30 segundos, mientras la pestaña está visible,
+sin borrar lo que ya muestra. Arriba dice hace cuánto se actualizó. Si el estado tiene más de
+2 minutos, aparece el aviso «Estos datos pueden estar desactualizados.» con la hora de los datos y
+un botón para consultar de nuevo, y la pantalla se ve en gris. El issue #26 pedía el aviso a los
+3 minutos y en naranja, y sigue abierto: [PENDIENTE] confirmar los 2 minutos y la banda oscura
+(#26). El diseño está en [`apps/web/DESIGN.md`](apps/web/DESIGN.md).
 
 | Nivel                | Reportes en 15 minutos (D19) | Con 3 días de historial (D20)  |
 | -------------------- | ---------------------------- | ------------------------------ |
@@ -56,7 +73,7 @@ confirmadas sobre un banco ([propuesta](docs/propuesta.md), sección 3).
 | ---------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------- |
 | Estado por par de bancos (R1)                                    | 1 y 2 | En producción. La CDN de Vercel guarda el estado 10 s (D26)                                                                       |
 | Reportar en un toque, sin cuenta (R2)                            | 1 y 2 | En producción. Un reporte por dispositivo, par y 15 minutos (#30)                                                                 |
-| Detalle por banco: últimas 24 horas y pares más afectados (R3)   | 2     | Pendiente (#25)                                                                                                                   |
+| Detalle por banco: últimas 24 horas y pares más afectados (R3)   | 2     | Parcial: la vista por banco con los últimos 15 minutos está hecha (#159). Falta el historial de 24 horas (#25 y #29)              |
 | Frenar el abuso: límites, CAPTCHA invisible y respuesta 429 (R5) | 2     | Parcial: los límites con 429 (#30) y el CAPTCHA invisible (#27) están hechos. Falta activar las claves de Turnstile en producción |
 
 Fuera del MVP: cuentas de usuario, comentarios, aplicación móvil nativa, alertas por Telegram (D11)
