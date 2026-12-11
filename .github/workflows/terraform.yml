@@ -82,7 +82,7 @@ jobs:
           # The provider cannot import the Vercel variables, so an empty state always plans to create them.
           # The check skips that one type. A local plan, with the state of the person who applies, covers it.
           changes=$(terraform show -json "$RUNNER_TEMP/tfplan" |
-            jq -r '.resource_changes[]? | select(.type != "vercel_project_environment_variables") | select(.change.actions != ["no-op"]) | "\(.change.actions | join(",")) \(.address)"')
+            jq -r '.resource_changes[]? | select(.type != "vercel_project_environment_variables") | select(.change.actions != ["no-op"]) | select(.change.before != .change.after) | "\(.change.actions | join(",")) \(.address)"')
           if [ -n "$changes" ]; then
             echo "::error::The plan proposes changes. The platform and the code differ."
             echo "$changes"

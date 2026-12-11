@@ -67,8 +67,9 @@ terraform init -backend-config="path=$HOME/.local/state/monitor-caidas-bancarias
 terraform plan
 ```
 
-Con las variables opcionales que la plataforma ya tiene, llenas, el primer `plan` local debe mostrar solo los dos
-`import` y la variable de Vercel por crear (ver abajo). Léelo antes de aplicar:
+Con las variables opcionales que la plataforma ya tiene, llenas, el `plan` local muestra los dos `import`, la variable
+de Vercel por crear (ver abajo) y un cambio en `env_vars` de Render. Ese cambio dice «The value is unchanged»: el
+proveedor solo marca esos valores como sensibles. Léelo antes de aplicar:
 
 - Si el servicio de Render o el proyecto de Vercel muestran un cambio, la plataforma manda: copia su
   valor real al módulo hasta que el `plan` no muestre cambios. No apliques un cambio que no entiendes.
@@ -100,7 +101,7 @@ Después del `init`, usa el mismo comando con `plan` o `apply` en vez de `init -
   `terraform validate`. No necesitan credenciales.
 - En cada push a `main` y a mano desde Actions, solo si los secretos del repositorio existen:
   `terraform plan`. Falla si el `plan` propone algo distinto de adoptar lo que ya existe: es la
-  señal de que alguien cambió la plataforma a mano. No revisa las variables de Vercel, porque el
+  señal de que alguien cambió la plataforma a mano. Ignora un cambio cuyo valor es el mismo antes y después, como la marca de sensible de `env_vars` en Render. No revisa las variables de Vercel, porque el
   proveedor no las importa y el estado del CI está vacío: ese cambio solo lo ve un `plan` local. Si falta un secreto, el paso lo avisa y se salta.
 - `apply` no corre en el CI nunca. Lo corre una persona, desde su máquina.
 
