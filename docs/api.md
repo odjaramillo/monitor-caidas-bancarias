@@ -84,6 +84,8 @@ Todas las respuestas de error tienen la misma forma, que es la de Fastify:
 
 - `statusCode` repite el código HTTP.
 - `message` explica qué falló. Sirve para el log y para depurar; el frontend no lo muestra tal cual.
+- En un 5xx que la API no traduce, `message` es siempre `Unexpected error. Try again later.` y el cuerpo no
+  lleva el texto ni el código del error. El detalle queda en el log y en Sentry (#32, [seguridad](seguridad.md)).
 - Fastify puede agregar `code` (por ejemplo `FST_ERR_VALIDATION`). El frontend no depende de él.
 
 | Código | Cuándo                                                                                                                                                            |
