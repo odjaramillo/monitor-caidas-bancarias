@@ -69,6 +69,13 @@ El estado de Terraform guarda esos secretos, así que no se versiona: vive en un
 quien aplica (D28). El CI revisa el formato y la validez de los archivos, y compara el código con
 la plataforma real cuando están los secretos del repositorio. Nunca aplica.
 
+El _Root Directory_ del proyecto de Vercel es `apps/web`: lo declara `root_directory` en
+[`modules/vercel/main.tf`](../infra/terraform/modules/vercel/main.tf). Vercel solo lee `vercel.json` desde esa
+carpeta, así que el rewrite de `/api/status` (D26) vive en `apps/web/vercel.json`. En producción el rewrite
+responde: el 2026-12-09 y el 2026-12-10 dos peticiones seguidas a `/api/status` dieron `x-vercel-cache: MISS` y
+luego `HIT`. [PENDIENTE: la variable `PUBLIC_STATUS_URL` en Preview y la prueba del rewrite en una vista previa
+las hace una persona en Vercel (#157).]
+
 ## Dónde vive el estado
 
 PostgreSQL es la fuente de verdad: si se pierde, se pierde la historia. El estado de cada par de
