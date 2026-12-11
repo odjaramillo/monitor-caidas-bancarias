@@ -1,0 +1,62 @@
+# Recorrido de un reporte hasta la pantalla (issue #161).
+# Las cifras salen de docs/api.md, docs/datos.md y docs/arquitectura.md.
+direction: right
+
+classes: {
+  fase: {
+    style: {
+      fill: "#f4f6f8"
+      stroke: "#8a96a3"
+    }
+  }
+  rechazo: {
+    style: {
+      stroke-dash: 4
+      stroke: "#6b7785"
+    }
+  }
+}
+
+envio: "1. Se envía el reporte" {
+  class: fase
+  direction: down
+  formulario: "Formulario\ncon el token de Turnstile"
+  post: "POST /reports\ndirecto a la API"
+  valida: "Valida el cuerpo y el token\n400 · 403 si falla"
+  limites: "Aplica los límites\npor IP y por dispositivo\n429 si pasa el máximo"
+  guarda: "INSERT del reporte"
+  formulario -> post
+  post -> valida
+  valida -> limites
+  limites -> guarda
+}
+
+bd: "PostgreSQL\nfuente de verdad" {
+  shape: cylinder
+}
+
+calculo: "2. El worker calcula el estado (cada 30 s)" {
+  class: fase
+  direction: down
+  cuenta: "Cuenta los reportes\nde los últimos 15 minutos"
+  nivel: "Calcula el nivel de cada par (100 pares)\nnormal · posibles problemas · muchos reportes"
+  memoria: "Estado en memoria"
+  cuenta -> nivel
+  nivel -> memoria
+}
+
+lectura: "3. La pantalla muestra el estado" {
+  class: fase
+  direction: down
+  pantalla: "Pantalla de estado\npide /api/status cada 30 s"
+  cdn: "CDN de Vercel\n10 s fresca + 10 s stale-while-revalidate"
+  api: "API\nGET /status desde la memoria"
+  matriz: "Matriz de 10 × 10\ny «Tu banco»"
+  pantalla -> cdn: "GET /api/status"
+  cdn -> api: "rewrite a GET /status\nsi no tiene copia vigente"
+  api -> matriz: "estado de los 100 pares" { style.stroke-dash: 4 }
+}
+
+envio.guarda -> bd: "guarda"
+bd -> calculo.cuenta: "lee"
+calculo.memoria -> lectura.api: "la API lee la copia"
