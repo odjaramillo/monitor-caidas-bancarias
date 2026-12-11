@@ -1,11 +1,13 @@
 <script lang="ts">
   import { BANKS, FAILURE_TYPES, type BankId, type FailureType } from '#lib/banks.js';
   import { canSend, REPORT_MESSAGES, type Report } from '#lib/report.js';
+  import { formGate } from '#lib/turnstile.js';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
 
   let form = $derived(data.form);
+  let check = $derived(data.check);
 
   const banks = Object.entries(BANKS);
   const failures = Object.entries(FAILURE_TYPES);
@@ -18,7 +20,7 @@
   let destination = $state<BankId | ''>();
   let type = $state<FailureType | ''>('');
 
-  let sendable = $derived(canSend(origin, destination, type, $form.state));
+  let sendable = $derived(canSend(origin, destination, type, formGate($form.state, $check)));
 </script>
 
 <svelte:head>
@@ -37,6 +39,9 @@
 
 <main class="page narrow">
   <h1>Reportar un problema</h1>
+
+  <!-- The invisible check of Turnstile draws here. It stays out of the way, and it outlives the form. -->
+  <div class="human-check" aria-hidden="true" {@attach check.mount}></div>
 
   {#if $form.state === 'sent'}
     <div class="sign">
@@ -96,6 +101,8 @@
 
       {#if $form.state === 'error'}
         <p class="error" role="alert">{$form.message}</p>
+      {:else if $check === 'failed'}
+        <p class="error" role="alert">{REPORT_MESSAGES.unverified}</p>
       {/if}
 
       <!-- The send button stays at the bottom, where the thumb reaches. -->

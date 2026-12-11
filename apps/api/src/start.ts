@@ -19,6 +19,7 @@ import { connectInBackground, createRedisClient, type RedisClient } from './redi
 import { readStatus } from './status-reader.js';
 import { createMemoryStatusStore, type StatusStore } from './status-store.js';
 import { createStatusWorker, type WorkerLog } from './status-worker.js';
+import { createTurnstileVerifier } from './turnstile.js';
 
 // The limits of POST /reports live in Redis, so every API instance counts together (#30).
 // Without REDIS_URL each instance counts alone, which is enough for one process.
@@ -62,7 +63,12 @@ function appDeps(wiring: Wiring) {
     corsOrigin: config.corsOrigin,
     commit: config.commit,
     rateLimiter: createRateLimiter(wiring),
+    // Without the secret key there is no verifier, and the API checks no token (docs/api.md).
+    turnstile: config.turnstileSecretKey
+      ? createTurnstileVerifier({ secret: config.turnstileSecretKey })
+      : undefined,
     ipMax: config.rateLimitIpMax,
+    fallbackIpMax: config.rateLimitFallbackIpMax,
     ipWindowSeconds: config.rateLimitIpWindowSeconds,
     deviceWindowSeconds: config.rateLimitDeviceWindowSeconds
   };
@@ -102,6 +108,13 @@ async function shutDown({ worker, errorReporter, redis, pool }: Resources) {
   }
 }
 
+// Said once, at start: a production without the key accepts every report without a CAPTCHA.
+function warnWithoutTurnstile(config: Config, log: { warn: (msg: string) => void }) {
+  if (!config.turnstileSecretKey) {
+    log.warn('TURNSTILE_SECRET_KEY is not set: reports are not checked for bots');
+  }
+}
+
 // createServer wires the real dependencies from the environment. server.ts only listens.
 // It throws ConfigError before opening any connection when a variable is missing or invalid.
 // The logger level comes from LOG_LEVEL unless opts sets its own logger.
@@ -135,6 +148,7 @@ export function createServer(
   pool.on('error', (err) => app.log.error({ err }, 'idle database connection failed'));
   // Start with the server, not at import time, so building the app in a test stays quiet.
   app.addHook('onReady', async () => {
+    warnWithoutTurnstile(config, app.log);
     if (redis) connectInBackground(redis, log);
     worker.start();
   });

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { describe, expect, it, vi } from 'vitest';
+import { Writable } from 'node:stream';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConfigError } from './config.js';
 import type { SentrySdk } from './error-reporter.js';
 import { createRedisClient } from './redis.js';
@@ -557,5 +558,127 @@ describe('createServer metrics', () => {
     expect(res.body).toContain(
       'mcb_http_requests_total{method="GET",route="/health",status="200"} 1\n'
     );
+  });
+});
+
+describe('createServer Turnstile', () => {
+  const secret = 'test-secret-never-printed';
+  const env = { DATABASE_URL: TEST_DATABASE_URL };
+  // A pair that no other test counts: they run at the same time against the same database.
+  const payload = { origin: 'exterior', destination: 'bdt', type: 'no_sale' };
+
+  // The report is not saved: the tests of other files count the reports of the same database.
+  function withoutSaving(server: ReturnType<typeof createServer>) {
+    vi.spyOn(server.pool, 'query').mockResolvedValue({
+      rows: [{ id: '1', created_at: new Date('2026-12-10T12:00:00.000Z') }]
+    } as never);
+    return server;
+  }
+
+  function post(server: ReturnType<typeof createServer>, body: object) {
+    return server.app.inject({
+      method: 'POST',
+      url: '/reports',
+      payload: body,
+      remoteAddress: uniqueAddress()
+    });
+  }
+
+  // The lines that the server logs, as objects.
+  function capture() {
+    const lines: Record<string, unknown>[] = [];
+    const stream = new Writable({
+      write(chunk, _encoding, done) {
+        lines.push(JSON.parse(String(chunk)));
+        done();
+      }
+    });
+    return { lines, logger: { level: 'info', stream } };
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('verifies the token with TURNSTILE_SECRET_KEY before it saves the report', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ success: true }));
+    const server = withoutSaving(
+      createServer({ ...env, TURNSTILE_SECRET_KEY: secret }, { logger: false })
+    );
+
+    const res = await post(server, { ...payload, turnstileToken: 'browser-token' });
+    await server.app.close();
+
+    expect(res.statusCode).toBe(201);
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toBe('https://challenges.cloudflare.com/turnstile/v0/siteverify');
+    const form = new URLSearchParams(String(init?.body));
+    expect(form.get('secret')).toBe(secret);
+    expect(form.get('response')).toBe('browser-token');
+  });
+
+  it('answers 403 to a report without token when the key is set', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    const server = createServer({ ...env, TURNSTILE_SECRET_KEY: secret }, { logger: false });
+
+    const res = await post(server, payload);
+    await server.app.close();
+
+    expect(res.statusCode).toBe(403);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('uses RATE_LIMIT_FALLBACK_IP_MAX when Cloudflare does not answer, and logs without the key', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+    const { lines, logger } = capture();
+    const server = withoutSaving(
+      createServer(
+        { ...env, TURNSTILE_SECRET_KEY: secret, RATE_LIMIT_FALLBACK_IP_MAX: '1' },
+        { logger }
+      )
+    );
+    const ip = uniqueAddress();
+    const send = () =>
+      server.app.inject({
+        method: 'POST',
+        url: '/reports',
+        payload: { ...payload, turnstileToken: 'browser-token' },
+        remoteAddress: ip
+      });
+
+    const first = await send();
+    const second = await send();
+    await server.app.close();
+
+    expect([first.statusCode, second.statusCode]).toEqual([201, 429]);
+    expect(lines).toContainEqual(
+      expect.objectContaining({ msg: 'turnstile verification failed, using the lower limit' })
+    );
+    expect(JSON.stringify(lines)).not.toContain(secret);
+    expect(JSON.stringify(lines)).not.toContain('browser-token');
+  });
+
+  it('warns once at start, and verifies nothing, without TURNSTILE_SECRET_KEY', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    const { lines, logger } = capture();
+    const server = withoutSaving(createServer(env, { logger }));
+    await server.app.ready();
+
+    const without = await post(server, payload);
+    const withToken = await post(server, { ...payload, turnstileToken: 'ignored' });
+    await server.app.close();
+
+    expect([without.statusCode, withToken.statusCode]).toEqual([201, 201]);
+    expect(fetch).not.toHaveBeenCalled();
+    const warnings = lines.filter((line) => String(line.msg).includes('TURNSTILE_SECRET_KEY'));
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatchObject({ level: 40 });
+  });
+
+  it('does not warn when the key is set', async () => {
+    const { lines, logger } = capture();
+    const server = createServer({ ...env, TURNSTILE_SECRET_KEY: secret }, { logger });
+    await server.app.ready();
+    await server.app.close();
+
+    expect(lines.filter((line) => String(line.msg).includes('TURNSTILE_SECRET_KEY'))).toEqual([]);
   });
 });

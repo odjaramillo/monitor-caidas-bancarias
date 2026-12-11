@@ -233,3 +233,69 @@ describe('createReportForm', () => {
     );
   });
 });
+
+describe('the Turnstile token of a report', () => {
+  const token = '0.token-from-cloudflare';
+
+  it('keeps the send button off while the invisible check has no token', () => {
+    expect(canSend('banesco', 'mercantil', 'no_sale', 'unchecked')).toBe(false);
+  });
+
+  it('puts the token in the body, next to the three fields of the report', async () => {
+    const fetch = fakeFetch(created());
+
+    await sendReport(fetch, '', report, { turnstileToken: token });
+
+    expect(fetch).toHaveBeenCalledWith(
+      '/reports',
+      expect.objectContaining({ body: JSON.stringify({ ...report, turnstileToken: token }) })
+    );
+  });
+
+  it('sends no field when there is no token', async () => {
+    const fetch = fakeFetch(created());
+
+    await sendReport(fetch, '', report, { turnstileToken: undefined });
+
+    expect(fetch).toHaveBeenCalledWith(
+      '/reports',
+      expect.objectContaining({ body: JSON.stringify(report) })
+    );
+  });
+
+  it('asks to reload when the API does not accept the token (403)', async () => {
+    const result = await sendReport(fakeFetch(new Response(null, { status: 403 })), '', report);
+
+    expect(result).toEqual({ state: 'error', message: REPORT_MESSAGES.unverified });
+    expect(REPORT_MESSAGES.unverified).toBe(
+      'No pudimos comprobar que el reporte viene de una persona. Recarga la página e intenta de nuevo.'
+    );
+  });
+
+  it('takes a token on each submit, and never before', async () => {
+    const fetch = fakeFetch(created());
+    const takeToken = vi.fn(() => token);
+    const form = createReportForm('', fetch, undefined, takeToken);
+
+    expect(takeToken).not.toHaveBeenCalled();
+    await form.submit(report);
+    form.reset();
+    await form.submit(report);
+
+    expect(takeToken).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenNthCalledWith(
+      1,
+      '/reports',
+      expect.objectContaining({ body: JSON.stringify({ ...report, turnstileToken: token }) })
+    );
+  });
+
+  it('does not take a token for a second tap while the report travels', async () => {
+    const takeToken = vi.fn(() => token);
+    const form = createReportForm('', fakeFetch(created()), undefined, takeToken);
+
+    await Promise.all([form.submit(report), form.submit(report)]);
+
+    expect(takeToken).toHaveBeenCalledTimes(1);
+  });
+});

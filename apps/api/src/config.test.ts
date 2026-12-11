@@ -28,6 +28,7 @@ describe('loadConfig', () => {
       commit: undefined,
       redisUrl: undefined,
       sentryDsn: undefined,
+      turnstileSecretKey: undefined,
       rateLimitIpMax: DEFAULT_RATE_LIMIT_IP_MAX,
       rateLimitFallbackIpMax: DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX,
       rateLimitIpWindowSeconds: DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
@@ -352,5 +353,23 @@ describe('loadConfig metrics access', () => {
 
     expect(load).toThrow(ConfigError);
     expect(load).toThrow(/^METRICS_TOKEN must have at least 16 characters\.$/);
+  });
+});
+
+describe('loadConfig TURNSTILE_SECRET_KEY', () => {
+  it('leaves the key undefined by default, so the API does not verify tokens', () => {
+    expect(loadConfig({ DATABASE_URL: url }).turnstileSecretKey).toBeUndefined();
+  });
+
+  it.each(['', '   '])('treats %j as not set', (value) => {
+    expect(loadConfig({ DATABASE_URL: url, TURNSTILE_SECRET_KEY: value }).turnstileSecretKey).toBe(
+      undefined
+    );
+  });
+
+  it('reads the key, trimmed', () => {
+    const config = loadConfig({ DATABASE_URL: url, TURNSTILE_SECRET_KEY: '  0x4AAAA-secret  ' });
+
+    expect(config.turnstileSecretKey).toBe('0x4AAAA-secret');
   });
 });

@@ -12,6 +12,7 @@ const MAX_STATUS_INTERVAL_MS = 3_600_000;
 // The IP limit is a ceiling for a whole network (a school or a mobile carrier shares one address).
 export const DEFAULT_RATE_LIMIT_IP_MAX = 60;
 // The IP limit while Redis does not answer (#38). Each instance then counts alone, so it is lower.
+// The same limit applies to a report that Turnstile could not check (#27).
 export const DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX = 10;
 export const DEFAULT_RATE_LIMIT_WINDOW_SECONDS = 900;
 // Render puts one proxy in front of the API, so the client address is the last hop.
@@ -48,6 +49,8 @@ export interface Config {
   redisUrl: string | undefined;
   // The DSN of the Sentry project api (#42). Undefined sends no error to Sentry.
   sentryDsn: string | undefined;
+  // The secret key of Cloudflare Turnstile (#27). Undefined skips the CAPTCHA check.
+  turnstileSecretKey: string | undefined;
   // How many reports one IP may send in each window (#30).
   rateLimitIpMax: number;
   // How many reports one IP may send in each window while Redis does not answer (#38).
@@ -87,6 +90,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     redisUrl: parseRedisUrl(env.REDIS_URL),
     sentryDsn: parseSentryDsn(env.SENTRY_DSN),
     metricsAccess: parseMetricsAccess(env),
+    turnstileSecretKey: optional(env.TURNSTILE_SECRET_KEY),
     ...parseRateLimits(env)
   };
 }

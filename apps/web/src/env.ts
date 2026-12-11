@@ -29,6 +29,14 @@ export const variables = defineEnvVars({
     description: 'DSN of the Sentry project web. Empty or unset turns Sentry off.',
     schema: optionalEnv
   },
+  PUBLIC_TURNSTILE_SITE_KEY: {
+    // The widget runs in the browser, so the site key goes into the client bundle. It is public.
+    public: true,
+    // Fixed at build time: on Vercel it is a build variable. Without it, the form skips the CAPTCHA.
+    static: true,
+    description: 'Site key of Cloudflare Turnstile (#27). Empty or unset turns the CAPTCHA off.',
+    schema: optionalEnv
+  },
   PUBLIC_SENTRY_RELEASE: {
     public: true,
     static: true,
