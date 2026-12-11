@@ -155,7 +155,9 @@ describe('report page', () => {
     expect(body).toMatch(
       /<p [^>]*class="why[^"]*"[^>]*aria-live="polite"[^>]*>Falta elegir el banco de origen\.<\/p>/
     );
-    expect(textOf(body)).toContain('Sin cuenta. Un reporte por dispositivo, par y 15 minutos.');
+    expect(textOf(body)).toContain(
+      'No necesitas cuenta. Se admite un reporte por dispositivo, par y 15 minutos.'
+    );
   });
 
   it('shows that the report is on its way', () => {

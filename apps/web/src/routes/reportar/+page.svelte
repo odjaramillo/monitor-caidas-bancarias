@@ -180,7 +180,9 @@
           <p class="alert" role="alert"><Icon name="stale" />{REPORT_MESSAGES.unverified}</p>
         {/if}
         <p class="why" aria-live="polite">{missingAnswer(origin, destination, type)}</p>
-        <p class="help">Sin cuenta. Un reporte por dispositivo, par y 15 minutos.</p>
+        <p class="help">
+          No necesitas cuenta. Se admite un reporte por dispositivo, par y 15 minutos.
+        </p>
         <button
           class="btn"
           type="submit"
