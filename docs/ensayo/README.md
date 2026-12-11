@@ -9,6 +9,7 @@ nota de cada entrega es dominio individual (enunciado, p. 7).
 | [preguntas-por-componente.md](preguntas-por-componente.md) | Preguntas probables por pieza, con la respuesta del repositorio y su fuente                 |
 | [simulacion-de-fallos.md](simulacion-de-fallos.md)         | Comandos para mostrar los logs, el pipeline y qué pasa si cae Redis, PostgreSQL o el worker |
 | [hoja-de-defensa.md](hoja-de-defensa.md)                   | Orden, tiempos y quién explica cada pieza el 15 y el 16 de diciembre                        |
+| [guion-de-la-demo.md](guion-de-la-demo.md)                 | Pasos con tiempos de la demo en vivo, la quincena simulada y el plan si algo externo falla  |
 
 ## Cómo ensayar
 
