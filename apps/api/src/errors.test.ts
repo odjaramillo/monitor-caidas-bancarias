@@ -1,3 +1,4 @@
+import { Writable } from 'node:stream';
 import Fastify from 'fastify';
 import { describe, expect, it, vi } from 'vitest';
 import { createNoopErrorReporter, type ErrorReporter } from './error-reporter.js';
@@ -63,6 +64,77 @@ describe('registerErrorHandler', () => {
     );
 
     expect(res.statusCode).toBe(408);
+  });
+});
+
+describe('registerErrorHandler masking', () => {
+  const internal = 'relation "reports" does not exist';
+
+  it('answers an unknown error with a body that holds no detail of the failure', async () => {
+    const res = await failWith(pgError('42P01', internal));
+
+    expect(res.statusCode).toBe(500);
+    // Only these three fields: no message of the error, no code, no stack.
+    expect(res.json()).toEqual({
+      statusCode: 500,
+      error: 'Internal Server Error',
+      message: 'Unexpected error. Try again later.'
+    });
+  });
+
+  it('hides the message of an error that carries its own 5xx status', async () => {
+    const res = await failWith(
+      Object.assign(new Error('upstream 10.0.0.5 refused the connection'), { statusCode: 502 })
+    );
+
+    expect(res.statusCode).toBe(502);
+    expect(res.json()).toEqual({
+      statusCode: 502,
+      error: 'Bad Gateway',
+      message: 'Unexpected error. Try again later.'
+    });
+  });
+
+  it('hides the message of an error with a 5xx status that has no standard name', async () => {
+    const res = await failWith(Object.assign(new Error('secret detail'), { statusCode: 599 }));
+
+    expect(res.statusCode).toBe(599);
+    expect(res.json()).toEqual({
+      statusCode: 599,
+      error: 'Internal Server Error',
+      message: 'Unexpected error. Try again later.'
+    });
+  });
+
+  it('keeps the detail in the log, for the person who debugs', async () => {
+    const lines: string[] = [];
+    const stream = new Writable({
+      write(chunk, _encoding, done) {
+        lines.push(String(chunk));
+        done();
+      }
+    });
+    const app = Fastify({ logger: { level: 'error', stream } });
+    registerErrorHandler(app, createNoopErrorReporter());
+    app.get('/boom', async () => {
+      throw pgError('42P01', internal);
+    });
+
+    const res = await app.inject({ method: 'GET', url: '/boom' });
+    await app.close();
+
+    const logged = lines.map((line) => JSON.parse(line) as { err?: { message?: string } });
+    expect(res.body).not.toContain(internal);
+    expect(logged.map((entry) => entry.err?.message)).toContain(internal);
+  });
+
+  it('still shows the message of a client error, which only repeats what the client sent', async () => {
+    const res = await failWith(
+      Object.assign(new Error('Request body timeout'), { statusCode: 408 })
+    );
+
+    expect(res.statusCode).toBe(408);
+    expect(res.json()).toMatchObject({ statusCode: 408, message: 'Request body timeout' });
   });
 });
 

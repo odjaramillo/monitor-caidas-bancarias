@@ -13,6 +13,7 @@ import { registerMetrics, type Metrics } from './metrics.js';
 import { createRateLimitHooks } from './rate-limit-hook.js';
 import type { RateLimiter } from './rate-limiter.js';
 import { reportRoutes } from './reports.js';
+import { registerSecurityHeaders } from './security-headers.js';
 import type { StatusStore } from './status-store.js';
 import type { TurnstileVerifier } from './turnstile.js';
 import { createTurnstileGuard, type TurnstileGuard } from './turnstile-hook.js';
@@ -53,6 +54,8 @@ export function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false } }
   });
 
+  // The security headers go first, so every route below, and the 404 too, answers with them (#32).
+  registerSecurityHeaders(app);
   registerErrorHandler(app, deps.errorReporter ?? createNoopErrorReporter());
   app.register(cors, {
     origin: deps.corsOrigin ?? false,
