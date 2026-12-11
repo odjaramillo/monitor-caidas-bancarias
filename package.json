@@ -17,6 +17,7 @@
     "coverage:check": "node tooling/repo-contract/coverage-ratchet.js",
     "coverage:ratchet": "pnpm test && node tooling/repo-contract/coverage-ratchet.js --write",
     "measure:functions": "node tooling/repo-contract/function-shape.js",
+    "informe:pdf": "node tooling/repo-contract/informe.js",
     "verify": "pnpm install --frozen-lockfile && pnpm audit:prod && pnpm lint && pnpm typecheck && pnpm test && pnpm coverage:check && pnpm build",
     "prepare": "husky"
   },
@@ -37,6 +38,7 @@
     "globals": "^17.13.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
+    "marked": "^18.4.1",
     "prettier": "^3.9.9",
     "prettier-plugin-svelte": "^4.1.1",
     "typescript": "~6.0.3",

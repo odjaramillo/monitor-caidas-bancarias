@@ -168,3 +168,63 @@ describe('createStatusWorker', () => {
     await worker.stop();
   });
 });
+
+describe('createStatusWorker onPass', () => {
+  it('reports ok after a pass that saved a status', async () => {
+    const onPass = vi.fn();
+    const worker = createStatusWorker({
+      readStatus: fakeReadStatus(),
+      intervalMs: 1000,
+      log: silentLog(),
+      store,
+      onPass
+    });
+
+    await worker.runOnce();
+
+    expect(onPass).toHaveBeenCalledExactlyOnceWith('ok');
+  });
+
+  it('reports error after a pass that failed, and keeps the last status', async () => {
+    const onPass = vi.fn();
+    const readStatus = vi
+      .fn<(now: Date) => Promise<Status>>()
+      .mockResolvedValueOnce(statusAt(NOW))
+      .mockRejectedValueOnce(new Error('database down'));
+    const worker = createStatusWorker({
+      readStatus,
+      intervalMs: 1000,
+      log: silentLog(),
+      store,
+      onPass
+    });
+
+    await worker.runOnce();
+    await worker.runOnce();
+
+    expect(onPass.mock.calls).toEqual([['ok'], ['error']]);
+    expect(await store.get()).toEqual(statusAt(NOW));
+  });
+
+  it('reports one result per pass, not per skipped tick', async () => {
+    const onPass = vi.fn();
+    let release: () => void = () => {};
+    const readStatus = vi.fn(
+      (now: Date) => new Promise<Status>((resolve) => (release = () => resolve(statusAt(now))))
+    );
+    const worker = createStatusWorker({
+      readStatus,
+      intervalMs: 1000,
+      log: silentLog(),
+      store,
+      onPass
+    });
+
+    const first = worker.runOnce();
+    const second = worker.runOnce();
+    release();
+    await Promise.all([first, second]);
+
+    expect(onPass).toHaveBeenCalledOnce();
+  });
+});

@@ -38,7 +38,9 @@ app del banco eso no se distingue. Los incidentes y sus fuentes están en la
 
 Quien paga o cobra reporta en un toque qué falló: banco de origen, banco de destino y qué pasó.
 No necesita cuenta. Cada 30 segundos, el worker cuenta los reportes de los últimos 15 minutos y le
-da un nivel a cada uno de los 100 pares origen → destino. La pantalla de estado muestra los 100.
+da un nivel a cada uno de los 100 pares origen → destino. La pantalla de estado muestra los 100:
+primero los pares de tu banco, con lo que entra y lo que sale, y después la matriz de 10 × 10. Su
+diseño está en [`apps/web/DESIGN.md`](apps/web/DESIGN.md).
 
 | Nivel                | Reportes en 15 minutos (D19) | Con 3 días de historial (D20)  |
 | -------------------- | ---------------------------- | ------------------------------ |
@@ -50,12 +52,12 @@ La pantalla nunca dice «el banco está caído». Dice cuántas personas reporta
 artículo 226 de la Ley de Instituciones del Sector Bancario castiga difundir noticias no
 confirmadas sobre un banco ([propuesta](docs/propuesta.md), sección 3).
 
-| Función del MVP                                                  | Corte | Hoy                                                                     |
-| ---------------------------------------------------------------- | ----- | ----------------------------------------------------------------------- |
-| Estado por par de bancos (R1)                                    | 1 y 2 | En producción. La CDN de Vercel guarda el estado 10 s (D26)             |
-| Reportar en un toque, sin cuenta (R2)                            | 1 y 2 | En producción. Un reporte por dispositivo, par y 15 minutos (#30)       |
-| Detalle por banco: últimas 24 horas y pares más afectados (R3)   | 2     | Pendiente (#25)                                                         |
-| Frenar el abuso: límites, CAPTCHA invisible y respuesta 429 (R5) | 2     | Parcial: los límites con 429 están hechos (#30). Falta el CAPTCHA (#27) |
+| Función del MVP                                                  | Corte | Hoy                                                                                                                               |
+| ---------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Estado por par de bancos (R1)                                    | 1 y 2 | En producción. La CDN de Vercel guarda el estado 10 s (D26)                                                                       |
+| Reportar en un toque, sin cuenta (R2)                            | 1 y 2 | En producción. Un reporte por dispositivo, par y 15 minutos (#30)                                                                 |
+| Detalle por banco: últimas 24 horas y pares más afectados (R3)   | 2     | Pendiente (#25)                                                                                                                   |
+| Frenar el abuso: límites, CAPTCHA invisible y respuesta 429 (R5) | 2     | Parcial: los límites con 429 (#30) y el CAPTCHA invisible (#27) están hechos. Falta activar las claves de Turnstile en producción |
 
 Fuera del MVP: cuentas de usuario, comentarios, aplicación móvil nativa, alertas por Telegram (D11)
 y sondeo automático de los servidores de los bancos (D22). El estado de cada requisito está en
@@ -88,6 +90,7 @@ flowchart LR
     T[Cloudflare Turnstile<br/>CAPTCHA]
     S[Sentry<br/>errores]
     B[Better Stack<br/>monitor]
+    M[Prometheus y Grafana<br/>panel de métricas]
   end
   G[GitHub Actions<br/>CI/CD]
   U -->|HTTPS| F
@@ -97,16 +100,17 @@ flowchart LR
   A -->|guarda los reportes| P
   W -->|lee los reportes| P
   A -.->|con REDIS_URL| R
-  U -.->|Corte 2 · token del CAPTCHA| T
-  A -.->|Corte 2 · verifica el token| T
+  U -.->|con PUBLIC_TURNSTILE_SITE_KEY · token del CAPTCHA| T
+  A -.->|con TURNSTILE_SECRET_KEY · verifica el token| T
   A -.->|con SENTRY_DSN · errores 5xx| S
   U -.->|con PUBLIC_SENTRY_DSN · errores del navegador| S
   B -.->|GET /health cada 3 min| A
+  M -.->|GET /metrics · token bearer| A
   G -.->|Deploy Hook| R1
 ```
 
 Figura 1. Las líneas continuas son el tráfico de la aplicación hoy. Las punteadas son el despliegue
-desde GitHub Actions, las conexiones a Redis y a Sentry (existen solo con `REDIS_URL` y con `SENTRY_DSN` o `PUBLIC_SENTRY_DSN`) y lo que llega en el Corte 2: el CAPTCHA y el monitor.
+desde GitHub Actions, las conexiones a Redis y a Sentry (existen solo con `REDIS_URL` y con `SENTRY_DSN` o `PUBLIC_SENTRY_DSN`) el CAPTCHA, que existe solo con `PUBLIC_TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`, y el monitor.
 Supabase, Upstash y Render están en la misma región, Oregon (`us-west-2`).
 
 El navegador descarga el frontend desde la CDN de Vercel. Pide el estado a `/api/status` en el mismo
@@ -122,9 +126,10 @@ API. Redis guarda solo los contadores de los límites de reportes (#30). El deta
 | Persistencia       | Supabase PostgreSQL          | Fuente de verdad: los bancos y los reportes. Solo la API y el worker se conectan                                                                      |
 | Caché              | CDN de Vercel                | Guarda `GET /status` 10 s, así el pico de lecturas no llega a Render (D26)                                                                            |
 | Caché              | Upstash Redis                | Los contadores de los límites de reportes (#30), con `REDIS_URL`                                                                                      |
-| Servicios Externos | Cloudflare Turnstile         | Corte 2: CAPTCHA invisible contra bots. La API verifica el token antes de guardar (#27)                                                               |
+| Servicios Externos | Cloudflare Turnstile         | CAPTCHA invisible contra bots. La API verifica el token antes de los límites y de guardar, si tiene `TURNSTILE_SECRET_KEY` (#27)                      |
 | Servicios Externos | Sentry                       | Guarda los errores 5xx de la API y los del navegador con su ruta y su traza (#42). Sin su DSN no envía nada                                           |
 | Servicios Externos | Better Stack                 | Llama a `/health` cada 3 min, mantiene despierta la API (D5) y publica la [página de estado](https://monitor-caidas-bancarias.betteruptime.com) (#43) |
+| Servicios Externos | Prometheus y Grafana         | Panel de métricas de la API (#44): lee `GET /metrics`. Corre en local o en Grafana Cloud                                                              |
 | CI/CD              | GitHub Actions               | Revisa cada PR y despliega la API en Render al fusionar en `main` (D23)                                                                               |
 
 ### Si algo falla
@@ -177,34 +182,38 @@ de prueba. El proceso no corre como `root`.
 Render define `PORT` para cada servicio. La API escucha en `0.0.0.0`: con `127.0.0.1`, ni
 `docker run` ni Render podrían llegar a ella. `HEALTHCHECK` llama a `/health` cada 30 s.
 
-| Variable                           | Valor por defecto                            | Para qué sirve                                                                                                                                                                                                                                                                                                  |
-| ---------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                     | sin valor: la API no arranca                 | URL de PostgreSQL. En producción, la del pooler de Supabase                                                                                                                                                                                                                                                     |
-| `REDIS_URL`                        | sin valor: los límites viven solo en memoria | URL `redis://` o `rediss://` de Redis, para los contadores de los límites (#30). Otro formato detiene el arranque. `compose.yaml` publica un Redis local en el puerto 6379 para desarrollo                                                                                                                      |
-| `PORT`                             | `3000`                                       | Puerto en el que escucha la API. Render lo define                                                                                                                                                                                                                                                               |
-| `HOST`                             | `0.0.0.0`                                    | Interfaz en la que escucha la API                                                                                                                                                                                                                                                                               |
-| `LOG_LEVEL`                        | `info`                                       | Nivel de detalle de los logs: `fatal`, `error`, `warn`, `info`, `debug`, `trace` o `silent`. Otro valor detiene el arranque                                                                                                                                                                                     |
-| `CORS_ORIGIN`                      | sin valor: CORS apagado                      | Dominio del frontend que puede llamar a la API desde el navegador                                                                                                                                                                                                                                               |
-| `NODE_ENV`                         | `production` en la imagen                    | El Dockerfile la fija; no hace falta pasarla                                                                                                                                                                                                                                                                    |
-| `DB_POOL_MAX`                      | `10`                                         | Conexiones a PostgreSQL como máximo, de 1 a 15 (el límite de Supabase)                                                                                                                                                                                                                                          |
-| `STATUS_INTERVAL_MS`               | `30000`                                      | Cada cuántos milisegundos el worker recalcula el estado                                                                                                                                                                                                                                                         |
-| `RATE_LIMIT_IP_MAX`                | `60`                                         | Reportes que acepta una IP en su ventana, de 1 a 10000. Al pasarlo, `POST /reports` responde 429                                                                                                                                                                                                                |
-| `RATE_LIMIT_IP_WINDOW_SECONDS`     | `900`                                        | Duración en segundos de la ventana del límite por IP, de 1 a 86400                                                                                                                                                                                                                                              |
-| `RATE_LIMIT_DEVICE_WINDOW_SECONDS` | `900`                                        | Duración en segundos de la ventana del límite por dispositivo y par de bancos, de 1 a 86400 (900 son los 15 minutos)                                                                                                                                                                                            |
-| `TRUST_PROXY_HOPS`                 | `1`                                          | Proxies delante de la API, de 0 a 5. Render agrega uno. Con `0`, todos los visitantes comparten la dirección del proxy y el límite por IP los contaría juntos                                                                                                                                                   |
-| `SENTRY_DSN`                       | sin valor: no envía ningún error             | DSN de Sentry del proyecto `api` (Node.js), con el formato `https://clave@host/id`. Con ella, la API envía a Sentry cada error que llega a su manejador de errores y termina en 5xx (no el 503 de `/health` ni de `/status`). Otro formato detiene el arranque. Se define en Render y no está en `.env.example` |
+| Variable                           | Valor por defecto                            | Para qué sirve                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                     | sin valor: la API no arranca                 | URL de PostgreSQL. En producción, la del pooler de Supabase                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `REDIS_URL`                        | sin valor: los límites viven solo en memoria | URL `redis://` o `rediss://` de Redis, para los contadores de los límites (#30). Otro formato detiene el arranque. `compose.yaml` publica un Redis local en el puerto 6379 para desarrollo                                                                                                                                                                                                                                                                                    |
+| `PORT`                             | `3000`                                       | Puerto en el que escucha la API. Render lo define                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `HOST`                             | `0.0.0.0`                                    | Interfaz en la que escucha la API                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `LOG_LEVEL`                        | `info`                                       | Nivel de detalle de los logs: `fatal`, `error`, `warn`, `info`, `debug`, `trace` o `silent`. Otro valor detiene el arranque                                                                                                                                                                                                                                                                                                                                                   |
+| `CORS_ORIGIN`                      | sin valor: CORS apagado                      | Dominio del frontend que puede llamar a la API desde el navegador                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `NODE_ENV`                         | `production` en la imagen                    | El Dockerfile la fija; no hace falta pasarla                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `DB_POOL_MAX`                      | `10`                                         | Conexiones a PostgreSQL como máximo, de 1 a 15 (el límite de Supabase)                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `STATUS_INTERVAL_MS`               | `30000`                                      | Cada cuántos milisegundos el worker recalcula el estado                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `RATE_LIMIT_IP_MAX`                | `60`                                         | Reportes que acepta una IP en su ventana, de 1 a 10000. Al pasarlo, `POST /reports` responde 429                                                                                                                                                                                                                                                                                                                                                                              |
+| `RATE_LIMIT_FALLBACK_IP_MAX`       | `10`                                         | Reportes que acepta una IP en su ventana mientras Redis no responde, de 1 a 10000. Más estricto que `RATE_LIMIT_IP_MAX`                                                                                                                                                                                                                                                                                                                                                       |
+| `RATE_LIMIT_IP_WINDOW_SECONDS`     | `900`                                        | Duración en segundos de la ventana del límite por IP, de 1 a 86400                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `RATE_LIMIT_DEVICE_WINDOW_SECONDS` | `900`                                        | Duración en segundos de la ventana del límite por dispositivo y par de bancos, de 1 a 86400 (900 son los 15 minutos)                                                                                                                                                                                                                                                                                                                                                          |
+| `TRUST_PROXY_HOPS`                 | `1`                                          | Proxies delante de la API, de 0 a 5. Render agrega uno. Con `0`, todos los visitantes comparten la dirección del proxy y el límite por IP los contaría juntos                                                                                                                                                                                                                                                                                                                 |
+| `METRICS_TOKEN`                    | sin valor: ver Observabilidad                | Token que `GET /metrics` exige como `Authorization: Bearer`, de 16 caracteres o más. Otro valor más corto detiene el arranque. Se define en Render y no está en `.env.example`. Ver [Observabilidad](docs/observabilidad.md)                                                                                                                                                                                                                                                  |
+| `TURNSTILE_SECRET_KEY`             | sin valor: la API no verifica el CAPTCHA     | Clave secreta de Cloudflare Turnstile (#27). Con ella, `POST /reports` exige el token del formulario y responde 403 si falta o Cloudflare lo rechaza. Si Cloudflare no responde, deja pasar el reporte con el límite de `RATE_LIMIT_FALLBACK_IP_MAX` y registra el error. Sin ella, acepta el reporte sin token y avisa al arrancar. Se define en Render. Para desarrollar, Cloudflare publica una clave de prueba que siempre aprueba: `1x0000000000000000000000000000000AA` |
+| `SENTRY_DSN`                       | sin valor: no envía ningún error             | DSN de Sentry del proyecto `api` (Node.js), con el formato `https://clave@host/id`. Con ella, la API envía a Sentry cada error que llega a su manejador de errores y termina en 5xx (no el 503 de `/health` ni de `/status`). Otro formato detiene el arranque. Se define en Render y no está en `.env.example`                                                                                                                                                               |
 
 Las variables del frontend no entran en la imagen: SvelteKit las lee al construir el sitio, y en
 producción las define Vercel.
 
-| Variable                | Valor por defecto                                        | Para qué sirve                                                                                                                                                                                                                                      |
-| ----------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUBLIC_STATUS_URL`     | sin valor: la pantalla pide `PUBLIC_API_URL` + `/status` | Dónde pide el estado la pantalla. En Vercel es `/api/status`, el rewrite de `apps/web/vercel.json` que la CDN guarda 10 s (D26). Se define en Vercel, en Production y Preview, y no está en `.env.example`                                          |
-| `PUBLIC_SENTRY_DSN`     | sin valor: no envía ningún error                         | DSN de Sentry del proyecto `web` (Svelte, navegador). El prefijo `PUBLIC_` la expone al navegador y su valor se fija al construir. Se define en Vercel, en Production y Preview, y no está en `.env.example`. El navegador no envía datos de sesión |
-| `PUBLIC_SENTRY_RELEASE` | sin valor: los errores no llevan `release`               | Opcional. Versión que el navegador pone como `release` en cada error, por ejemplo el commit desplegado. Su valor se fija al construir. No está en `.env.example`                                                                                    |
+| Variable                    | Valor por defecto                                        | Para qué sirve                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_STATUS_URL`         | sin valor: la pantalla pide `PUBLIC_API_URL` + `/status` | Dónde pide el estado la pantalla. En Vercel es `/api/status`, el rewrite de `apps/web/vercel.json` que la CDN guarda 10 s (D26). Se define en Vercel, en Production y Preview, y no está en `.env.example`                                                                                                                                                                                                                                                                                                                                              |
+| `PUBLIC_TURNSTILE_SITE_KEY` | sin valor: el formulario no pide el CAPTCHA              | Clave del sitio de Cloudflare Turnstile (#27). Es pública: el prefijo `PUBLIC_` la expone al navegador y su valor se fija al construir. Con ella, `/reportar` carga el widget invisible y manda su token con el reporte; sin ella, no. Se define en Vercel, solo en Production, **antes** de `TURNSTILE_SECRET_KEY` en Render. El widget solo funciona en el hostname que se registra en Cloudflare, y los despliegues de preview tienen otro. Para desarrollar, Cloudflare publica una clave de prueba que siempre aprueba: `1x00000000000000000000AA` |
+| `PUBLIC_SENTRY_DSN`         | sin valor: no envía ningún error                         | DSN de Sentry del proyecto `web` (Svelte, navegador). El prefijo `PUBLIC_` la expone al navegador y su valor se fija al construir. Se define en Vercel, en Production y Preview, y no está en `.env.example`. El navegador no envía datos de sesión                                                                                                                                                                                                                                                                                                     |
+| `PUBLIC_SENTRY_RELEASE`     | sin valor: los errores no llevan `release`               | Opcional. Versión que el navegador pone como `release` en cada error, por ejemplo el commit desplegado. Su valor se fija al construir. No está en `.env.example`                                                                                                                                                                                                                                                                                                                                                                                        |
 
-`SENTRY_DSN` y `PUBLIC_SENTRY_DSN` no están en `.env.example`: ese archivo no se pudo editar en el PR
-de #42. Hay que agregarlas allí, vacías. Cómo se usan y qué se envía está en
+`SENTRY_DSN`, `PUBLIC_SENTRY_DSN` y `METRICS_TOKEN` no están en `.env.example`: ese archivo no se pudo editar en los PR
+de #42 y #44. Hay que agregarlas allí, vacías. Cómo se usan y qué se envía está en
 [Arquitectura](docs/arquitectura.md#errores-y-logs).
 
 Los valores reales viven en las variables del servicio de Render, nunca en la imagen ni en el
@@ -249,10 +258,15 @@ Qué administra cada plataforma y qué administra el equipo está en
 | [Arquitectura](docs/arquitectura.md)                         | Cada componente, cómo se comunica y su modelo de servicio         |
 | [Requisitos](docs/requisitos.md)                             | Cada requisito con su fuente, su corte, su issue y su estado      |
 | [Contrato de la API](docs/api.md)                            | Qué entra y qué sale de cada endpoint, con ejemplos JSON          |
+| [Observabilidad](docs/observabilidad.md)                     | El panel de métricas: qué mide, cómo abrirlo y qué no ve la API   |
 | [Contenedor](docs/contenedor.md)                             | La imagen de la API: etapas, puerto, variables y cómo ejecutarla  |
 | [Calidad](docs/calidad.md)                                   | Qué control hace cumplir cada regla y la prueba de que falla      |
+| [Prueba de carga](docs/carga.md)                             | La quincena simulada con k6: cómo correrla y qué midió            |
 | [Datos](docs/datos.md)                                       | Qué guarda cada tabla de PostgreSQL y qué componente tiene estado |
 | [Decisiones](docs/decisiones.md)                             | Qué se eligió, por qué y qué se descartó                          |
+| [Informe técnico](docs/informe/README.md)                    | Las 16 secciones del informe final y cómo generar su PDF          |
+| [Infraestructura](infra/terraform/README.md)                 | Terraform de Vercel y Render: primer `plan`, estado y variables   |
+| [Ensayo](docs/ensayo/README.md)                              | Preguntas por pieza, simulación de fallos y hoja de la defensa    |
 
 ## Equipo
 
@@ -290,7 +304,8 @@ que hace cumplir el CI.
 apps/
   api/      API en Fastify con TypeScript, empaquetada con Docker
   web/      Frontend en SvelteKit, compilado a archivos estáticos
-tooling/    Pruebas del contrato del repositorio y scripts de métricas
+infra/      Terraform: el proyecto de Vercel y el servicio de Render (#63)
+tooling/    Pruebas del contrato del repositorio, scripts de métricas, el panel local (observabilidad/) y la prueba de carga de k6
 docs/       Enunciado, propuesta, requisitos y decisiones
 ```
 
@@ -344,6 +359,7 @@ docker compose exec redis redis-cli
 | `pnpm coverage:check`    | Falla si la cobertura subió más de 0,1 puntos sobre su piso. Lee el resumen del último `pnpm test` |
 | `pnpm coverage:ratchet`  | Corre `pnpm test` y sube el piso de cobertura a lo medido, con la fecha de hoy                     |
 | `pnpm measure:functions` | Mide parámetros, niveles de bloques y líneas de cada función de producción (JSON)                  |
+| `pnpm informe:pdf`       | Genera `dist/informe.pdf` desde `docs/informe/`. Necesita Chrome o Edge                            |
 
 Para construir y correr la imagen de la API, ver [Contenedor](#contenedor).
 
@@ -388,6 +404,19 @@ En GitHub, `.github/workflows/mutation.yml` corre cada lunes, en un PR con la et
 y a mano desde Actions. No es un check requerido. Deja el puntaje en el resumen del job y el
 reporte HTML como artefacto `mutation-report`. Para correrlo en tu PR, ponle la etiqueta
 `mutation`.
+
+### Informe técnico
+
+Cada sección del informe final es un archivo de `docs/informe/` (#55). Este comando revisa los 16
+archivos y genera `dist/informe.pdf`, con portada e índice:
+
+```sh
+pnpm informe:pdf
+```
+
+Imprime el PDF con Chrome, Chromium o Edge sin abrir ventanas, así que necesita uno instalado en su
+ruta estándar; Windows ya trae Edge. Si el navegador está en otra ruta, indícala en `CHROME_PATH`.
+Cómo escribir una sección está en [Informe técnico](docs/informe/README.md).
 
 ## Cómo trabajamos
 
@@ -470,6 +499,12 @@ El pipeline empieza con un PR hacia `main` y termina con la prueba de la API des
    - `issue`: exige `Closes #N` o `[sin-issue]`. Si el autor del PR es `dependabot[bot]`, pasa
      sin enlace y lo dice en un aviso. Corre igual en cada PR, porque un check requerido que se
      salta cuenta como aprobado.
+
+   `.github/workflows/terraform.yml` corre solo cuando cambia `infra/terraform` y no es un check requerido:
+   - Siempre: `terraform fmt -check`, `init -backend=false` y `validate`, sin credenciales.
+   - En un push a `main` o a mano, si los secretos del repositorio existen: `terraform plan`, que falla si
+     la plataforma real y el código difieren. Si falta un secreto, se salta con un aviso. Un PR nunca
+     recibe los tokens. `apply` no corre en el CI (D28).
 
    Vercel publica además una vista previa del frontend para cada PR.
 

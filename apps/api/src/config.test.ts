@@ -5,6 +5,7 @@ import {
   DEFAULT_HOST,
   DEFAULT_LOG_LEVEL,
   DEFAULT_PORT,
+  DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX,
   DEFAULT_RATE_LIMIT_IP_MAX,
   DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
   DEFAULT_STATUS_INTERVAL_MS,
@@ -27,10 +28,13 @@ describe('loadConfig', () => {
       commit: undefined,
       redisUrl: undefined,
       sentryDsn: undefined,
+      turnstileSecretKey: undefined,
       rateLimitIpMax: DEFAULT_RATE_LIMIT_IP_MAX,
+      rateLimitFallbackIpMax: DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX,
       rateLimitIpWindowSeconds: DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
       rateLimitDeviceWindowSeconds: DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
-      trustProxyHops: DEFAULT_TRUST_PROXY_HOPS
+      trustProxyHops: DEFAULT_TRUST_PROXY_HOPS,
+      metricsAccess: 'open'
     });
   });
 
@@ -186,6 +190,7 @@ describe('loadConfig report limits', () => {
 
     expect(config).toMatchObject({
       rateLimitIpMax: 60,
+      rateLimitFallbackIpMax: 10,
       rateLimitIpWindowSeconds: 900,
       rateLimitDeviceWindowSeconds: 900,
       trustProxyHops: 1
@@ -193,15 +198,25 @@ describe('loadConfig report limits', () => {
   });
 
   it('treats a blank value as not set', () => {
-    const config = loadConfig({ DATABASE_URL: url, RATE_LIMIT_IP_MAX: ' ', TRUST_PROXY_HOPS: '' });
+    const config = loadConfig({
+      DATABASE_URL: url,
+      RATE_LIMIT_IP_MAX: ' ',
+      RATE_LIMIT_FALLBACK_IP_MAX: ' ',
+      TRUST_PROXY_HOPS: ''
+    });
 
-    expect(config).toMatchObject({ rateLimitIpMax: 60, trustProxyHops: 1 });
+    expect(config).toMatchObject({
+      rateLimitIpMax: 60,
+      rateLimitFallbackIpMax: 10,
+      trustProxyHops: 1
+    });
   });
 
-  it('reads the four values from the environment', () => {
+  it('reads the five values from the environment', () => {
     const config = loadConfig({
       DATABASE_URL: url,
       RATE_LIMIT_IP_MAX: '5',
+      RATE_LIMIT_FALLBACK_IP_MAX: '3',
       RATE_LIMIT_IP_WINDOW_SECONDS: '120',
       RATE_LIMIT_DEVICE_WINDOW_SECONDS: '300',
       TRUST_PROXY_HOPS: '2'
@@ -209,6 +224,7 @@ describe('loadConfig report limits', () => {
 
     expect(config).toMatchObject({
       rateLimitIpMax: 5,
+      rateLimitFallbackIpMax: 3,
       rateLimitIpWindowSeconds: 120,
       rateLimitDeviceWindowSeconds: 300,
       trustProxyHops: 2
@@ -219,6 +235,7 @@ describe('loadConfig report limits', () => {
     const low = loadConfig({
       DATABASE_URL: url,
       RATE_LIMIT_IP_MAX: '1',
+      RATE_LIMIT_FALLBACK_IP_MAX: '1',
       RATE_LIMIT_IP_WINDOW_SECONDS: '1',
       RATE_LIMIT_DEVICE_WINDOW_SECONDS: '1',
       TRUST_PROXY_HOPS: '0'
@@ -226,21 +243,29 @@ describe('loadConfig report limits', () => {
     const high = loadConfig({
       DATABASE_URL: url,
       RATE_LIMIT_IP_MAX: '10000',
+      RATE_LIMIT_FALLBACK_IP_MAX: '10000',
       RATE_LIMIT_IP_WINDOW_SECONDS: '86400',
       RATE_LIMIT_DEVICE_WINDOW_SECONDS: '86400',
       TRUST_PROXY_HOPS: '5'
     });
 
-    expect([low.rateLimitIpMax, low.rateLimitIpWindowSeconds, low.trustProxyHops]).toEqual([
-      1, 1, 0
-    ]);
-    expect([high.rateLimitIpMax, high.rateLimitDeviceWindowSeconds, high.trustProxyHops]).toEqual([
-      10000, 86400, 5
-    ]);
+    expect([
+      low.rateLimitIpMax,
+      low.rateLimitFallbackIpMax,
+      low.rateLimitIpWindowSeconds,
+      low.trustProxyHops
+    ]).toEqual([1, 1, 1, 0]);
+    expect([
+      high.rateLimitIpMax,
+      high.rateLimitFallbackIpMax,
+      high.rateLimitDeviceWindowSeconds,
+      high.trustProxyHops
+    ]).toEqual([10000, 10000, 86400, 5]);
   });
 
   it.each([
     ['RATE_LIMIT_IP_MAX', ['0', '10001', '1.5', 'many', '-1']],
+    ['RATE_LIMIT_FALLBACK_IP_MAX', ['0', '10001', '1.5', 'many', '-1']],
     ['RATE_LIMIT_IP_WINDOW_SECONDS', ['0', '86401', '1.5', 'soon', '-1']],
     ['RATE_LIMIT_DEVICE_WINDOW_SECONDS', ['0', '86401', '1.5', 'soon', '-1']],
     ['TRUST_PROXY_HOPS', ['-1', '6', '1.5', 'one']]
@@ -294,5 +319,57 @@ describe('loadConfig SENTRY_DSN', () => {
     expect(() =>
       loadConfig({ DATABASE_URL: url, SENTRY_DSN: 'http://public:hunter2@host/1' })
     ).toThrow(/^SENTRY_DSN must be an https URL\.$/);
+  });
+});
+
+describe('loadConfig metrics access', () => {
+  const token = 'a-long-enough-token-0123456789';
+
+  it('leaves /metrics open outside production when no token is set', () => {
+    expect(loadConfig({ DATABASE_URL: url }).metricsAccess).toBe('open');
+    expect(loadConfig({ DATABASE_URL: url, NODE_ENV: 'development' }).metricsAccess).toBe('open');
+  });
+
+  it('closes /metrics in production when no token is set', () => {
+    expect(loadConfig({ DATABASE_URL: url, NODE_ENV: 'production' }).metricsAccess).toBe('closed');
+  });
+
+  it.each(['', '   '])('treats METRICS_TOKEN=%j as not set', (value) => {
+    const env = { DATABASE_URL: url, METRICS_TOKEN: value };
+
+    expect(loadConfig(env).metricsAccess).toBe('open');
+    expect(loadConfig({ ...env, NODE_ENV: 'production' }).metricsAccess).toBe('closed');
+  });
+
+  it('asks for the token everywhere when METRICS_TOKEN is set, with the spaces trimmed', () => {
+    const env = { DATABASE_URL: url, METRICS_TOKEN: `  ${token}  ` };
+
+    expect(loadConfig(env).metricsAccess).toEqual({ token });
+    expect(loadConfig({ ...env, NODE_ENV: 'production' }).metricsAccess).toEqual({ token });
+  });
+
+  it('refuses a token shorter than 16 characters, and never prints it', () => {
+    const load = () => loadConfig({ DATABASE_URL: url, METRICS_TOKEN: 'hunter2' });
+
+    expect(load).toThrow(ConfigError);
+    expect(load).toThrow(/^METRICS_TOKEN must have at least 16 characters\.$/);
+  });
+});
+
+describe('loadConfig TURNSTILE_SECRET_KEY', () => {
+  it('leaves the key undefined by default, so the API does not verify tokens', () => {
+    expect(loadConfig({ DATABASE_URL: url }).turnstileSecretKey).toBeUndefined();
+  });
+
+  it.each(['', '   '])('treats %j as not set', (value) => {
+    expect(loadConfig({ DATABASE_URL: url, TURNSTILE_SECRET_KEY: value }).turnstileSecretKey).toBe(
+      undefined
+    );
+  });
+
+  it('reads the key, trimmed', () => {
+    const config = loadConfig({ DATABASE_URL: url, TURNSTILE_SECRET_KEY: '  0x4AAAA-secret  ' });
+
+    expect(config.turnstileSecretKey).toBe('0x4AAAA-secret');
   });
 });

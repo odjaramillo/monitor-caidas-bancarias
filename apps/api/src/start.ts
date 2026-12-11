@@ -1,7 +1,7 @@
 import type { FastifyServerOptions } from 'fastify';
 import { buildApp } from './app.js';
 import { loadConfig, type Config } from './config.js';
-import { createPool, type Db } from './db.js';
+import { createPool, poolStats, type Db } from './db.js';
 import {
   createNoopErrorReporter,
   createSentryErrorReporter,
@@ -10,16 +10,27 @@ import {
   type SentryReporterOptions
 } from './error-reporter.js';
 import { createMaintenanceJob, MAINTENANCE_INTERVAL_MS, runMaintenance } from './maintenance.js';
-import { createMemoryRateLimiter, createRedisRateLimiter } from './rate-limiter.js';
+import { createMetrics, type Metrics } from './metrics.js';
+import {
+  createFallbackRateLimiter,
+  createMemoryRateLimiter,
+  createRedisRateLimiter
+} from './rate-limiter.js';
 import { connectInBackground, createRedisClient, type RedisClient } from './redis.js';
 import { readStatus } from './status-reader.js';
 import { createMemoryStatusStore, type StatusStore } from './status-store.js';
 import { createStatusWorker, type WorkerLog } from './status-worker.js';
+import { createTurnstileVerifier } from './turnstile.js';
 
 // The limits of POST /reports live in Redis, so every API instance counts together (#30).
 // Without REDIS_URL each instance counts alone, which is enough for one process.
-function createRateLimiter(redis: RedisClient | undefined) {
-  return redis ? createRedisRateLimiter(redis) : createMemoryRateLimiter();
+// When Redis does not answer, each instance counts in memory with the lower IP limit (#38).
+function createRateLimiter({ config, redis, log }: Pick<Wiring, 'config' | 'redis' | 'log'>) {
+  if (!redis) return createMemoryRateLimiter();
+  return createFallbackRateLimiter(createRedisRateLimiter(redis), createMemoryRateLimiter(), {
+    fallbackIpMax: config.rateLimitFallbackIpMax,
+    onFallback: (err) => log.error({ err }, 'rate limiter failed, using the memory fallback')
+  });
 }
 
 // The errors go to Sentry only when SENTRY_DSN is set. Without it the API sends nothing (#42).
@@ -38,17 +49,27 @@ interface Wiring {
   store: StatusStore;
   redis: RedisClient | undefined;
   errorReporter: ErrorReporter;
+  metrics: Metrics;
+  log: WorkerLog;
 }
 
-function appDeps({ config, pool, store, redis, errorReporter }: Wiring) {
+function appDeps(wiring: Wiring) {
+  const { config, pool, store, errorReporter, metrics } = wiring;
   return {
     db: pool,
     statusStore: store,
     errorReporter,
+    metrics,
+    metricsAccess: config.metricsAccess,
     corsOrigin: config.corsOrigin,
     commit: config.commit,
-    rateLimiter: createRateLimiter(redis),
+    rateLimiter: createRateLimiter(wiring),
+    // Without the secret key there is no verifier, and the API checks no token (docs/api.md).
+    turnstile: config.turnstileSecretKey
+      ? createTurnstileVerifier({ secret: config.turnstileSecretKey })
+      : undefined,
     ipMax: config.rateLimitIpMax,
+    fallbackIpMax: config.rateLimitFallbackIpMax,
     ipWindowSeconds: config.rateLimitIpWindowSeconds,
     deviceWindowSeconds: config.rateLimitDeviceWindowSeconds
   };
@@ -94,13 +115,15 @@ function createJobs({
   config,
   pool,
   store,
-  log
-}: Pick<Wiring, 'config' | 'pool' | 'store'> & { log: WorkerLog }) {
+  log,
+  onPass
+}: Pick<Wiring, 'config' | 'pool' | 'store' | 'log'> & { onPass: Metrics['recordStatusPass'] }) {
   const worker = createStatusWorker({
     readStatus: (now) => readStatus(pool, now),
     intervalMs: config.statusIntervalMs,
     log,
-    store
+    store,
+    onPass
   });
   // Totals the closed hours and deletes the reports older than 30 days, once an hour (#39).
   const maintenance = createMaintenanceJob({
@@ -109,6 +132,13 @@ function createJobs({
     log
   });
   return { worker, maintenance };
+}
+
+// Said once, at start: a production without the key accepts every report without a CAPTCHA.
+function warnWithoutTurnstile(config: Config, log: { warn: (msg: string) => void }) {
+  if (!config.turnstileSecretKey) {
+    log.warn('TURNSTILE_SECRET_KEY is not set: reports are not checked for bots');
+  }
 }
 
 // createServer wires the real dependencies from the environment. server.ts only listens.
@@ -129,14 +159,22 @@ export function createServer(
   // The status lives in the memory of the process. Each instance runs its own worker, so no
   // instance needs a copy from Redis. The Vercel CDN caches GET /status (STATUS_CACHE_CONTROL).
   const store = createMemoryStatusStore();
-  const { worker, maintenance } = createJobs({ config, pool, store, log });
-  const wiring = { config, pool, store, redis, errorReporter };
+  const metrics = createMetrics({ pool: () => poolStats(pool, config.dbPoolMax), store });
+  const { worker, maintenance } = createJobs({
+    config,
+    pool,
+    store,
+    log,
+    onPass: metrics.recordStatusPass
+  });
+  const wiring = { config, pool, store, redis, errorReporter, metrics, log };
   const app = buildApp(appDeps(wiring), serverOptions(config, opts));
 
   // An idle connection can drop (for example, when Supabase restarts). Log it instead of crashing.
   pool.on('error', (err) => app.log.error({ err }, 'idle database connection failed'));
   // Start with the server, not at import time, so building the app in a test stays quiet.
   app.addHook('onReady', async () => {
+    warnWithoutTurnstile(config, app.log);
     if (redis) connectInBackground(redis, log);
     worker.start();
     maintenance.start();

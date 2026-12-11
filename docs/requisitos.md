@@ -19,16 +19,16 @@ Es la única fuente del estado de un requisito: los issues no llevan labels de e
 | E3  | Diagrama de arquitectura con frontend, backend/API, persistencia, caché y servicios externos, actualizado          | p. 3, p. 5 | 1, 2  | #10, #47, #58                                 | parcial   |
 | E4  | Problema, usuarios objetivo y alcance del MVP                                                                      | p. 5       | 1     | #11, #50, #52, #56                            | parcial   |
 | E5  | Aplicación básica funcional: flujo frontend → backend/API → persistencia                                           | p. 5       | 1     | #4, #5, #7, #12, #15, #16, #19, #20, #21, #54 | hecho     |
-| E6  | Docker en un componente clave, con explicación de imagen, contenedor, puertos, variables y ejecución               | p. 3, p. 5 | 1     | #8, #9, #19, #60                              | parcial   |
+| E6  | Docker en un componente clave, con explicación de imagen, contenedor, puertos, variables y ejecución               | p. 3, p. 5 | 1     | #8, #9, #19, #60                              | hecho     |
 | E7  | Modelos de servicio cloud identificados y justificados                                                             | p. 5       | 1     | #10, #58                                      | parcial   |
 | E8  | Base de datos administrada en la nube, adaptada al caso de uso y operativa en producción                           | p. 3, p. 5 | 1, 2  | #3, #4, #20, #39, #40, #59                    | parcial   |
 | E9  | Caché implementada o justificación técnica de no usarla                                                            | p. 5       | 2     | #37, D26, #59                                 | parcial   |
-| E10 | CI/CD o automatización equivalente funcionando                                                                     | p. 3, p. 5 | 2     | #28, #41, #46, #60, #70, #71                  | parcial   |
+| E10 | CI/CD o automatización equivalente funcionando                                                                     | p. 3, p. 5 | 2     | #28, #41, #46, #60, #70, #71                  | hecho     |
 | E11 | Secretos fuera del código; ninguna credencial en el repositorio                                                    | p. 3, p. 8 | 1     | #3, #20, #71, #117                            | hecho     |
-| E12 | Logs, monitoreo de errores y estado del servicio visibles                                                          | p. 3, p. 5 | 2     | #42, #43, #44, #60                            | pendiente |
+| E12 | Logs, monitoreo de errores y estado del servicio visibles                                                          | p. 3, p. 5 | 2     | #42, #43, #44, #60                            | parcial   |
 | E13 | Medidas mínimas de seguridad                                                                                       | p. 5       | 2     | #27, #30, #32, #46, #57, #70                  | parcial   |
 | E14 | Análisis de cuellos de botella y propuesta ante demanda masiva                                                     | p. 3, p. 5 | 2     | #36, #39, #45, #58                            | parcial   |
-| E15 | Infraestructura como código (opcional, bonificación)                                                               | p. 3       | Final | #60, #63, #64                                 | pendiente |
+| E15 | Infraestructura como código (opcional, bonificación)                                                               | p. 3       | Final | #60, #63, #64                                 | parcial   |
 | E16 | Informe técnico final en PDF con las 16 secciones mínimas                                                          | p. 6       | Final | #55, #56, #57, #58, #59, #60, #61, #62, #68   | pendiente |
 | E17 | Demostración en vivo sobre la versión desplegada y defensa de 20 minutos                                           | p. 7       | Final | #13, #48, #65, #66, #67, #68                  | pendiente |
 | E18 | Participación verificable de todos: historial, revisiones y respuestas individuales (60 % equipo, 40 % individual) | p. 5, p. 7 | Todos | #2, #13, #48, #50, #61, #67, #68              | parcial   |
@@ -50,7 +50,7 @@ Evidencia de lo que ya está `parcial` o `hecho`:
   30 segundos (#21) y la pantalla de estado lo muestra con `GET /status` (#7). El PR del formulario (#103) lo
   probó de punta a punta contra PostgreSQL local. La URL pública es E2.
 - **E6.** `apps/api/Dockerfile` existe; el CI construye la imagen, la arranca y exige que `/health` responda
-  (#80). `compose.yaml` levanta PostgreSQL y Redis en local (#19, #54). [`contenedor.md`](contenedor.md) explica la imagen, el contenedor, el puerto, las variables y la ejecución (#9). Render corre esa imagen en producción (#8). Falta llevarlo al informe (#60).
+  (#80). `compose.yaml` levanta PostgreSQL y Redis en local (#19, #54). [`contenedor.md`](contenedor.md) explica la imagen, el contenedor, el puerto, las variables y la ejecución (#9). Render corre esa imagen en producción (#8). La sección 6 del [informe](informe/06-contenedores.md) lo resume (#60).
 - **E7.** [`arquitectura.md`](arquitectura.md) da el modelo de servicio de cada pieza (PaaS, DBaaS, SaaS) y por qué
   (#10). Falta llevarlo al informe (#58).
 - **E8.** El esquema está adaptado al caso de uso: llaves foráneas a los bancos, tipos de falla cerrados e
@@ -65,13 +65,33 @@ Evidencia de lo que ya está `parcial` o `hecho`:
   frontend, y `pnpm test` falla si un proyecto no tiene ninguna (#78) o si su cobertura baja del piso medido (#70).
   Vercel despliega `main` y una vista previa por PR (#22). El job `deploy` del CI despliega `main` en Render con su
   Deploy Hook cuando pasan los checks, y falla si `/health` no responde 200 con el commit desplegado (#8, #41, D23). El
-  README describe el disparador y cada etapa.
+  README describe el disparador y cada etapa, y la sección 9 del [informe](informe/09-ci-cd.md) los resume (#60).
 - **E11.** Solo se versiona `.env.example`. Las credenciales viven solo en las plataformas, bajo la cuenta del
   equipo (#3, D13). La API lee `DATABASE_URL` del entorno y no arranca sin ella (#20). gitleaks revisa cada commit
   de todas las ramas y tags en cada PR y en cada push a `main` (#117).
+- **E12.** La API escribe logs JSON con nivel, ruta y duración, que se ven en Render (#42). Envía a Sentry cada
+  error 5xx, y el frontend los suyos, cuando tienen su DSN (#42). Better Stack llama a `/health` cada 3 minutos y
+  publica una página de estado (#43). El panel de métricas existe y se probó en local: `GET /metrics` de la API y un
+  tablero de Grafana con reportes por minuto, latencia p95, errores, 429, caché de `/status`, atraso del worker y pool
+  de conexiones ([`observabilidad.md`](observabilidad.md), D30, #44). Faltan el DSN real con un error provocado visible
+  en Sentry (#42), la prueba de que una caída avisa al equipo (#43) y ver el panel sobre la API desplegada (#44). La
+  sección 11 del [informe](informe/11-observabilidad.md) lo describe y marca lo pendiente (#60).
 - **E13.** El CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica (`pnpm audit`, #70).
   La API rechaza un reporte con campos de más o con valores fuera de las listas (#5). Los límites por dispositivo e IP con
-  respuesta 429 están hechos (#30). Faltan el CAPTCHA (#27) y las cabeceras.
+  respuesta 429 están hechos (#30). El CAPTCHA invisible de Turnstile está hecho en el código: el formulario manda su token y la API lo verifica antes de los límites (#27, D29). Falta activarlo en producción con las claves. Faltan las cabeceras.
+- **E14.** [`carga.md`](carga.md) trae la prueba de carga y sus números medidos: con 1 CPU la API no se acerca a su
+  límite a 500 lecturas y 50 reportes por segundo, y con 0,1 CPU (el plan gratuito de Render) se satura cerca de 405
+  lecturas y 41 reportes por segundo (#45). Falta el análisis de cuellos de botella con esos datos (#36) y el plan
+  ante demanda masiva en el informe (#58).
+
+- **E15.** Terraform define el proyecto de Vercel y el servicio de Render en `infra/terraform`, con sus
+  variables sin valores secretos y un `import` de cada recurso que ya existe (#63). El estado no se versiona y
+  vive en un archivo local (D28). El CI revisa el formato y la validez, y compara con la plataforma real si están
+  los secretos. El primer `plan` real (2026-12-10) dio 2 por importar, 1 por agregar, 2 por cambiar y 0 por destruir,
+  por diferencias entre los módulos y la plataforma, y los módulos ya las declaran. El segundo dio 2 por importar,
+  1 por agregar, 1 por cambiar y 0 por destruir: el cambio es solo la marca de sensible de `env_vars` en Render.
+  Faltan un primer `apply`, que corre Oscar con sus credenciales, y Supabase y Upstash (#64). Se pasa a `hecho`
+  cuando los dos issues cierran.
 
 ### Prácticas no aceptables (p. 8)
 
@@ -86,22 +106,33 @@ Estas reglas aplican siempre y no tienen issue propio:
 
 ## Requisitos del producto
 
-| ID  | Requisito                                                                                                                                    | Corte | Issues                                   | Estado    |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---------------------------------------- | --------- |
-| R1  | Estado por par de bancos (origen → destino): normal, posibles problemas o muchos reportes, comparando los últimos 15 minutos con lo habitual | 1, 2  | #4, #6, #7, #12, #15, #18, #21, #33, #37 | parcial   |
-| R2  | Reportar en un toque y sin cuenta: banco de origen, banco de destino y qué pasó; máximo un reporte por dispositivo, par y 15 minutos         | 1, 2  | #4, #5, #15, #16, #18, #30               | parcial   |
-| R3  | Detalle por banco: reportes de las últimas 24 horas como origen y como destino, y los pares más afectados                                    | 2     | #18, #25, #29                            | parcial   |
-| R4  | Nunca decir "el banco está caído"; decir "N personas reportan problemas con … en los últimos 15 minutos"                                     | 1     | #6, #7, #15                              | hecho     |
-| R5  | Frenar el abuso: límite por dispositivo e IP, CAPTCHA invisible y respuesta 429                                                              | 2     | #27, #30                                 | parcial   |
-| R6  | Seguir funcionando si cae PostgreSQL, Redis, el worker o el CAPTCHA (plan de la sección 7 de la [propuesta](propuesta.md))                   | 2     | #26, #38, #54                            | parcial   |
-| R7  | Responder "¿dónde se rompe este pago?" en menos de 5 segundos, en un teléfono con mala señal                                                 | 1     | #7, #16, #18                             | parcial   |
-| R8  | Quincena simulada con k6: de 5 a 500 lecturas y 50 reportes por segundo en 10 minutos, con un banco caído                                    | 2     | #45, #66                                 | pendiente |
+| ID  | Requisito                                                                                                                                    | Corte | Issues                                   | Estado  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---------------------------------------- | ------- |
+| R1  | Estado por par de bancos (origen → destino): normal, posibles problemas o muchos reportes, comparando los últimos 15 minutos con lo habitual | 1, 2  | #4, #6, #7, #12, #15, #18, #21, #33, #37 | parcial |
+| R2  | Reportar en un toque y sin cuenta: banco de origen, banco de destino y qué pasó; máximo un reporte por dispositivo, par y 15 minutos         | 1, 2  | #4, #5, #15, #16, #18, #30               | parcial |
+| R3  | Detalle por banco: reportes de las últimas 24 horas como origen y como destino, y los pares más afectados                                    | 2     | #18, #25, #29                            | parcial |
+| R4  | Nunca decir "el banco está caído"; decir "N personas reportan problemas con … en los últimos 15 minutos"                                     | 1     | #6, #7, #15                              | hecho   |
+| R5  | Frenar el abuso: límite por dispositivo e IP, CAPTCHA invisible y respuesta 429                                                              | 2     | #27, #30                                 | parcial |
+| R6  | Seguir funcionando si cae PostgreSQL, Redis, el worker o el CAPTCHA (plan de la sección 7 de la [propuesta](propuesta.md))                   | 2     | #26, #38, #54                            | parcial |
+| R7  | Responder "¿dónde se rompe este pago?" en menos de 5 segundos, en un teléfono con mala señal                                                 | 1     | #7, #16, #18                             | parcial |
+| R8  | Quincena simulada con k6: de 5 a 500 lecturas y 50 reportes por segundo en 10 minutos, con un banco caído                                    | 2     | #45, #66                                 | parcial |
 
 Evidencia de R5:
 
 - **R5.** `POST /reports` acepta un reporte por dispositivo, par de bancos y ventana de 15 minutos, y 60
   reportes por IP y ventana. Al pasarlos, responde 429 con `Retry-After` (#30, [`api.md`](api.md#límites)).
-  Falta el CAPTCHA invisible (#27).
+  El formulario obtiene un token de Turnstile sin pedir nada, y `POST /reports` lo verifica con
+  `TURNSTILE_SECRET_KEY`: sin token o con uno rechazado responde 403, y si Cloudflare no responde deja pasar el reporte
+  con el límite por IP de `RATE_LIMIT_FALLBACK_IP_MAX` y registra el error (#27, D29,
+  [`api.md`](api.md#verificación-de-turnstile)). Falta crear el widget en Cloudflare y poner las dos claves en Render y
+  Vercel; hasta entonces la API no verifica nada y el requisito sigue `parcial`.
+
+Evidencia de R8:
+
+- **R8.** `tooling/k6/quincena.js` simula la quincena en 10 minutos, de 5 a 500 lecturas y de 1 a 50 reportes por
+  segundo, con los reportes concentrados en un banco. La corrida completa contra la pila local pasó todos los
+  umbrales (VM local, sin CDN, 2026-12-10; [`carga.md`](carga.md)). El script se niega a apuntar a producción sin una
+  confirmación, y no toca la cuota de Upstash. Faltan las métricas del panel (#44) y usarla en la demo (#66).
 
 Evidencia de R7:
 

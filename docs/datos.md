@@ -62,7 +62,7 @@ calcula desde esta tabla, así que sigue funcionando después de borrar los repo
 
 El plan gratuito de Supabase tiene 500 MB, y `reports` es la única tabla que crece con el uso. Un
 trabajo de mantenimiento corre dentro del proceso de la API, como el worker (D1): al arrancar y
-después una vez por hora ([`maintenance.ts`](../apps/api/src/maintenance.ts), D27). En cada pasada,
+después una vez por hora ([`maintenance.ts`](../apps/api/src/maintenance.ts), D32). En cada pasada,
 en este orden:
 
 1. **Totales.** Cuenta de nuevo los reportes de cada hora cerrada de los últimos 30 días y guarda el
@@ -165,7 +165,9 @@ memoria. Las reglas del límite están en [`api.md`](api.md#límites).
   vencimiento.
 - Cuando un reporte no se guarda, la API devuelve su unidad: resta 1 sin bajar de 0, y borra la
   llave si llega a 0.
-- La API espera como máximo 500 ms a Redis. Si no responde, deja pasar el reporte y lo registra.
+- La API espera como máximo 500 ms a Redis. Si no responde, cuenta el reporte en su memoria, con
+  un límite por IP más bajo (`RATE_LIMIT_FALLBACK_IP_MAX`), y registra el fallo (#38, D27). Esas
+  cuentas no pasan a Redis cuando vuelve: Redis sigue con lo que tenía.
 
 **Cómo se invalida.**
 
