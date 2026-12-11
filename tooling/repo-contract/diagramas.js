@@ -61,6 +61,16 @@ function assertPinnedVersion({ d2, version }) {
   );
 }
 
+// The render options force the TALA layout engine, so d2 must have it.
+function assertLayoutEngine({ d2 }) {
+  const result = spawnSync(d2, ['layout', 'tala'], { encoding: 'utf8', timeout: 30_000 });
+  if (result.status === 0 && /tala/i.test(result.stdout + result.stderr)) return;
+  throw new Error(
+    'd2 has no TALA layout engine, and the render options need it. ' +
+      'Install the version pinned in tooling/repo-contract/d2.json: see the README, section "Cómo regenerar los diagramas".'
+  );
+}
+
 function renderOne({ d2, dir, name, out }) {
   const result = spawnSync(
     d2,
@@ -76,6 +86,7 @@ function renderOne({ d2, dir, name, out }) {
 // Renders every source into a new directory under `tmp`, runs `use` on it and removes it.
 function withRendered({ dir, d2, version, tmp }, use) {
   assertPinnedVersion({ d2, version });
+  assertLayoutEngine({ d2 });
   const { sources, svgs } = listDiagrams(dir);
   if (sources.length === 0) throw new Error(`There is no .d2 file in ${dir}`);
   const out = mkdtempSync(join(tmp, 'diagramas-'));

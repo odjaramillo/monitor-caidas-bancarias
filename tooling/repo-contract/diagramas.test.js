@@ -38,7 +38,8 @@ afterEach(() => {
 });
 
 // Writes a fake d2. It prints its version, and it writes an SVG that holds the options and the source.
-function writeFakeD2(dir, version) {
+// With `tala` false, `d2 layout tala` fails like a d2 without that engine.
+function writeFakeD2(dir, version, tala = true) {
   const path = join(dir, 'fake-d2.mjs');
   writeFileSync(
     path,
@@ -47,6 +48,10 @@ function writeFakeD2(dir, version) {
       "import { readFileSync, writeFileSync } from 'node:fs';",
       'const args = process.argv.slice(2);',
       "if (args[0] === '--version') { console.log('v" + version + "'); process.exit(0); }",
+      "if (args[0] === 'layout') {",
+      '  if (' + !tala + ") { console.error('unknown layout tala'); process.exit(1); }",
+      "  console.log('tala (built-in)'); process.exit(0);",
+      '}',
       'const [source, out] = args.slice(-2);',
       "const text = readFileSync(source, 'utf8');",
       "if (text.includes('BROKEN')) { console.error('fake d2: syntax error'); process.exit(1); }",
@@ -58,13 +63,17 @@ function writeFakeD2(dir, version) {
 }
 
 // Returns a scratch with a diagrams directory, a fake d2 and a temp root for the check.
-function setup({ version = pin.version, sources = { uno: 'a -> b\n', dos: 'c -> d\n' } } = {}) {
+function setup({
+  version = pin.version,
+  tala = true,
+  sources = { uno: 'a -> b\n', dos: 'c -> d\n' }
+} = {}) {
   const base = makeScratch();
   const dir = join(base, 'diagramas');
   const tmp = join(base, 'tmp');
   for (const sub of [dir, tmp]) mkdirSync(sub);
   for (const [name, text] of Object.entries(sources)) writeFileSync(join(dir, name + '.d2'), text);
-  return { base, dir, tmp, d2: writeFakeD2(base, version) };
+  return { base, dir, tmp, d2: writeFakeD2(base, version, tala) };
 }
 
 describe('d2 pin', () => {
@@ -127,6 +136,15 @@ describe('generate', () => {
     expect(existsSync(join(dir, 'uno.svg'))).toBe(false);
   });
 
+  it('writes nothing and explains the problem when d2 has no TALA engine', () => {
+    const { dir, d2, tmp } = setup({ tala: false });
+    expect(() => generate({ dir, d2, version: pin.version, tmp })).toThrow(
+      /d2 has no TALA layout engine.*tooling\/repo-contract\/d2\.json.*Cómo regenerar los diagramas/
+    );
+    expect(existsSync(join(dir, 'uno.svg'))).toBe(false);
+    expect(readdirSync(tmp)).toEqual([]);
+  });
+
   it('names the diagram and shows the d2 error when d2 fails', () => {
     const { dir, d2, tmp } = setup({ sources: { roto: 'BROKEN' } });
     expect(() => generate({ dir, d2, version: pin.version, tmp })).toThrow(
@@ -184,6 +202,13 @@ describe('check', () => {
     const { dir, d2, tmp } = setup({ version: '1.2.3' });
     expect(() => check({ dir, d2, version: pin.version, tmp })).toThrow(/pins "v/);
     expect(readdirSync(dir).sort()).toEqual(['dos.d2', 'uno.d2']);
+  });
+
+  it('fails without a TALA engine, writes nothing and leaves no temporary directory', () => {
+    const { dir, d2, tmp } = setup({ tala: false });
+    expect(() => check({ dir, d2, version: pin.version, tmp })).toThrow(/no TALA layout engine/);
+    expect(readdirSync(dir).sort()).toEqual(['dos.d2', 'uno.d2']);
+    expect(readdirSync(tmp)).toEqual([]);
   });
 
   it('does not change the directory and leaves no temporary directory behind', () => {

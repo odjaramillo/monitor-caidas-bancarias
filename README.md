@@ -416,6 +416,11 @@ SVG.
    versión fijada, y escribe cada `.svg` junto a su fuente.
 3. Versiona el `.d2` y el `.svg` en el mismo PR.
 
+El archivo de la release v0.11.0 trae el motor TALA integrado: `d2 layout` lo lista como `built-in`
+(comprobado el 2026-12-11). El script corre `d2 layout tala` y se detiene con un mensaje claro si la
+`d2` instalada no lo tiene. [PENDIENTE: confirmar en la documentación de d2 los términos de licencia
+del motor TALA; el archivo de la release trae la LICENSE.txt MPL 2.0 y no dice otra cosa.]
+
 El job `checks` del CI instala esa misma versión y corre `pnpm diagramas:check`. Falla si un SVG
 difiere de lo que `d2` escribe desde su fuente, si un `.d2` no tiene `.svg` o si un `.svg` no tiene
 `.d2`, y el mensaje trae el comando para regenerar. `pnpm verify` no lo corre, porque exige `d2`
