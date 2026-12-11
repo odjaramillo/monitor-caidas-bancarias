@@ -6,8 +6,9 @@ vercel_api_token = "REPLACE_WITH_THE_VERCEL_TOKEN"
 render_api_key   = "REPLACE_WITH_THE_RENDER_KEY"
 
 # Account identifiers.
-# vercel_team is optional: leave it commented for a personal account.
-# A project inside a Vercel team needs it: use the team ID (team_...) or the slug.
+# vercel_team is optional: leave it commented when the token already sees the project.
+# Set it (team ID team_... or slug) only if the plan cannot find the project. A team that the token
+# cannot read fails with team_unauthorized.
 # vercel_team     = "team_or_slug"
 render_owner_id = "tea-REPLACE"
 # render_environment_id is optional: set it when the service belongs to a Render environment.

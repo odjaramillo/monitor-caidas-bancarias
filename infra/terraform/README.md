@@ -41,8 +41,9 @@ Si la plataforma ya usa una de estas variables, llena su valor aquí. Si no, el 
 | `turnstile_secret_key`  | `TURNSTILE_SECRET_KEY` en Render                                  | La variable no se define     |
 | `turnstile_site_key`    | `PUBLIC_TURNSTILE_SITE_KEY` en Vercel, solo en Production         | La variable no se define     |
 
-Un proyecto dentro de un equipo de Vercel necesita `vercel_team`. Sin él, el proveedor busca en la cuenta
-personal y no encuentra el proyecto.
+`vercel_team` solo hace falta si el token no ve el proyecto en su cuenta por defecto. Un proyecto dentro de un
+equipo se lee bien sin él, si el token lo alcanza. Si pones un equipo que el token no puede leer, el proveedor
+falla con `team_unauthorized`: en ese caso déjalo vacío.
 
 ## Agregar una plataforma (#64)
 
