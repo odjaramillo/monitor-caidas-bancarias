@@ -13,7 +13,8 @@ The product rules are in `PRODUCT.md`.
 - The screen counts people who report. It never says that a payment arrived or failed, and it never
   says that a bank is down (R4). The only sentences about pairs are the ones of the API.
 - Everything on screen is real data. The screen has no simulated counters and no demo switches.
-- A stale status looks stale: it is grey, hatched and still (see Stale state).
+- A stale status looks stale: an orange note says so, and the content is grey, hatched and still
+  (see Stale state).
 
 ## Palette
 
@@ -22,7 +23,7 @@ The product rules are in `PRODUCT.md`.
 | `--ground`     | `#fbf4e9` | The page. A soft teal glow sits in the top right corner (`#e6f3ea`). |
 | `--sunk`       | `#f2e8d8` | Quiet rows, the segmented control, a disabled button                 |
 | `--card`       | `#ffffff` | Cards, sheets, bubbles                                               |
-| `--ink`        | `#1b2724` | Text, the focus ring, the dark note. 14.1:1 on the ground            |
+| `--ink`        | `#1b2724` | Text, the focus ring. 14.1:1 on the ground                           |
 | `--ink-2`      | `#4b5a56` | Secondary text. 6.6:1 on the ground, 6.0:1 on `--sunk`               |
 | `--line`       | `#e2d4bc` | Decorative lines and swatches. Never the only edge of a control      |
 | `--dash`       | `#bbaa8d` | Dashed outlines of things that wait (empty bubble, disabled button)  |
@@ -30,6 +31,7 @@ The product rules are in `PRODUCT.md`.
 | `--brand`      | `#0d6b63` | The main action, links, checks. White on it is 6.4:1                 |
 | `--brand-d`    | `#0a524c` | Hover of the main action, column codes. 8.3:1 on the ground          |
 | `--brand-soft` | `#d5efe9` | The chosen bank, the chosen problem, the selection colour            |
+| `--stale`      | `#f28c28` | The old-status note. `--ink` text on it is 6.3:1                     |
 
 The logo also uses marigold `#ffd25e` for its small bar. It is used nowhere else.
 
@@ -135,10 +137,10 @@ screen grows for a projector.
 
 ### Stale state
 
-After 2 minutes without a fresh answer (`freshness.ts`) the screen looks old: the pill has a dashed
-border and a crossed-clock icon; a dark note says what happened and offers "Actualizar ahora"; the
-content turns grey with a diagonal hatch and grey borders; the coins on the pipes disappear; and
-the dock turns dark.
+After 3 minutes without a fresh answer (`freshness.ts`) the screen looks old: the pill has a dashed
+border and a crossed-clock icon; an orange note (`--stale`, with `--ink` text) says what happened
+and offers "Actualizar ahora"; the content turns grey with a diagonal hatch and grey borders; the
+coins on the pipes disappear; and the dock turns dark.
 
 ### Report form
 

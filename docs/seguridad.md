@@ -73,7 +73,14 @@ cada una de las cabeceras.
   token en unos 2 s, `POST /reports` respondió `201` con las cabeceras de la API y la pantalla mostró
   «Gracias, recibimos tu reporte.». Sin las cabeceras del sitio, el `POST` también respondió `201`. No
   se ejercitó Sentry, porque la prueba no tenía DSN. Tampoco se probó Vercel: el servidor fue el local.
-  `[PENDIENTE]` Comprobar las cabeceras en un despliegue de Vercel.
+- **Comprobación sobre el despliegue del 2026-12-11.** Se comprobó con una solicitud HEAD a `GET /health`
+  de la API y a `GET /` del sitio. La API respondió `x-content-type-options: nosniff`,
+  `x-frame-options: DENY`, `referrer-policy: no-referrer` y `strict-transport-security: max-age=31536000`.
+  El sitio respondió `x-content-type-options: nosniff`, `x-frame-options: DENY`,
+  `referrer-policy: strict-origin-when-cross-origin`,
+  `strict-transport-security: max-age=63072000; includeSubDomains; preload` y
+  `permissions-policy: camera=(), microphone=(), geolocation=()`. Los valores de la API y los de las cuatro
+  cabeceras de `vercel.json` coinciden con el código. `vercel.json` no fija `Strict-Transport-Security`.
 
 ## Content-Security-Policy: no incluida
 
@@ -110,9 +117,8 @@ probó desde este repositorio.
 - **Lo que sí está en el repositorio.** El rewrite de `/api/status` apunta a una URL `https://`
   (`tooling/repo-contract/vercel-contract.test.js`). Las URL de la API y del sitio de
   `infra/terraform/variables.tf` son `https://`. La API envía `Strict-Transport-Security`.
-- `[PENDIENTE]` Después de un despliegue, comprobar con `curl -sI` sobre `http://` y `https://` de cada
-  host que la redirección y las cabeceras de esta página llegan. No se hizo aquí, porque no se prueba
-  contra producción. Hay que mirar también `GET /api/status` en el sitio: la API envía su propio
+- `[PENDIENTE]` Comprobar con `curl -sI` sobre `http://` de cada host que la redirección llega. La
+  comprobación del 2026-12-11 no la miró. Hay que mirar también `GET /api/status` en el sitio: la API envía su propio
   `Strict-Transport-Security` (un año) y el rewrite podría dejarlo pasar en lugar del de Vercel (dos años).
 
 ## Errores sin detalle
@@ -141,7 +147,8 @@ probó desde este repositorio.
   que la persona puede borrar o inventar ([api](api.md#identificador-del-dispositivo)). Un ataque
   repartido en muchas direcciones solo lo frena Turnstile, y Turnstile no está confirmado en producción.
 - **Sin Content-Security-Policy.** Ver la sección anterior. `[PENDIENTE]`
-- **Las cabeceras no se comprobaron en el despliegue.** Ni las de Vercel ni las de Render. `[PENDIENTE]`
+- **El mensaje fijo de los 5xx no se comprobó en el despliegue.** Solo está en el código y en sus pruebas.
+  `[PENDIENTE]`
 - **`PUBLIC_API_URL` no se valida.** `apiBaseUrl` (`apps/web/src/lib/status.ts`) acepta cualquier URL: nada
   en el código del sitio exige que sea `https://`.
 - **`GET /health` publica el commit desplegado.** El CI lo necesita para distinguir el despliegue nuevo
