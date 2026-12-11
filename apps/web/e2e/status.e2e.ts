@@ -16,34 +16,88 @@ test('the status screen shows the 10 × 10 matrix of bank pairs', async ({ page 
 
 test('a chosen bank shows its entrada and salida and stays in the URL', async ({ page }) => {
   await page.goto('/');
-  const bank = page.getByLabel('Banco', { exact: true });
+  const panel = page.getByRole('region', { name: 'Tu banco' });
 
-  await bank.selectOption('Mercantil');
+  await panel.getByRole('button', { name: 'Elige un banco' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Elige un banco' });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('link', { name: 'Mercantil' }).click();
 
   await expect(page).toHaveURL(/\/\?banco=mercantil$/);
-  const entrada = page.getByRole('region', { name: /^Entrada/ });
-  const salida = page.getByRole('region', { name: /^Salida/ });
-  await expect(entrada.getByRole('listitem')).toHaveCount(9);
-  await expect(salida.getByRole('listitem')).toHaveCount(9);
-  await expect(entrada.getByRole('listitem').first()).toContainText('→ Mercantil');
-  await expect(salida.getByRole('listitem').first()).toContainText('Mercantil →');
+  await expect(sheet).toBeHidden();
+  await expect(panel.getByRole('heading', { level: 3, name: 'Mercantil' })).toBeVisible();
+  // The nine other banks of the entrada: one is the open pair, the other eight are rows.
+  await expect(panel.getByRole('listitem')).toHaveCount(9);
+  await expect(panel.getByRole('heading', { level: 4 })).toContainText('→ Mercantil');
   // The status stays on screen while the bank changes: no loading state.
   await expect(page.getByText('Cargando estado…')).toHaveCount(0);
 
+  await panel.getByText('Salida', { exact: true }).click();
+  await expect(panel.getByText('Pagos que salen de Mercantil')).toBeVisible();
+  await expect(panel.getByRole('listitem')).toHaveCount(9);
+  await expect(panel.getByRole('heading', { level: 4 })).toContainText('Mercantil →');
+
   // A reload, or the same link on another phone, shows the same bank.
   await page.reload();
-  await expect(bank).toHaveValue('mercantil');
+  await expect(panel.getByRole('heading', { level: 3, name: 'Mercantil' })).toBeVisible();
 
   // A tap on a row of the matrix chooses that bank.
   await page.getByRole('rowheader', { name: 'Banesco' }).getByRole('link').click();
   await expect(page).toHaveURL(/\/\?banco=banesco#tu-banco$/);
-  await expect(bank).toHaveValue('banesco');
+  await expect(panel.getByRole('heading', { level: 3, name: 'Banesco' })).toBeVisible();
 });
 
 test('an unknown bank in the URL asks to choose a bank', async ({ page }) => {
   await page.goto('/?banco=nope');
 
   await expect(page.getByText('Elige tu banco')).toBeVisible();
-  await expect(page.getByLabel('Banco', { exact: true })).toHaveValue('');
+  await expect(page.getByRole('radio')).toHaveCount(0);
   await expect(page.getByRole('table', { name: 'Todos los pares' })).toBeVisible();
+});
+
+test('the bank is remembered on this device, and a link with a bank always wins', async ({
+  page
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Elige un banco' }).click();
+  await page
+    .getByRole('dialog', { name: 'Elige un banco' })
+    .getByRole('link', { name: 'Bancaribe' })
+    .click();
+  await expect(page).toHaveURL(/\/\?banco=bancaribe$/);
+
+  // The next visit has no ?banco=, so it opens on the remembered bank and puts it in the URL.
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/\?banco=bancaribe$/);
+  const panel = page.getByRole('region', { name: 'Tu banco' });
+  await expect(panel.getByRole('heading', { level: 3, name: 'Bancaribe' })).toBeVisible();
+
+  // A shared link shows its own bank, and does not replace the remembered one.
+  await page.goto('/?banco=exterior');
+  await expect(panel.getByRole('heading', { level: 3, name: 'Banco Exterior' })).toBeVisible();
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/\?banco=bancaribe$/);
+});
+
+test('a bank of the list opens as a pair that can be reported or shown to the customer', async ({
+  page
+}) => {
+  await page.goto('/?banco=banesco');
+  const panel = page.getByRole('region', { name: 'Tu banco' });
+
+  // Any pair of the entrada: tap its row and it opens in place, with its sentence.
+  await panel.getByRole('button', { name: /Banco Plaza/ }).click();
+  const pair = panel.getByRole('group', { name: 'Pago de Banco Plaza a Banesco' });
+  await expect(pair).toBeVisible();
+  await expect(pair).toBeFocused();
+  await expect(pair.getByRole('heading', { level: 4 })).toHaveText('Banco Plaza → Banesco');
+
+  // The sheet for the customer says the same sentence in big letters. Escape closes it.
+  await pair.getByRole('button', { name: 'Mostrar al cliente' }).click();
+  const show = page.getByRole('dialog', { name: 'Banco Plaza → Banesco' });
+  await expect(show).toBeVisible();
+  await expect(show.getByText(/ en los últimos 15 minutos$/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(show).toBeHidden();
+  await expect(pair.getByRole('button', { name: 'Mostrar al cliente' })).toBeFocused();
 });

@@ -3,6 +3,7 @@ import { writable } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BankId } from '#lib/banks.js';
 import { fullStatus } from '#lib/status-fixture.js';
+import { textOf, withoutComments } from '#lib/test-html.js';
 import { buildStatusView, MESSAGES, type StatusPageData, type StatusScreen } from '#lib/status.js';
 import Page from './+page.svelte';
 import { load, ssr } from './+page.js';
@@ -26,7 +27,8 @@ function renderPage(state: StatusPageData, banco?: BankId) {
   const screen = { subscribe: writable(state).subscribe, refresh: vi.fn(async () => {}) };
   // A variable, not an object literal, so the test does not depend on every prop SvelteKit adds.
   const props = { data: { screen, banco }, params: {}, form: null };
-  return render(Page, { props });
+  const { body, head } = render(Page, { props });
+  return { body: withoutComments(body), head };
 }
 
 function loadAt(url: string) {
@@ -36,19 +38,11 @@ function loadAt(url: string) {
   };
 }
 
-// The text of the page, without tags, comments and extra spaces.
-function text(html: string): string {
-  return html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ');
-}
-
-// The text of each list item inside the element that has this id.
+// The text of each list item of the section that has this heading id.
 function itemsOf(body: string, id: string): string[] {
   const start = body.indexOf(`id="${id}"`);
   const section = body.slice(start, body.indexOf('</section>', start));
-  return [...section.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((match) => text(match[1]).trim());
+  return [...section.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((match) => textOf(match[1]));
 }
 
 beforeEach(() => {
@@ -99,14 +93,18 @@ describe('status page load', () => {
 });
 
 describe('status page', () => {
-  it('shows the loading state and the report button while the status loads', () => {
+  it('shows the loading state, with a hint and the report button, while the status loads', () => {
     const { body } = renderPage({ state: 'loading' });
 
     expect(body).toMatch(/<h1[^>]*>Monitor de caídas bancarias<\/h1>/);
     expect(body).toMatch(/<p[^>]*role="status"[^>]*>Cargando estado…<\/p>/);
+    expect(textOf(body)).toContain('La primera carga puede tardar unos segundos.');
     expect(body).toContain('href="/reportar"');
     expect(body).not.toContain('Reintentar');
     expect(body).not.toContain('Actualizado');
+    // The two bubbles and the skeleton are only a drawing for a screen reader.
+    expect(body).toMatch(/<div class="wait[^"]*" aria-hidden="true">/);
+    expect(body).toMatch(/<div class="skel[^"]*" aria-hidden="true">/);
   });
 
   it('shows the error as an alert with a retry button and the report button', () => {
@@ -116,7 +114,7 @@ describe('status page', () => {
     expect(body).toMatch(
       /<p[^>]*role="alert"[^>]*>No pudimos cargar el estado\. Intenta de nuevo\.<\/p>/
     );
-    expect(body).toMatch(/<button[^>]*type="button"[^>]*>Reintentar<\/button>/);
+    expect(body).toMatch(/<button[^>]*type="button"[^>]*>[\s\S]*Reintentar<\/button>/);
     expect(body).not.toContain('<table');
     expect(body).toContain('href="/reportar"');
   });
@@ -125,16 +123,30 @@ describe('status page', () => {
     const { body } = renderPage({ state: 'computing' });
 
     expect(body).toMatch(new RegExp(`<p[^>]*role="status"[^>]*>${MESSAGES.computing}</p>`));
-    expect(body).toMatch(/<button[^>]*>Reintentar<\/button>/);
+    expect(body).toMatch(/<button[^>]*>[\s\S]*Reintentar<\/button>/);
     expect(body).toContain('href="/reportar"');
   });
 
-  it('says how old the status is in the top bar', () => {
+  it('says how old the status is and the window of the count, in the header', () => {
     const { body, head } = renderPage({ state: 'ok', view: withAlerts });
 
     expect(head).toContain('<title>Monitor de caídas bancarias</title>');
-    expect(text(body)).toContain('Actualizado hace 20 s');
+    expect(textOf(body)).toContain('Actualizado hace 20 s');
+    expect(textOf(body)).toContain('Datos de los últimos 15 minutos');
     expect(body).toContain('datetime="2026-10-28T14:05:30.000Z"');
+    expect(body).not.toMatch(/class="fresh[^"]*\bold\b/);
+    expect(body).not.toContain(MESSAGES.stale);
+  });
+
+  it('puts "Tu banco" first, then the pairs with reports, then the matrix', () => {
+    const { body } = renderPage({ state: 'ok', view: withAlerts }, 'mercantil');
+
+    const bank = body.indexOf('id="h-bank"');
+    const now = body.indexOf('id="h-now"');
+    const all = body.indexOf('id="h-all"');
+    expect(bank).toBeGreaterThan(0);
+    expect(now).toBeGreaterThan(bank);
+    expect(all).toBeGreaterThan(now);
   });
 
   it('lists the pairs with reports first, the most severe first, with the level as text', () => {
@@ -151,7 +163,7 @@ describe('status page', () => {
     expect(alerts[1]).toContain('Banco de Venezuela → Mercantil');
     expect(alerts[1]).toContain('Posibles problemas');
     expect(alerts[2]).toContain('Mercantil → Banco Nacional de Crédito');
-    expect(text(body)).toContain('Los otros 97 pares están en nivel normal');
+    expect(textOf(body)).toContain('Los otros 97 pares están en nivel normal');
     expect(body).not.toContain('role="alert"');
     expect(body).not.toContain(MESSAGES.stale);
   });
@@ -160,65 +172,66 @@ describe('status page', () => {
     const { body } = renderPage({ state: 'ok', view: allNormal });
 
     expect(itemsOf(body, 'h-now')).toEqual([]);
-    expect(text(body)).toContain(MESSAGES.noAlerts);
-    expect(text(body)).toContain('Los 100 pares están en nivel normal');
+    expect(textOf(body)).toContain(MESSAGES.noAlerts);
+    expect(textOf(body)).toContain('Los 100 pares están en nivel normal');
   });
 
-  it('asks for a bank, and offers the 10 banks in one list, none chosen yet', () => {
+  it('says nothing about a quiet rest when there is no normal pair', () => {
+    const only = buildStatusView({
+      ...fullStatus({ 'banesco-mercantil': ['muchos_reportes', 12] }),
+      pairs: fullStatus({ 'banesco-mercantil': ['muchos_reportes', 12] }).pairs.filter(
+        (pair) => pair.level !== 'normal'
+      )
+    });
+
+    const { body } = renderPage({ state: 'ok', view: only });
+
+    expect(itemsOf(body, 'h-now')).toHaveLength(1);
+    expect(body).not.toContain('class="quiet');
+  });
+
+  it('asks for a bank while the link names none, and offers the 10 banks in the sheet', () => {
     const { body } = renderPage({ state: 'ok', view: withAlerts });
 
     expect(body).toMatch(/<h2[^>]*>Tu banco<\/h2>/);
-    expect(body).toMatch(/<label[^>]*for="banco"[^>]*>/);
-    expect(body.match(/<select/g)).toHaveLength(1);
-    expect(body.match(/<option value="[a-z]+"/g)).toHaveLength(10);
-    expect(body).not.toMatch(/<option value="[a-z]+"[^>]*selected/);
-    expect(text(body)).toContain('Elige tu banco');
-    expect(body).not.toMatch(/<h3[^>]*>Entrada/);
+    expect(textOf(body)).toContain('Elige tu banco');
+    expect(body.match(/<dialog /g)).toHaveLength(1);
+    expect(body.match(/href="\?banco=[a-z]+"/g)).toHaveLength(10);
+    expect(body).not.toContain('type="radio"');
   });
 
-  it('shows the bank of ?banco=, with its entrada and salida pairs and a summary of each', () => {
+  it('shows the bank of ?banco= with its entrada, and the most severe pair open', () => {
     const { body } = renderPage({ state: 'ok', view: withAlerts }, 'mercantil');
-    const page = text(body);
+    const page = textOf(body);
 
-    expect(body).toMatch(/<option value="mercantil"[^>]*selected/);
+    expect(body).toMatch(/<h3[^>]*>Mercantil<\/h3>/);
     expect(page).toContain('Pagos de los últimos 15 minutos');
+    expect(page).toContain('Pagos que llegan a Mercantil');
     expect(page).toContain('2 de 9 bancos tienen reportes enviando a Mercantil');
-    expect(page).toContain('1 de 9 bancos tiene reportes recibiendo de Mercantil');
-    const entrada = itemsOf(body, 'h-entrada');
-    const salida = itemsOf(body, 'h-salida');
-    expect(entrada).toHaveLength(9);
-    expect(salida).toHaveLength(9);
-    expect(entrada[0]).toContain('Banesco → Mercantil');
-    expect(entrada[0]).toContain('Muchos reportes');
-    expect(entrada[1]).toContain('Banco de Venezuela → Mercantil');
-    expect(entrada[2]).toContain('Normal');
-    expect(entrada[2]).not.toContain('reportan problemas');
-    expect(salida[0]).toContain('Mercantil → Banco Nacional de Crédito');
-    expect(salida[0]).toContain('3 personas reportan problemas');
+    expect(page).toContain('Entrada Muchos reportes');
+    expect(page).toContain('Salida Posibles problemas');
+    expect(body).toMatch(/<h4 class="rt[^"]*">Banesco → Mercantil<\/h4>/);
+    expect(body).toContain('href="/reportar?de=banesco&amp;a=mercantil"');
+    // The sheet to change bank, and the sheet for the customer.
+    expect(body.match(/<dialog /g)).toHaveLength(2);
   });
 
-  it('draws the 10 × 10 matrix as a table, with the level of each cell as text', () => {
+  it('rings the open pair in the matrix and marks the bank, as the panel shows them', () => {
+    const { body } = renderPage({ state: 'ok', view: withAlerts }, 'mercantil');
+
+    expect(body.match(/<td[^>]*class="[^"]*\bpick\b/g)).toHaveLength(1);
+    expect(body.match(/<tr[^>]*class="[^"]*\bsel\b/g)).toHaveLength(1);
+    expect(body.match(/aria-current="true"/g)).toHaveLength(3);
+  });
+
+  it('draws the matrix with the level of each cell as text, and a link to each bank', () => {
     const { body } = renderPage({ state: 'ok', view: withAlerts }, 'mercantil');
 
     expect(body).toMatch(/<h2[^>]*id="h-all"[^>]*>/);
-    expect(body.match(/<th[^>]*scope="col"/g)).toHaveLength(11);
-    expect(body.match(/<th[^>]*scope="row"/g)).toHaveLength(10);
     expect(body.match(/<td/g)).toHaveLength(100);
-    expect(text(body)).toContain('Banesco → Mercantil: 12 reportes, Muchos reportes');
-    expect(text(body)).toContain('Banco Plaza → Banco Nacional de Crédito: 1 reporte, Normal');
-    expect(body.match(/Mismo banco/g)).toHaveLength(10);
-    // A tap on a row, a column or a cell chooses that bank.
+    expect(textOf(body)).toContain('Banesco → Mercantil: 12 reportes, Muchos reportes');
+    expect(textOf(body)).toContain('Banco Plaza → Banco Nacional de Crédito: 1 reporte, Normal');
     expect(body).toContain('href="?banco=banesco#tu-banco"');
-    // The chosen bank is marked in its row and its column.
-    expect(body.match(/<a[^>]*aria-current="true"[^>]*>/g)).toHaveLength(2);
-  });
-
-  it('marks a pair that the API did not send as without data', () => {
-    const view = { ...withAlerts, all: withAlerts.all.filter((p) => p.key !== 'bnc-plaza') };
-
-    const { body } = renderPage({ state: 'ok', view });
-
-    expect(text(body)).toContain('Banco Nacional de Crédito → Banco Plaza: sin datos');
   });
 
   it('keeps the status on screen and only warns when it is 2 minutes old', () => {
@@ -228,11 +241,23 @@ describe('status page', () => {
     vi.setSystemTime(updatedAtMs + 121_000);
     const { body } = renderPage({ state: 'ok', view: withAlerts });
 
-    expect(text(body)).toContain(MESSAGES.stale);
-    expect(text(body)).toContain('Son de las 10:05');
-    expect(text(body)).toContain('Actualizado hace 2 min');
-    expect(body).toMatch(/<button[^>]*>Actualizar ahora<\/button>/);
+    expect(textOf(body)).toContain(MESSAGES.stale);
+    expect(textOf(body)).toContain('Son de las 10:05');
+    expect(textOf(body)).toContain('Actualizado hace 2 min');
+    expect(textOf(body)).toContain('Datos de las 10:05');
+    expect(textOf(body)).not.toContain('Datos de los últimos 15 minutos');
+    expect(body).toMatch(/class="fresh[^"]*\bold\b/);
+    expect(body).toMatch(/class="dock[^"]*\bold\b/);
+    expect(body).toMatch(/<button[^>]*>[\s\S]*Actualizar ahora<\/button>/);
     expect(itemsOf(body, 'h-now')).toHaveLength(3);
+  });
+
+  it('shows the same note in the sheet for the customer when the status is old', () => {
+    vi.setSystemTime(updatedAtMs + 300_000);
+
+    const { body } = renderPage({ state: 'ok', view: withAlerts }, 'mercantil');
+
+    expect(body.match(new RegExp(MESSAGES.stale, 'g'))).toHaveLength(2);
   });
 
   it('shows one plain message when the API sends no pairs', () => {
@@ -243,7 +268,7 @@ describe('status page', () => {
     expect(body).toContain(MESSAGES.empty);
     expect(body).not.toContain('<table');
     expect(body).not.toContain('Tu banco');
-    expect(text(body)).toContain('Actualizado hace 20 s');
+    expect(textOf(body)).toContain('Actualizado hace 20 s');
     expect(body).toContain('href="/reportar"');
   });
 
@@ -260,7 +285,7 @@ describe('status page', () => {
 
     for (const { body } of pages) {
       // The product name is the only place where the word may appear.
-      const words = text(body).replaceAll('Monitor de caídas bancarias', '');
+      const words = textOf(body).replaceAll('Monitor de caídas bancarias', '');
       expect(words).not.toMatch(/caíd/i);
     }
   });

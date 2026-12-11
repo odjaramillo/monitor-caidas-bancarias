@@ -37,7 +37,7 @@
   </a>
 </header>
 
-<main class="page narrow">
+<main id="main" class="page narrow">
   <h1>Reportar un problema</h1>
 
   <!-- The invisible check of Turnstile draws here. It stays out of the way, and it outlives the form. -->

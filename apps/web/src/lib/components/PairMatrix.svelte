@@ -198,7 +198,8 @@
     writing-mode: vertical-rl;
   }
 
-  tbody tr:nth-child(even) > :not(.diag) {
+  /* Zebra rows. The chosen row and column are left out, so their band wins without !important. */
+  tbody tr:nth-child(even):not(.sel) > :not(.diag, .sel) {
     background: rgb(242 232 216 / 45%);
   }
 

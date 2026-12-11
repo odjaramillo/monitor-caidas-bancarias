@@ -36,7 +36,7 @@ test('a report sent from /reportar appears on the status screen', async ({ page 
   // The window of 15 minutes can drop older reports at any moment, so the total is not fixed.
   // So the test waits for a count that started after the report was saved: it holds the report.
   // The worker counts again every second. Each attempt reloads the screen to ask for the status.
-  // The screen opens on Bancamiga, so the pair is in its salida.
+  // The screen opens on Bancamiga, so the pair is in its salida: the panel opens that list.
   // In CI the database is new, and no other test reports on Bancamiga → Banco Plaza. So there
   // a count of at least 1 comes from this report. A local rerun can find older reports there.
   await expect(async () => {
@@ -47,11 +47,15 @@ test('a report sent from /reportar appears on the status screen', async ({ page 
     const reports = pair?.reports ?? 0;
     const who = reports === 1 ? '1 persona reporta' : `${reports} personas reportan`;
 
-    const salida = page.getByRole('region', { name: /^Salida/ });
-    const item = salida.getByRole('listitem').filter({ hasText: 'Bancamiga → Banco Plaza' });
+    const panel = page.getByRole('region', { name: 'Tu banco' });
+    await panel.getByText('Salida', { exact: true }).click();
+    // The pair is the open one, or a row that opens it. The row is a button with the bank name.
+    const row = panel.getByRole('button', { name: /Banco Plaza/ });
+    if (await row.isVisible()) await row.click();
     // An exact match, so "2 personas reportan" never matches "12 personas reportan".
+    const open = panel.getByRole('group', { name: 'Pago de Bancamiga a Banco Plaza' });
     await expect(
-      item.getByText(
+      open.getByText(
         `${who} problemas con pagos de Bancamiga a Banco Plaza en los últimos 15 minutos`,
         { exact: true }
       )
