@@ -200,8 +200,7 @@ Qué decir: "los reportes no se pierden, están en PostgreSQL. El estado es deri
 desde la base en su primera pasada. Mientras no termina, `GET /status` responde 503 con `no-store` y la CDN no
 guarda ese 503". En producción, esto es lo que pasa cuando Render reinicia o duerme el contenedor.
 
-[PENDIENTE: el aviso naranja de estado viejo en la pantalla, a los 3 minutos, es #26 y todavía no está
-integrado. Hoy la pantalla no avisa que el estado está atrasado.]
+Si el estado envejece, a los 3 minutos la pantalla muestra una nota naranja con «Estos datos pueden estar desactualizados.», la hora de los datos y un botón para consultar de nuevo (#26, #165).
 
 ### Fallo 4. La API de Render duerme
 

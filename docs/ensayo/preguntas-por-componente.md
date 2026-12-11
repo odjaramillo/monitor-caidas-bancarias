@@ -131,8 +131,7 @@ R. Hay dos casos. Si una pasada falla (por ejemplo, la base no responde), el wor
 pasada reintenta. Si el proceso entero termina, todo se reinicia: el estado se pierde y `GET /status`
 responde 503 (sin caché) hasta que termina la primera pasada; los reportes siguen en PostgreSQL.
 No hay un worker que pueda caer solo, porque corre dentro del proceso de la API.
-[PENDIENTE: el aviso de estado viejo en la pantalla (a los 3 minutos) está en #26 y todavía no está
-integrado.] Fuente: `apps/api/src/status-worker.ts`, [arquitectura](../arquitectura.md#si-algo-falla).
+A los 3 minutos, la pantalla muestra una nota naranja con «Estos datos pueden estar desactualizados.» (#26, #165). Fuente: `apps/api/src/status-worker.ts`, [arquitectura](../arquitectura.md#si-algo-falla).
 
 **¿Qué pasa si una pasada tarda más que el intervalo?**
 R. No se apilan: un tick se salta mientras otra pasada sigue en curso. Fuente: `status-worker.ts`.
@@ -309,4 +308,3 @@ ensayo se abre como issue (ver el [README del ensayo](README.md)).
 3. ¿Cuántos reportes por segundo aguanta una instancia? Depende de #45 y #36.
 4. ¿Qué hace la API si Turnstile no responde? Depende de #27.
 5. ¿Una caída de la API avisa al equipo? Falta la prueba de #43.
-6. ¿Qué ve la persona si el worker se atrasa? El aviso a los 3 minutos es #26.

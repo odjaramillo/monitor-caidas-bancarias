@@ -38,14 +38,14 @@ La línea base es el promedio de reportes por ventana de 15 minutos a esa hora d
 
 La pantalla tiene tres bloques. «Tu banco» muestra los pagos de entrada (los que llegan al banco) y de salida (los que salen de él), cada uno con su nivel. «Con reportes ahora» lista los pares que no están en nivel normal. «Todos los pares» es la matriz de 10 × 10. El banco elegido queda en `?banco=`, así que un enlace abre el mismo banco en otro teléfono ([README](../../README.md#qué-hace-el-mvp)).
 
-El estado se pide al abrir y cada 30 segundos con la pestaña visible ([`status.ts`](../../apps/web/src/lib/status.ts)). Si tiene más de 2 minutos, la pantalla avisa que los datos pueden estar desactualizados ([`freshness.ts`](../../apps/web/src/lib/freshness.ts)). El texto de cada par dice «N personas reportan problemas con pagos de {origen} a {destino} en los últimos 15 minutos» ([api](../api.md#el-texto-de-message-r4)).
+El estado se pide al abrir y cada 30 segundos con la pestaña visible ([`status.ts`](../../apps/web/src/lib/status.ts)). Si tiene más de 3 minutos, la pantalla muestra una nota naranja que avisa que los datos pueden estar desactualizados ([`freshness.ts`](../../apps/web/src/lib/freshness.ts)). El texto de cada par dice «N personas reportan problemas con pagos de {origen} a {destino} en los últimos 15 minutos» ([api](../api.md#el-texto-de-message-r4)).
 
 ### Cuando algo falla
 
 | Qué falla                  | Qué pasa                                                                                                                                     |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | PostgreSQL                 | `POST /reports` responde 503 y el formulario pide intentar de nuevo. `GET /status` sirve el último estado                                    |
-| El worker                  | La API sigue sirviendo el último estado y, a los 2 minutos, la pantalla avisa que puede estar desactualizado                                 |
+| El worker                  | La API sigue sirviendo el último estado y, a los 3 minutos, la pantalla avisa que puede estar desactualizado                                 |
 | Turnstile                  | Si Cloudflare no responde, el reporte pasa con un límite por IP más bajo (`RATE_LIMIT_FALLBACK_IP_MAX`, 10 por defecto) y la API lo registra |
 | Redis, si estuviera activo | Los límites pasan a la memoria de la API, con el mismo límite por IP más bajo (D27). Producción no usa Redis                                 |
 | Abuso                      | 1 reporte por dispositivo, par y 15 minutos y 60 por IP en la misma ventana. Al pasarlos, 429 con `Retry-After`                              |
@@ -70,7 +70,6 @@ El registro de requisitos repite la lista de exclusiones ([requisitos](../requis
 - Activar y probar Turnstile en producción (R5). [PENDIENTE: claves en Render y Vercel y una prueba de punta a punta]
 - Los totales por hora y el borrado a los 30 días. [PENDIENTE: #39 no está integrado en `main`]
 - Medir el tiempo de respuesta contra la versión desplegada (R7). [PENDIENTE: ningún issue lo cubre todavía]
-- Confirmar el aviso de datos desactualizados: el issue #26 pedía 3 minutos y naranja, y la pantalla usa 2 minutos. [PENDIENTE: decisión en #26]
 
 ## Casos de uso principales
 
