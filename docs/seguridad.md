@@ -112,7 +112,8 @@ probó desde este repositorio.
   `infra/terraform/variables.tf` son `https://`. La API envía `Strict-Transport-Security`.
 - `[PENDIENTE]` Después de un despliegue, comprobar con `curl -sI` sobre `http://` y `https://` de cada
   host que la redirección y las cabeceras de esta página llegan. No se hizo aquí, porque no se prueba
-  contra producción.
+  contra producción. Hay que mirar también `GET /api/status` en el sitio: la API envía su propio
+  `Strict-Transport-Security` (un año) y el rewrite podría dejarlo pasar en lugar del de Vercel (dos años).
 
 ## Errores sin detalle
 
