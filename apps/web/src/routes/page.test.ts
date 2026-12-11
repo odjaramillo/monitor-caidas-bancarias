@@ -234,16 +234,16 @@ describe('status page', () => {
     expect(body).toContain('href="?banco=banesco#tu-banco"');
   });
 
-  it('keeps the status on screen and only warns when it is 2 minutes old', () => {
-    vi.setSystemTime(updatedAtMs + 120_000);
+  it('keeps the status on screen and only warns when it is 3 minutes old', () => {
+    vi.setSystemTime(updatedAtMs + 180_000);
     expect(renderPage({ state: 'ok', view: withAlerts }).body).not.toContain(MESSAGES.stale);
 
-    vi.setSystemTime(updatedAtMs + 121_000);
+    vi.setSystemTime(updatedAtMs + 180_001);
     const { body } = renderPage({ state: 'ok', view: withAlerts });
 
     expect(textOf(body)).toContain(MESSAGES.stale);
     expect(textOf(body)).toContain('Son de las 10:05');
-    expect(textOf(body)).toContain('Actualizado hace 2 min');
+    expect(textOf(body)).toContain('Actualizado hace 3 min');
     expect(textOf(body)).toContain('Datos de las 10:05');
     expect(textOf(body)).not.toContain('Datos de los últimos 15 minutos');
     expect(body).toMatch(/class="fresh[^"]*\bold\b/);

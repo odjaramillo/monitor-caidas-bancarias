@@ -70,7 +70,7 @@
 
 {#if view && stale}
   <div class="wrap">
-    <!-- Old data must look old (S5): a dark note under the header, with a way to ask again. -->
+    <!-- Old data must look old (S5): an orange note under the header, with a way to ask again. -->
     <div class="stale-note" role="status">
       <h2><Icon name="stale" />{MESSAGES.stale}</h2>
       <p>Son de las {view.updatedAt}. La página vuelve a consultar cada 30 segundos.</p>
@@ -216,15 +216,15 @@
     font-size: 0.8125rem;
   }
 
-  /* An old status: a dark note with the way to ask again. */
+  /* An old status after 3 minutes: an orange note with the way to ask again. */
   .stale-note {
     display: grid;
     gap: 0.625rem;
     padding: 1.125rem;
     margin-bottom: 1.25rem;
     border-radius: 1.5rem;
-    background: var(--ink);
-    color: #fff;
+    background: var(--stale);
+    color: var(--ink);
   }
 
   .stale-note h2 {
@@ -243,14 +243,14 @@
   }
 
   .stale-note p {
-    color: #e6e2d8;
+    color: var(--ink);
     font-size: 0.9375rem;
   }
 
   .stale-note .btn-soft {
     justify-self: start;
     min-height: 3rem;
-    border-color: #fff;
+    border-color: var(--ink);
   }
 
   /* The main content. On a phone it is one column: "Tu banco" first, because it is the answer. */

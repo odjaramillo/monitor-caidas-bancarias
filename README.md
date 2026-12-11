@@ -54,10 +54,9 @@ primeros van lado a lado y la matriz queda debajo.
 
 La pantalla pide el estado al abrirse y otra vez cada 30 segundos, mientras la pestaña está visible,
 sin borrar lo que ya muestra. Arriba dice hace cuánto se actualizó. Si el estado tiene más de
-2 minutos, aparece el aviso «Estos datos pueden estar desactualizados.» con la hora de los datos y
-un botón para consultar de nuevo, y la pantalla se ve en gris. El issue #26 pedía el aviso a los
-3 minutos y en naranja, y sigue abierto: [PENDIENTE] confirmar los 2 minutos y la banda oscura
-(#26). El diseño está en [`apps/web/DESIGN.md`](apps/web/DESIGN.md).
+3 minutos, aparece una nota naranja con el aviso «Estos datos pueden estar desactualizados.», la hora
+de los datos y un botón para consultar de nuevo, y el resto de la pantalla se ve en gris (#26, #165).
+El diseño está en [`apps/web/DESIGN.md`](apps/web/DESIGN.md).
 
 | Nivel                | Reportes en 15 minutos (D19) | Con 3 días de historial (D20)  |
 | -------------------- | ---------------------------- | ------------------------------ |
