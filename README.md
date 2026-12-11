@@ -38,7 +38,9 @@ app del banco eso no se distingue. Los incidentes y sus fuentes están en la
 
 Quien paga o cobra reporta en un toque qué falló: banco de origen, banco de destino y qué pasó.
 No necesita cuenta. Cada 30 segundos, el worker cuenta los reportes de los últimos 15 minutos y le
-da un nivel a cada uno de los 100 pares origen → destino. La pantalla de estado muestra los 100.
+da un nivel a cada uno de los 100 pares origen → destino. La pantalla de estado muestra los 100:
+primero los pares de tu banco, con lo que entra y lo que sale, y después la matriz de 10 × 10. Su
+diseño está en [`apps/web/DESIGN.md`](apps/web/DESIGN.md).
 
 | Nivel                | Reportes en 15 minutos (D19) | Con 3 días de historial (D20)  |
 | -------------------- | ---------------------------- | ------------------------------ |
