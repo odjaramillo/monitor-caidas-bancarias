@@ -3,7 +3,7 @@ export const DEVICE_ID_KEY = 'mcb-device-id';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-type DeviceStorage = Pick<Storage, 'getItem' | 'setItem'>;
+export type DeviceStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 // Stands in when the browser gives no storage (server rendering, tests).
 const NO_STORAGE: DeviceStorage = {
@@ -17,7 +17,7 @@ const NO_STORAGE: DeviceStorage = {
 let memoryId: string | undefined;
 
 // Reading localStorage throws in some private modes and does not exist while the server renders.
-function browserStorage(): DeviceStorage {
+export function browserStorage(): DeviceStorage {
   try {
     return localStorage ?? NO_STORAGE;
   } catch {

@@ -36,7 +36,7 @@ test('a report sent from /reportar appears on the status screen', async ({ page 
   // The window of 15 minutes can drop older reports at any moment, so the total is not fixed.
   // So the test waits for a count that started after the report was saved: it holds the report.
   // The worker counts again every second. Each attempt reloads the screen to ask for the status.
-  // The screen opens on Bancamiga, so the pair is in its salida.
+  // The screen opens on Bancamiga, so the pair is in its salida: the panel opens that list.
   // In CI the database is new, and no other test reports on Bancamiga → Banco Plaza. So there
   // a count of at least 1 comes from this report. A local rerun can find older reports there.
   await expect(async () => {
@@ -47,11 +47,15 @@ test('a report sent from /reportar appears on the status screen', async ({ page 
     const reports = pair?.reports ?? 0;
     const who = reports === 1 ? '1 persona reporta' : `${reports} personas reportan`;
 
-    const salida = page.getByRole('region', { name: /^Salida/ });
-    const item = salida.getByRole('listitem').filter({ hasText: 'Bancamiga → Banco Plaza' });
+    const panel = page.getByRole('region', { name: 'Tu banco' });
+    await panel.getByText('Salida', { exact: true }).click();
+    // The pair is the open one, or a row that opens it. The row is a button with the bank name.
+    const row = panel.getByRole('button', { name: /Banco Plaza/ });
+    if (await row.isVisible()) await row.click();
     // An exact match, so "2 personas reportan" never matches "12 personas reportan".
+    const open = panel.getByRole('group', { name: 'Pago de Bancamiga a Banco Plaza' });
     await expect(
-      item.getByText(
+      open.getByText(
         `${who} problemas con pagos de Bancamiga a Banco Plaza en los últimos 15 minutos`,
         { exact: true }
       )
@@ -86,4 +90,44 @@ test('answers chosen before the JavaScript arrives are kept', async ({ page }) =
   await expect(origin).toHaveValue('banesco');
   await expect(destination).toHaveValue('mercantil');
   await expect(type).toBeChecked();
+});
+
+test('the report button of an open pair arrives with both banks chosen', async ({ page }) => {
+  await page.goto('/?banco=banesco');
+  const panel = page.getByRole('region', { name: 'Tu banco' });
+  await panel.getByRole('button', { name: /Banco Plaza/ }).click();
+  await panel.getByRole('link', { name: 'Reportar este par' }).click();
+
+  await expect(page).toHaveURL(/\/reportar\?de=plaza&a=banesco$/);
+  await expect(page.getByLabel('¿De qué banco sale el pago?')).toHaveValue('plaza');
+  await expect(page.getByLabel('¿A qué banco llega el pago?')).toHaveValue('banesco');
+  // Only the problem is left: the focus waits on its first answer, and the page says so.
+  await expect(page.getByLabel('El pago no sale')).toBeFocused();
+  await expect(page.getByText('Falta elegir qué pasó.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enviar reporte' })).toBeDisabled();
+
+  await page.getByLabel('Sale pero no llega').check();
+  await expect(page.getByRole('button', { name: 'Enviar reporte' })).toBeEnabled();
+});
+
+test('the swap button changes origin and destination, and the thanks repeat the pair', async ({
+  page
+}) => {
+  await page.goto('/reportar');
+  await page.getByLabel('¿De qué banco sale el pago?').selectOption('Banesco');
+  await page.getByLabel('¿A qué banco llega el pago?').selectOption('Mercantil');
+  await page.getByRole('button', { name: 'Invertir origen y destino' }).click();
+
+  await expect(page.getByLabel('¿De qué banco sale el pago?')).toHaveValue('mercantil');
+  await expect(page.getByLabel('¿A qué banco llega el pago?')).toHaveValue('banesco');
+
+  await page.getByLabel('La app da error').check();
+  await page.getByRole('button', { name: 'Enviar reporte' }).click();
+  await expect(page.getByRole('status')).toHaveText('Gracias, recibimos tu reporte.');
+  await expect(page.getByText('Mercantil → Banesco · La app da error')).toBeVisible();
+
+  // After "Enviar otro reporte" the form is empty again.
+  await page.getByRole('button', { name: 'Enviar otro reporte' }).click();
+  await expect(page.getByLabel('¿De qué banco sale el pago?')).toHaveValue('');
+  await expect(page.getByText('Falta elegir el banco de origen.')).toBeVisible();
 });

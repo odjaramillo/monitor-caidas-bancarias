@@ -1,13 +1,22 @@
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
-import { DEFAULT_RATE_LIMIT_IP_MAX, DEFAULT_RATE_LIMIT_WINDOW_SECONDS } from './config.js';
+import {
+  DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX,
+  DEFAULT_RATE_LIMIT_IP_MAX,
+  DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
+  type MetricsAccess
+} from './config.js';
 import type { Db } from './db.js';
 import { createNoopErrorReporter, type ErrorReporter } from './error-reporter.js';
 import { registerErrorHandler } from './errors.js';
+import { registerMetrics, type Metrics } from './metrics.js';
 import { createRateLimitHooks } from './rate-limit-hook.js';
 import type { RateLimiter } from './rate-limiter.js';
 import { reportRoutes } from './reports.js';
+import { registerSecurityHeaders } from './security-headers.js';
 import type { StatusStore } from './status-store.js';
+import type { TurnstileVerifier } from './turnstile.js';
+import { createTurnstileGuard, type TurnstileGuard } from './turnstile-hook.js';
 
 export interface AppDeps {
   db: Db;
@@ -21,10 +30,18 @@ export interface AppDeps {
   rateLimiter: RateLimiter;
   // Receives every error that ends as a 5xx (#42). Without it nothing is reported.
   errorReporter?: ErrorReporter;
+  // Checks the CAPTCHA token of POST /reports (#27). Without it the API checks nothing.
+  turnstile?: TurnstileVerifier;
   // The limits on POST /reports. They default to the values of config.ts.
   ipMax?: number;
+  // The lower IP limit of a report that the CAPTCHA could not check, because Cloudflare did not answer.
+  fallbackIpMax?: number;
   ipWindowSeconds?: number;
   deviceWindowSeconds?: number;
+  // Counts the requests and serves GET /metrics (#44). Without it the API records nothing.
+  metrics?: Metrics;
+  // Who may read GET /metrics. Without it the route does not exist. Comes from loadConfig.
+  metricsAccess?: MetricsAccess;
 }
 
 // buildApp creates the server without listening, so tests can call app.inject().
@@ -37,6 +54,8 @@ export function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
     ajv: { customOptions: { removeAdditional: false, coerceTypes: false } }
   });
 
+  // The security headers go first, so every route below, and the 404 too, answers with them (#32).
+  registerSecurityHeaders(app);
   registerErrorHandler(app, deps.errorReporter ?? createNoopErrorReporter());
   app.register(cors, {
     origin: deps.corsOrigin ?? false,
@@ -46,19 +65,32 @@ export function buildApp(deps: AppDeps, opts: FastifyServerOptions = {}) {
     exposedHeaders: ['Retry-After']
   });
 
+  // The metrics hook goes first, so it also counts the answers of the routes below.
+  if (deps.metrics) registerMetrics(app, deps.metrics, deps.metricsAccess ?? 'closed');
   healthRoute(app, deps);
-  reportRoutes(app, deps.db, rateLimitHooks(deps));
-  statusRoute(app, deps.statusStore);
+  reportRoutes(app, deps.db, reportHooks(deps));
+  statusRoute(app, deps.statusStore, deps.metrics);
 
   return app;
 }
 
-function rateLimitHooks(deps: AppDeps) {
+// The CAPTCHA runs first, because a report without a valid token takes no unit of the limits.
+function reportHooks(deps: AppDeps) {
+  const turnstile = createTurnstileGuard(deps.turnstile);
+  const limits = rateLimitHooks(deps, turnstile);
+  return { preHandler: [turnstile.preHandler, limits.preHandler], onSend: limits.onSend };
+}
+
+function rateLimitHooks(deps: AppDeps, turnstile: TurnstileGuard) {
   return createRateLimitHooks({
     limiter: deps.rateLimiter,
     ipMax: deps.ipMax ?? DEFAULT_RATE_LIMIT_IP_MAX,
     ipWindowSeconds: deps.ipWindowSeconds ?? DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
-    deviceWindowSeconds: deps.deviceWindowSeconds ?? DEFAULT_RATE_LIMIT_WINDOW_SECONDS
+    deviceWindowSeconds: deps.deviceWindowSeconds ?? DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
+    degraded: {
+      when: turnstile.degraded,
+      ipMax: deps.fallbackIpMax ?? DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX
+    }
   });
 }
 
@@ -82,9 +114,10 @@ function healthRoute(app: FastifyInstance, { db, commit }: AppDeps) {
 export const STATUS_CACHE_CONTROL = 'public, max-age=0, s-maxage=10, stale-while-revalidate=10';
 
 // Answers from the status store and never queries the database (docs/api.md): the worker keeps it fresh.
-function statusRoute(app: FastifyInstance, store: StatusStore) {
+function statusRoute(app: FastifyInstance, store: StatusStore, metrics?: Metrics) {
   app.get('/status', async (_req, reply) => {
     const status = await store.get();
+    metrics?.recordStatusLookup(status !== undefined);
     if (!status) {
       // A cached 503 would hide the status for the life of the cache after the first pass ends.
       return reply.code(503).header('Cache-Control', 'no-store').send({

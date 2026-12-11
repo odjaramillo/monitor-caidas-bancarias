@@ -1,0 +1,91 @@
+name: Terraform
+
+# Reviews infra/terraform (issue #63). It is not a required check.
+# Every run formats and validates the files, with no credentials. Only a push to main and a manual run
+# also plan, and only when the repository has the secrets: a pull request never runs with the tokens.
+# Nothing here applies a change. A person applies from their machine (D28).
+on:
+  pull_request:
+    paths:
+      - 'infra/terraform/**'
+      - '.github/workflows/terraform.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'infra/terraform/**'
+      - '.github/workflows/terraform.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3 # the version that the lock file and the docs were checked with
+          terraform_wrapper: false # the wrapper adds text around the JSON of the plan
+      - name: The Terraform files are formatted
+        run: terraform fmt -check -recursive -diff
+      - name: The Terraform files are valid
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+      # The state is empty on every run. The import blocks adopt what exists, so the plan
+      # compares the real Vercel project and Render service with the code, with no shared state.
+      - name: The plan only imports what exists
+        if: github.event_name != 'pull_request'
+        env:
+          TF_IN_AUTOMATION: 'true'
+          TF_VAR_vercel_api_token: ${{ secrets.VERCEL_API_TOKEN }}
+          TF_VAR_render_api_key: ${{ secrets.RENDER_API_KEY }}
+          TF_VAR_render_owner_id: ${{ secrets.RENDER_OWNER_ID }}
+          TF_VAR_vercel_project_id: ${{ secrets.VERCEL_PROJECT_ID }}
+          TF_VAR_render_service_id: ${{ secrets.RENDER_SERVICE_ID }}
+          TF_VAR_database_url: ${{ secrets.DATABASE_URL }}
+          TF_VAR_vercel_team: ${{ secrets.VERCEL_TEAM }}
+          TF_VAR_redis_url: ${{ secrets.REDIS_URL }}
+          TF_VAR_sentry_dsn_api: ${{ secrets.SENTRY_DSN }}
+          TF_VAR_sentry_dsn_web: ${{ secrets.PUBLIC_SENTRY_DSN }}
+          TF_VAR_render_environment_id: ${{ secrets.RENDER_ENVIRONMENT_ID }}
+          TF_VAR_metrics_token: ${{ secrets.METRICS_TOKEN }}
+          TF_VAR_turnstile_secret_key: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          TF_VAR_turnstile_site_key: ${{ secrets.PUBLIC_TURNSTILE_SITE_KEY }}
+        run: |
+          missing=''
+          for name in vercel_api_token render_api_key render_owner_id vercel_project_id render_service_id database_url; do
+            var="TF_VAR_$name"
+            if [ -z "${!var}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::The plan is skipped. The repository secrets for these variables are empty:$missing."
+            exit 0
+          fi
+          # An empty team means a personal account: the variable stays null.
+          if [ -z "$TF_VAR_vercel_team" ]; then unset TF_VAR_vercel_team; fi
+          # An empty environment means a service with none: the variable stays null.
+          if [ -z "$TF_VAR_render_environment_id" ]; then unset TF_VAR_render_environment_id; fi
+          terraform init -reconfigure -input=false -backend-config="path=$RUNNER_TEMP/terraform.tfstate"
+          terraform plan -input=false -lock=false -out="$RUNNER_TEMP/tfplan"
+          # An import appears in the plan with the action no-op. Any other action is a difference.
+          # The provider cannot import the Vercel variables, so an empty state always plans to create them.
+          # The check skips that one type. A local plan, with the state of the person who applies, covers it.
+          changes=$(terraform show -json "$RUNNER_TEMP/tfplan" |
+            jq -r '.resource_changes[]? | select(.type != "vercel_project_environment_variables") | select(.change.actions != ["no-op"]) | select(.change.before != .change.after) | "\(.change.actions | join(",")) \(.address)"')
+          if [ -n "$changes" ]; then
+            echo "::error::The plan proposes changes. The platform and the code differ."
+            echo "$changes"
+            exit 1
+          fi
+          echo "The plan only imports the Vercel project and the Render service."

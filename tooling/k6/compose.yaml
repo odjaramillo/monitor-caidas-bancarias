@@ -1,0 +1,58 @@
+# Local stack for the payday load test (issue #45): the API image and its PostgreSQL.
+# There is no Redis and no REDIS_URL, so the report limits count in the memory of the API and the
+# test never touches the monthly quota of Upstash. Ports, database name and credentials differ from
+# compose.yaml of the repository: both stacks can run at the same time, and a migration or a seed
+# aimed at another PostgreSQL on the same port fails to log in instead of writing there.
+# The credentials are local defaults.
+#
+#   docker compose -f tooling/k6/compose.yaml up -d --wait postgres
+#   see docs/carga.md for the migration, the seed and the run
+
+name: mcb-carga
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: carga
+      POSTGRES_PASSWORD: carga
+      POSTGRES_DB: carga
+    ports:
+      - '127.0.0.1:${K6_PG_PORT:-56432}:5432'
+    # The data lives in memory: `down` leaves nothing behind.
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U carga -d carga']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    image: mcb-api:carga
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://carga:carga@postgres:5432/carga
+      # The worker recalculates often, so the status follows the load closely.
+      STATUS_INTERVAL_MS: '5000'
+      # One log line per request would be the main cost of the test.
+      LOG_LEVEL: warn
+      # Empty by default: the limits count in memory. Set K6_REDIS_URL=redis://redis:6379 with the
+      # "redis" profile to count the Redis commands of a run. Never point it at Upstash.
+      REDIS_URL: ${K6_REDIS_URL:-}
+    ports:
+      - '127.0.0.1:${K6_API_PORT:-56300}:3000'
+    # The CPU cap is a knob, not a promise: Render's free plan gives a fraction of a CPU.
+    cpus: ${API_CPUS:-1}
+    mem_limit: 512m
+
+  # Only with `--profile redis`. It stands in for Upstash to measure how many commands a run sends.
+  redis:
+    image: redis:7-alpine
+    profiles: [redis]
+    # No published port: the API reaches it by name, and redis-cli runs with `docker compose exec`.
