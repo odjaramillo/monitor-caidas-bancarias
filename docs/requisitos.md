@@ -132,16 +132,45 @@ Estas reglas aplican siempre y no tienen issue propio:
 
 ## Requisitos del producto
 
-| ID  | Requisito                                                                                                                                    | Corte | Issues                                   | Estado  |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---------------------------------------- | ------- |
-| R1  | Estado por par de bancos (origen → destino): normal, posibles problemas o muchos reportes, comparando los últimos 15 minutos con lo habitual | 1, 2  | #4, #6, #7, #12, #15, #18, #21, #33, #37 | parcial |
-| R2  | Reportar en un toque y sin cuenta: banco de origen, banco de destino y qué pasó; máximo un reporte por dispositivo, par y 15 minutos         | 1, 2  | #4, #5, #15, #16, #18, #30               | parcial |
-| R3  | Detalle por banco: reportes de las últimas 24 horas como origen y como destino, y los pares más afectados                                    | 2     | #18, #25, #29                            | parcial |
-| R4  | Nunca decir "el banco está caído"; decir "N personas reportan problemas con … en los últimos 15 minutos"                                     | 1     | #6, #7, #15                              | hecho   |
-| R5  | Frenar el abuso: límite por dispositivo e IP, CAPTCHA invisible y respuesta 429                                                              | 2     | #27, #30                                 | parcial |
-| R6  | Seguir funcionando si cae PostgreSQL, Redis, el worker o el CAPTCHA (plan de la sección 7 de la [propuesta](propuesta.md))                   | 2     | #26, #38, #54                            | parcial |
-| R7  | Responder "¿dónde se rompe este pago?" en menos de 5 segundos, en un teléfono con mala señal                                                 | 1     | #7, #16, #18                             | parcial |
-| R8  | Quincena simulada con k6: de 5 a 500 lecturas y 50 reportes por segundo en 10 minutos, con un banco caído                                    | 2     | #45, #66                                 | parcial |
+| ID  | Requisito                                                                                                                                    | Corte | Issues                                         | Estado  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---------------------------------------------- | ------- |
+| R1  | Estado por par de bancos (origen → destino): normal, posibles problemas o muchos reportes, comparando los últimos 15 minutos con lo habitual | 1, 2  | #4, #6, #7, #12, #15, #18, #21, #33, #37, #159 | parcial |
+| R2  | Reportar en un toque y sin cuenta: banco de origen, banco de destino y qué pasó; máximo un reporte por dispositivo, par y 15 minutos         | 1, 2  | #4, #5, #15, #16, #18, #30                     | parcial |
+| R3  | Detalle por banco: reportes de las últimas 24 horas como origen y como destino, y los pares más afectados                                    | 2     | #18, #25, #29, #159                            | parcial |
+| R4  | Nunca decir "el banco está caído"; decir "N personas reportan problemas con … en los últimos 15 minutos"                                     | 1     | #6, #7, #15                                    | hecho   |
+| R5  | Frenar el abuso: límite por dispositivo e IP, CAPTCHA invisible y respuesta 429                                                              | 2     | #27, #30                                       | parcial |
+| R6  | Seguir funcionando si cae PostgreSQL, Redis, el worker o el CAPTCHA (plan de la sección 7 de la [propuesta](propuesta.md))                   | 2     | #26, #27, #38, #54, #159                       | parcial |
+| R7  | Responder "¿dónde se rompe este pago?" en menos de 5 segundos, en un teléfono con mala señal                                                 | 1     | #7, #16, #18                                   | parcial |
+| R8  | Quincena simulada con k6: de 5 a 500 lecturas y 50 reportes por segundo en 10 minutos, con un banco caído                                    | 2     | #45, #66                                       | parcial |
+
+Evidencia de R1, R3 y R6:
+
+- **R1.** Cada 30 segundos, el worker cuenta los reportes de los últimos 15 minutos y le da un nivel a
+  cada uno de los 100 pares. Usa umbrales fijos (D19) y, con 3 días de historial a esa hora, compara
+  con la línea base por hora (D20, #6, #33, `apps/api/src/levels.ts`). `GET /status` responde desde la
+  memoria, y la CDN de Vercel guarda la respuesta 10 s (D26). La pantalla de estado muestra el
+  resultado en «Tu banco», en los pares con reportes y en la matriz de 10 × 10, y pide el estado cada
+  30 segundos (#159; pruebas en `apps/web/src/lib/status.test.ts` y `apps/web/src/routes/page.test.ts`).
+  Con menos de 3 días de historial rigen solo los umbrales fijos, y la demo asume esos umbrales
+  ([`datos.md`](datos.md)). Por eso sigue `parcial`. [PENDIENTE] Nadie comprobó en producción que la línea
+  base use historial real (D20).
+- **R3.** «Tu banco» muestra, para el banco elegido, los pagos de entrada (el banco es el destino) y de
+  salida (es el origen), con el nivel de cada par y cuántos bancos tienen reportes. Usa los datos de
+  `GET /status`, así que son los últimos 15 minutos, y guarda el banco en `?banco=` (#159,
+  `apps/web/src/lib/bank-view.ts`). Faltan los reportes de las últimas 24 horas y los pares más
+  afectados: necesitan la ruta del detalle en la API, que todavía no está en [`api.md`](api.md) (#29), y
+  la pantalla (#25). Por eso sigue `parcial`.
+- **R6.** Redis: si no responde, `POST /reports` sigue aceptando reportes con un límite por IP más bajo,
+  `RATE_LIMIT_FALLBACK_IP_MAX`, y `GET /status` no usa Redis (#38, D27, D26). CAPTCHA: si Cloudflare no
+  responde, el reporte pasa con ese mismo límite y la API lo registra (#27, D29); sin las claves en
+  producción, la API no verifica nada (R5). Worker: si deja de contar, la API sigue sirviendo el último
+  estado, y a los 2 minutos la pantalla avisa que puede estar desactualizado, con la hora de los datos y
+  un botón para consultar de nuevo (#26, #159; `apps/web/src/lib/freshness.ts`). PostgreSQL: `POST /reports`
+  responde 503 y `GET /status` sigue con el último estado ([`arquitectura.md`](arquitectura.md#si-algo-falla)).
+  Por eso sigue `parcial`. [PENDIENTE] El modo degradado de PostgreSQL de la sección 7 de la
+  [propuesta](propuesta.md) no existe y ningún issue lo cubre. [PENDIENTE] El issue #26 pedía el aviso a los
+  3 minutos y en naranja, y sigue abierto: la pantalla usa 2 minutos y una banda oscura, y falta confirmar
+  el cambio.
 
 Evidencia de R5:
 
