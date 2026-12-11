@@ -41,6 +41,8 @@
   --m-bg: #ffd9cf;
   --m-fg: #7a1c0c;
   --m-mark: #b8301a;
+  /* The old-status band: orange, apart from the three levels. Ink on it holds 6.3:1. */
+  --stale: #f28c28;
   --shadow-1: 0 1px 2px rgb(74 52 20 / 6%), 0 4px 10px -2px rgb(74 52 20 / 8%);
   --shadow-2:
     0 1px 2px rgb(74 52 20 / 6%), 0 8px 16px -4px rgb(74 52 20 / 10%),

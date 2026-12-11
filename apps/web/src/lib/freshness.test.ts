@@ -5,14 +5,14 @@ import { createClock, isStale, STALE_AFTER_MS, updatedAgo } from './freshness.js
 const at = Date.parse('2026-10-28T14:05:30.000Z');
 
 describe('isStale', () => {
-  it('waits 2 minutes before it calls the status old', () => {
-    expect(STALE_AFTER_MS).toBe(120_000);
+  it('waits 3 minutes before it calls the status old', () => {
+    expect(STALE_AFTER_MS).toBe(180_000);
     expect(isStale(at, at)).toBe(false);
-    expect(isStale(at, at + 120_000)).toBe(false);
+    expect(isStale(at, at + 180_000)).toBe(false);
   });
 
-  it('calls the status old after 2 minutes', () => {
-    expect(isStale(at, at + 120_001)).toBe(true);
+  it('calls the status old after 3 minutes', () => {
+    expect(isStale(at, at + 180_001)).toBe(true);
     expect(isStale(at, at + 3_600_000)).toBe(true);
   });
 });
