@@ -70,7 +70,7 @@ El orden sigue la evidencia. Primero va lo que la prueba mostró fallar o acerca
 - **Medida, en local.** Un reporte tardó p95 de 1,81 ms con 1 CPU, sobre PostgreSQL en memoria y con el pool por defecto de 10 conexiones ([D17](decisiones.md)). Eso no dice nada de Supabase.
 - **Cálculo.** Cada reporte es un `INSERT` que ocupa una conexión (`apps/api/src/reports-repository.ts`). Las conexiones ocupadas son los reportes por segundo por el tiempo de cada uno. A 50 por segundo y 1,81 ms son unas 0,09. A 5.000 por segundo serían unas 9, de las 10 del pool por defecto y de las 15 que admite Supabase. Es una estimación: usa el p95 del reporte entero y no el tiempo del `INSERT` contra Supabase, que nadie midió [PENDIENTE]. El worker usa el mismo pool.
 - **Tamaño.** El plan de Supabase da 500 MB, y `reports` es lo único que crece con el uso ([datos](datos.md#reports)). Hoy hay una sola migración, sin partición ni borrado: el borrado a los 30 días y la partición mensual de la propuesta siguen pendientes (#39). El tamaño de una fila no se midió [PENDIENTE].
-- **Uso del pool.** `carga.md` registra su cifra en [Métricas del panel](carga.md#métricas-del-panel-44). En esta versión no tiene cifra [PENDIENTE].
+- **Uso del pool.** `carga.md` registra su cifra en [Métricas del panel](carga.md#métricas-del-panel-44). En la corrida local del 2026-12-11 (1 CPU, PostgreSQL en memoria) hubo como máximo 1 conexión en uso y 4 abiertas, ninguna esperando, con un tope de 10. Eso no dice nada de Supabase.
 
 ### 5. El worker lee todos los reportes de la ventana
 
