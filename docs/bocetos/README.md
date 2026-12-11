@@ -31,11 +31,11 @@ y en escritorio. Los bocetos de más abajo se conservan como historia del primer
 
 ![Pantalla de estado en escritorio: Tu banco, Con reportes ahora y la matriz de 10 × 10 en una sola página](estado-escritorio.png)
 
-![Pantalla de estado en teléfono con el aviso «Estos datos pueden estar desactualizados» y el botón Actualizar ahora](estado-viejo-movil.png)
+![Pantalla de estado en teléfono con la nota naranja «Estos datos pueden estar desactualizados.», la hora de los datos y el botón Actualizar ahora, y el resto de la pantalla en gris](estado-viejo-movil.png)
 
-El aviso de la última imagen es el de `main`: aparece cuando el estado tiene más de 2 minutos
-(`apps/web/src/lib/freshness.ts`). #26 pide otro umbral y otro color; según #161, su PR seguía
-abierto el 2026-12-11.
+El aviso de la última imagen es el de `main`: aparece cuando el estado tiene más de 3 minutos
+([`apps/web/src/lib/freshness.ts`](../../apps/web/src/lib/freshness.ts)). La nota es naranja y el
+resto de la pantalla se ve en gris (#26, #165).
 
 ### Formulario de reporte
 
@@ -49,7 +49,8 @@ abierto el 2026-12-11.
   2026-12-11. Ningún reporte ni petición salió a producción.
 - Sin API: se interceptó `GET /status` con una respuesta con la forma de [`docs/api.md`](../api.md) y
   datos de prueba inventados: 3 pares con muchos reportes, 5 con posibles problemas y 92 normales. Para
-  el aviso de estado viejo, `updatedAt` quedó 5 minutos atrás.
+  el aviso de estado viejo, `updatedAt` quedó 5 minutos atrás, más de los 3 del umbral, y esa captura se
+  retomó con `main` en el commit `e5bdab4`.
 - Ventanas de 390 × 844 px (teléfono; el formulario, 390 × 960 px) y de 1280 × 800 px (escritorio). La
   captura de estado en escritorio es la página entera (1280 × 3020 px) sin el botón flotante.
 - El script de captura no está en el repositorio. Los PNG se cuantizaron a 128 colores.
