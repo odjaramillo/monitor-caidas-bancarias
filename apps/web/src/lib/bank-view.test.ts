@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBankView } from './bank-view.js';
+import { buildBankView, counterpart, NO_REPORTS_NOTE, openPair, pairNote } from './bank-view.js';
 import { fullStatus } from './status-fixture.js';
 import { buildStatusView } from './status.js';
 
@@ -78,5 +78,53 @@ describe('buildBankView', () => {
       level: 'normal',
       levelLabel: 'Normal'
     });
+  });
+});
+
+describe('counterpart', () => {
+  const pair = view.all.find((p) => p.key === 'banesco-mercantil')!;
+
+  it('is the origin of a payment that arrives, and the destination of one that leaves', () => {
+    expect(counterpart(pair, 'entrada')).toBe('banesco');
+    expect(counterpart(pair, 'salida')).toBe('mercantil');
+  });
+});
+
+describe('openPair', () => {
+  const group = buildBankView(view.all, 'mercantil').entrada;
+
+  it('opens the pair that the person chose', () => {
+    expect(openPair(group, 'plaza-mercantil')?.key).toBe('plaza-mercantil');
+  });
+
+  it('opens the most severe pair while nothing is chosen', () => {
+    expect(openPair(group, undefined)?.key).toBe('banesco-mercantil');
+  });
+
+  it('opens the most severe pair when the chosen pair is not in the group', () => {
+    // A pair of another bank, or of the other direction, after the person changes bank.
+    expect(openPair(group, 'mercantil-bnc')?.key).toBe('banesco-mercantil');
+  });
+
+  it('opens nothing for a group without pairs', () => {
+    expect(openPair({ ...group, pairs: [] }, 'plaza-mercantil')).toBeUndefined();
+  });
+});
+
+describe('pairNote', () => {
+  const quiet = view.all.find((p) => p.key === 'exterior-plaza')!;
+  const busy = view.all.find((p) => p.key === 'banesco-mercantil')!;
+  // Normal with reports: the hourly baseline of a busy pair (#33).
+  const normalWithReports = view.all.find((p) => p.key === 'mercantil-plaza')!;
+
+  it('reminds that no reports is not a guarantee, only for a pair without reports', () => {
+    expect(pairNote(quiet)).toBe(NO_REPORTS_NOTE);
+    expect(pairNote(busy)).toBe('');
+    expect(pairNote(normalWithReports)).toBe('');
+  });
+
+  it('counts nothing and blames no bank (R4)', () => {
+    expect(NO_REPORTS_NOTE).toBe('Sin reportes no significa que el pago haya llegado.');
+    expect(NO_REPORTS_NOTE).not.toMatch(/caíd/i);
   });
 });

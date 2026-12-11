@@ -1,7 +1,18 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, onSendAsyncHookHandler, preHandlerAsyncHookHandler } from 'fastify';
 import type { Db } from './db.js';
-import type { RateLimitHooks } from './rate-limit-hook.js';
 import { insertReport, REPORT_TYPES, type NewReport } from './reports-repository.js';
+
+// The Turnstile check runs before the limits (docs/api.md), so the route takes the hooks in order.
+export interface ReportHooks {
+  preHandler: preHandlerAsyncHookHandler[];
+  onSend: onSendAsyncHookHandler;
+}
+
+// The body of POST /reports: the report and the token of the CAPTCHA, which is never saved.
+type ReportBody = NewReport & { turnstileToken?: string };
+
+// The longest token that Cloudflare issues (docs/api.md).
+const MAX_TURNSTILE_TOKEN_LENGTH = 2048;
 
 const bankId = { type: 'string', minLength: 1, maxLength: 32 } as const;
 
@@ -13,7 +24,8 @@ const postReportSchema = {
     properties: {
       origin: bankId,
       destination: bankId,
-      type: { type: 'string', enum: REPORT_TYPES }
+      type: { type: 'string', enum: REPORT_TYPES },
+      turnstileToken: { type: 'string', maxLength: MAX_TURNSTILE_TOKEN_LENGTH }
     }
   },
   response: {
@@ -32,11 +44,15 @@ const postReportSchema = {
 } as const;
 
 // The route only saves. A database error goes up to the central error handler (errors.ts).
-// The limits of #30 run in the hooks (rate-limit-hook.ts), not here.
-export function reportRoutes(app: FastifyInstance, db: Db, limits: RateLimitHooks) {
-  app.post<{ Body: NewReport }>(
+// The CAPTCHA (#27) and the limits (#30) run in the hooks, not here. The token stops at the hooks:
+// the route saves only the three fields of the report.
+export function reportRoutes(app: FastifyInstance, db: Db, hooks: ReportHooks) {
+  app.post<{ Body: ReportBody }>(
     '/reports',
-    { schema: postReportSchema, ...limits },
-    async (req, reply) => reply.code(201).send(await insertReport(db, req.body))
+    { schema: postReportSchema, ...hooks },
+    async (req, reply) => {
+      const { origin, destination, type } = req.body;
+      return reply.code(201).send(await insertReport(db, { origin, destination, type }));
+    }
   );
 }

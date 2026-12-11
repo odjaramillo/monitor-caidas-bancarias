@@ -9,6 +9,8 @@ export interface RateLimitRules {
   ipWindowSeconds: number;
   // One report per device and pair in each window.
   deviceWindowSeconds: number;
+  // A request that the CAPTCHA could not check counts against a lower IP limit (#27).
+  degraded: { when: (req: FastifyRequest) => boolean; ipMax: number };
 }
 
 export interface RateLimitHooks {
@@ -34,12 +36,17 @@ interface Limit {
   message: string;
 }
 
+// The IP limit of this request. The lower one never raises the normal one.
+function ipMaxOf(req: FastifyRequest, { ipMax, degraded }: RateLimitRules): number {
+  return degraded.when(req) ? Math.min(ipMax, degraded.ipMax) : ipMax;
+}
+
 // The limits of this request, in the order they apply: the IP first, then the device and pair.
 function limitsOf(req: FastifyRequest, rules: RateLimitRules): Limit[] {
   const limits = [
     {
       key: `ip:${req.ip}`,
-      max: rules.ipMax,
+      max: ipMaxOf(req, rules),
       windowSeconds: rules.ipWindowSeconds,
       message: IP_MESSAGE
     }

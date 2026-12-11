@@ -1,0 +1,45 @@
+# Local panel for the API metrics (issue #44). It reads GET /metrics of an API that runs on this machine.
+# Start it from this directory: docker compose up -d. The steps are in docs/observabilidad.md.
+# The credentials below are local defaults. Both ports bind to localhost, so no other machine reaches them.
+
+name: mcb-observabilidad
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      # Two days are enough for a defense and a load test. The data stays in the volume.
+      - --storage.tsdb.retention.time=2d
+    extra_hosts:
+      # The API runs on the host, not in a container. This name reaches it on Linux, macOS and Windows.
+      - 'host.docker.internal:host-gateway'
+    ports:
+      - '127.0.0.1:9090:9090'
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      # Anyone on this machine opens the dashboard without a login. Only admin edits it.
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/api.json
+    ports:
+      - '127.0.0.1:3001:3000'
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+
+volumes:
+  prometheus-data:
+  grafana-data:

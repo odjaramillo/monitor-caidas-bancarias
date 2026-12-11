@@ -1,0 +1,16 @@
+# Prometheus scrapes the API every 5 seconds, which is fast enough to watch a load test.
+# On Grafana Cloud the scrape interval is longer. The dashboard uses $__rate_interval for that.
+
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: api
+    metrics_path: /metrics
+    static_configs:
+      # The API of this machine. Change the port when PORT is not 3000.
+      - targets: ['host.docker.internal:3000']
+    # An API with METRICS_TOKEN asks for a bearer token. Put the token alone in a file
+    # next to this one, mount it in compose.yaml and uncomment these lines.
+    # authorization:
+    #   credentials_file: /etc/prometheus/metrics-token

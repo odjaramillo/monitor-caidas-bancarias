@@ -11,6 +11,9 @@ const MAX_STATUS_INTERVAL_MS = 3_600_000;
 // The limits on POST /reports (#30). A person reports a pair once per window.
 // The IP limit is a ceiling for a whole network (a school or a mobile carrier shares one address).
 export const DEFAULT_RATE_LIMIT_IP_MAX = 60;
+// The IP limit while Redis does not answer (#38). Each instance then counts alone, so it is lower.
+// The same limit applies to a report that Turnstile could not check (#27).
+export const DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX = 10;
 export const DEFAULT_RATE_LIMIT_WINDOW_SECONDS = 900;
 // Render puts one proxy in front of the API, so the client address is the last hop.
 export const DEFAULT_TRUST_PROXY_HOPS = 1;
@@ -25,6 +28,11 @@ export const DEFAULT_HOST = '0.0.0.0';
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
 export const DEFAULT_LOG_LEVEL: LogLevel = 'info';
+
+// Who may read GET /metrics (docs/observabilidad.md). A token means a bearer header is required.
+// 'open' answers anyone: it is the default outside production. 'closed' hides the route: it is the
+// default in production, where the API address is public.
+export type MetricsAccess = { token: string } | 'open' | 'closed';
 
 export interface Config {
   databaseUrl: string;
@@ -41,13 +49,18 @@ export interface Config {
   redisUrl: string | undefined;
   // The DSN of the Sentry project api (#42). Undefined sends no error to Sentry.
   sentryDsn: string | undefined;
+  // The secret key of Cloudflare Turnstile (#27). Undefined skips the CAPTCHA check.
+  turnstileSecretKey: string | undefined;
   // How many reports one IP may send in each window (#30).
   rateLimitIpMax: number;
+  // How many reports one IP may send in each window while Redis does not answer (#38).
+  rateLimitFallbackIpMax: number;
   rateLimitIpWindowSeconds: number;
   // The window in which a device may report a pair once (#30).
   rateLimitDeviceWindowSeconds: number;
   // How many proxies sit in front of the API, so request.ip is the client address (#30).
   trustProxyHops: number;
+  metricsAccess: MetricsAccess;
 }
 
 // Thrown when the environment is missing a value the API cannot start without.
@@ -76,8 +89,25 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     commit: optional(env.RENDER_GIT_COMMIT),
     redisUrl: parseRedisUrl(env.REDIS_URL),
     sentryDsn: parseSentryDsn(env.SENTRY_DSN),
+    metricsAccess: parseMetricsAccess(env),
+    turnstileSecretKey: optional(env.TURNSTILE_SECRET_KEY),
     ...parseRateLimits(env)
   };
+}
+
+const MIN_METRICS_TOKEN_LENGTH = 16;
+
+// The message never prints the value: the token is a secret.
+function parseMetricsAccess(env: NodeJS.ProcessEnv): MetricsAccess {
+  const token = optional(env.METRICS_TOKEN);
+  if (token === undefined) return env.NODE_ENV === 'production' ? 'closed' : 'open';
+
+  if (token.length < MIN_METRICS_TOKEN_LENGTH) {
+    throw new ConfigError(
+      `METRICS_TOKEN must have at least ${MIN_METRICS_TOKEN_LENGTH} characters.`
+    );
+  }
+  return { token };
 }
 
 // An unset, empty or blank variable counts as not set.
@@ -87,36 +117,37 @@ function optional(raw: string | undefined): string | undefined {
 
 type RateLimitConfig = Pick<
   Config,
-  'rateLimitIpMax' | 'rateLimitIpWindowSeconds' | 'rateLimitDeviceWindowSeconds' | 'trustProxyHops'
+  | 'rateLimitIpMax'
+  | 'rateLimitFallbackIpMax'
+  | 'rateLimitIpWindowSeconds'
+  | 'rateLimitDeviceWindowSeconds'
+  | 'trustProxyHops'
 >;
 
 // The limits on POST /reports and the proxy depth that decides which address the IP limit counts (#30).
 function parseRateLimits(env: NodeJS.ProcessEnv): RateLimitConfig {
+  const read = (name: string, fallback: number, range: [number, number]) =>
+    parseWholeNumber(name, env[name], fallback, range);
+  const ipRange: [number, number] = [1, MAX_RATE_LIMIT_IP_MAX];
+  const windowRange: [number, number] = [1, MAX_RATE_LIMIT_WINDOW_SECONDS];
   return {
-    rateLimitIpMax: parseWholeNumber(
-      'RATE_LIMIT_IP_MAX',
-      env.RATE_LIMIT_IP_MAX,
-      DEFAULT_RATE_LIMIT_IP_MAX,
-      [1, MAX_RATE_LIMIT_IP_MAX]
+    rateLimitIpMax: read('RATE_LIMIT_IP_MAX', DEFAULT_RATE_LIMIT_IP_MAX, ipRange),
+    rateLimitFallbackIpMax: read(
+      'RATE_LIMIT_FALLBACK_IP_MAX',
+      DEFAULT_RATE_LIMIT_FALLBACK_IP_MAX,
+      ipRange
     ),
-    rateLimitIpWindowSeconds: parseWholeNumber(
+    rateLimitIpWindowSeconds: read(
       'RATE_LIMIT_IP_WINDOW_SECONDS',
-      env.RATE_LIMIT_IP_WINDOW_SECONDS,
       DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
-      [1, MAX_RATE_LIMIT_WINDOW_SECONDS]
+      windowRange
     ),
-    rateLimitDeviceWindowSeconds: parseWholeNumber(
+    rateLimitDeviceWindowSeconds: read(
       'RATE_LIMIT_DEVICE_WINDOW_SECONDS',
-      env.RATE_LIMIT_DEVICE_WINDOW_SECONDS,
       DEFAULT_RATE_LIMIT_WINDOW_SECONDS,
-      [1, MAX_RATE_LIMIT_WINDOW_SECONDS]
+      windowRange
     ),
-    trustProxyHops: parseWholeNumber(
-      'TRUST_PROXY_HOPS',
-      env.TRUST_PROXY_HOPS,
-      DEFAULT_TRUST_PROXY_HOPS,
-      [0, MAX_TRUST_PROXY_HOPS]
-    )
+    trustProxyHops: read('TRUST_PROXY_HOPS', DEFAULT_TRUST_PROXY_HOPS, [0, MAX_TRUST_PROXY_HOPS])
   };
 }
 

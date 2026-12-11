@@ -18,6 +18,7 @@ worker (#6, #21) programan contra este documento, así nadie espera a que otro t
 | `POST` | `/reports` | Guardar un reporte de una persona              | #5      |
 | `GET`  | `/status`  | Leer el nivel de cada par de bancos            | #6, #21 |
 | `GET`  | `/health`  | Saber si la API y la base de datos están vivas | #20     |
+| `GET`  | `/metrics` | Dar las métricas de la API a Prometheus        | #44     |
 
 ## Listas cerradas
 
@@ -83,11 +84,14 @@ Todas las respuestas de error tienen la misma forma, que es la de Fastify:
 
 - `statusCode` repite el código HTTP.
 - `message` explica qué falló. Sirve para el log y para depurar; el frontend no lo muestra tal cual.
+- En un 5xx que la API no traduce, `message` es siempre `Unexpected error. Try again later.` y el cuerpo no
+  lleva el texto ni el código del error. El detalle queda en el log y en Sentry (#32, [seguridad](seguridad.md)).
 - Fastify puede agregar `code` (por ejemplo `FST_ERR_VALIDATION`). El frontend no depende de él.
 
 | Código | Cuándo                                                                                                                                                            |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `400`  | El cuerpo no cumple el esquema o nombra un banco que no existe                                                                                                    |
+| `403`  | El token de Turnstile falta o Cloudflare lo rechazó (#27). No lleva `Retry-After`: el formulario pide otro token y la persona lo intenta de nuevo                 |
 | `404`  | La ruta no existe                                                                                                                                                 |
 | `429`  | El reporte pasó el límite por dispositivo o por IP (#30). Incluye la cabecera `Retry-After` con los segundos que faltan, para que el frontend diga cuánto esperar |
 | `500`  | Error inesperado de la API                                                                                                                                        |
@@ -133,12 +137,17 @@ Este contrato va antes que el código: el frontend y la API se programan contra 
   aplica solo el límite por IP.
 - **Es un identificador de mejor esfuerzo.** Una persona puede borrar `localStorage`, usar otro
   navegador o inventar un UUID, y así obtener otro identificador. Por eso el límite por dispositivo
-  no es la única defensa: el límite por IP lo acota y el CAPTCHA invisible (#27) lo completa en el
-  Corte 2.
+  no es la única defensa: el límite por IP lo acota y el CAPTCHA invisible de Turnstile
+  ([ver abajo](#verificación-de-turnstile)) lo completa.
+- **El banco que la persona elige.** La pantalla de estado guarda en `localStorage`, con la clave
+  `mcb-my-bank`, el último banco que la persona elige en la lista «Elige un banco». No se manda a la
+  API y ningún endpoint lo lee. Sirve para abrir la pantalla en ese banco cuando el enlace no trae
+  `?banco=`. Un enlace con `?banco=` siempre manda sobre el valor guardado.
 
 ## `POST /reports`
 
-Guarda un reporte. No pide cuenta ni token (R2).
+Guarda un reporte. No pide cuenta (R2). Pide el token del CAPTCHA invisible de Turnstile, que la
+persona no ve (R5, #27).
 
 ### Petición
 
@@ -146,21 +155,57 @@ Guarda un reporte. No pide cuenta ni token (R2).
 {
   "origin": "banesco",
   "destination": "mercantil",
-  "type": "sale_no_llega"
+  "type": "sale_no_llega",
+  "turnstileToken": "0.AbC...xYz"
 }
 ```
 
-| Campo         | Tipo  | Regla                                        |
-| ------------- | ----- | -------------------------------------------- |
-| `origin`      | texto | Obligatorio. Un `id` de la lista de bancos   |
-| `destination` | texto | Obligatorio. Un `id` de la lista de bancos   |
-| `type`        | texto | Obligatorio. Un `type` de la lista de fallas |
+| Campo            | Tipo  | Regla                                                                                                                                                 |
+| ---------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `origin`         | texto | Obligatorio. Un `id` de la lista de bancos                                                                                                            |
+| `destination`    | texto | Obligatorio. Un `id` de la lista de bancos                                                                                                            |
+| `type`           | texto | Obligatorio. Un `type` de la lista de fallas                                                                                                          |
+| `turnstileToken` | texto | El token de Turnstile, de 2048 caracteres como máximo. La API lo exige solo si tiene `TURNSTILE_SECRET_KEY` ([ver abajo](#verificación-de-turnstile)) |
 
 No se aceptan campos de más: un cuerpo con otro campo devuelve `400`.
 
 | Cabecera      | Regla                                                                                                                                    |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `X-Device-Id` | Opcional. El UUID v4 del dispositivo ([ver arriba](#identificador-del-dispositivo)). Sin ella, o mal formada, solo rige el límite por IP |
+
+### Verificación de Turnstile
+
+Este contrato va antes que el código (#27). El frontend y la API se programan contra lo que dice aquí.
+
+- **Dónde va el token.** En el campo `turnstileToken` del cuerpo, no en una cabecera. Así el
+  esquema del cuerpo lo valida con el resto de los campos, y el preflight de CORS no cambia
+  (`allowedHeaders` sigue con `Content-Type` y `X-Device-Id`).
+- **Quién lo crea.** El navegador, con el widget de Turnstile que carga `/reportar` desde
+  `challenges.cloudflare.com`. La persona no hace nada: el widget corre solo y no se ve. El token
+  sirve una vez y vence a los 5 minutos, así que el formulario pide uno nuevo después de cada envío,
+  sea cual sea la respuesta.
+- **Cómo lo verifica la API.** Antes de los límites, hace `POST` a
+  `https://challenges.cloudflare.com/turnstile/v0/siteverify` con `TURNSTILE_SECRET_KEY`, el token y
+  la IP de quien llama. Espera 3 segundos como máximo.
+- **Orden.** Primero se valida el cuerpo (`400`). Después se verifica el token (`403`). Después
+  rigen los [límites](#límites) (`429`) y por último se guarda. Un reporte que el token rechaza no
+  consume unidades de los contadores.
+- **Token ausente o rechazado.** La API responde `403` y no guarda nada. Cloudflare rechaza un token
+  inventado, vencido o ya usado.
+- **Si Cloudflare no responde.** Un tiempo agotado, una red caída, una respuesta `5xx` o ilegible,
+  o un error `internal-error` o de la clave secreta (`missing-input-secret`,
+  `invalid-input-secret`) cuentan como "no responde". El reporte pasa sin token válido, pero cada IP
+  acepta como máximo `RATE_LIMIT_FALLBACK_IP_MAX` reportes (10 por defecto) en su ventana, porque
+  nadie comprobó que sea una persona. La API registra el fallo
+  (`turnstile verification failed, using the lower limit`), sin el token ni la clave. Es el plan de
+  la sección 7 de la [propuesta](propuesta.md), igual que el de Redis (D27).
+- **Sin `TURNSTILE_SECRET_KEY`.** La API no verifica nada: acepta el reporte con o sin
+  `turnstileToken` y lo ignora. Al arrancar registra un aviso (`TURNSTILE_SECRET_KEY is not set`).
+  Sirve para desarrollar y para no romper producción antes de crear las claves. Con la clave puesta,
+  el token es obligatorio.
+- **Sin `PUBLIC_TURNSTILE_SITE_KEY` el frontend no lo envía.** Las dos claves deben ponerse juntas:
+  la del sitio en Vercel y la secreta en Render. Con una sola, o los reportes pierden la defensa
+  (solo la del sitio), o la API los rechaza porque el formulario no manda token (solo la secreta).
 
 ### Límites
 
@@ -185,9 +230,12 @@ primer reporte de una llave abre la ventana, y el contador vuelve a cero cuando 
 - **Un reporte que no se guarda devuelve su unidad.** Si la API rechaza el reporte o no puede
   guardarlo (por ejemplo, un `503` porque PostgreSQL no responde), devuelve a los contadores las
   unidades que ese reporte consumió. Así, reintentar no cuenta doble.
-- **Si el límite falla, el reporte pasa.** Si Redis no responde o tarda más de 500 ms, la API deja
-  pasar el reporte y registra el fallo (`rate limiter failed`). Hasta que llegue el respaldo de
-  #38, una caída de Redis no frena los reportes, y mientras dure no hay límites.
+- **Si Redis falla, el límite por IP es más estricto.** Si Redis no responde o tarda más de 500 ms,
+  la API cuenta ese reporte en su memoria y registra el fallo
+  (`rate limiter failed, using the memory fallback`). Los reportes siguen entrando, pero cada IP
+  acepta como máximo `RATE_LIMIT_FALLBACK_IP_MAX` reportes (10 por defecto) en su ventana, porque
+  cada instancia cuenta por su lado. El límite por dispositivo y par no cambia. Cada reporte prueba
+  Redis primero, así que los contadores vuelven a Redis cuando responde (#38, D27).
 
 ### Respuesta `201 Created`
 
@@ -232,6 +280,26 @@ El reporte guardado, con su identificador y la hora en que la API lo recibió:
   "statusCode": 400,
   "error": "Bad Request",
   "message": "body must have required property 'destination'"
+}
+```
+
+`403`: falta el token, con `TURNSTILE_SECRET_KEY` puesta.
+
+```json
+{
+  "statusCode": 403,
+  "error": "Forbidden",
+  "message": "The Turnstile token is missing."
+}
+```
+
+`403`: Cloudflare rechazó el token (inventado, vencido o ya usado).
+
+```json
+{
+  "statusCode": 403,
+  "error": "Forbidden",
+  "message": "The Turnstile token was rejected."
 }
 ```
 
@@ -348,6 +416,19 @@ Solo justo después de arrancar, antes de que termine el primer cálculo:
   "message": "Status has not been computed yet"
 }
 ```
+
+## `GET /metrics`
+
+Lo lee Prometheus (#44, D30). No es parte del contrato con el frontend y no devuelve JSON: responde
+texto en el formato de exposición de Prometheus (`Content-Type: text/plain; version=0.0.4`). Solo
+trae cantidades agregadas, sin dispositivos, direcciones IP ni contenido de reportes. La respuesta
+lleva `Cache-Control: no-store`.
+
+| Entorno                                           | `METRICS_TOKEN`     | Respuesta                                                |
+| ------------------------------------------------- | ------------------- | -------------------------------------------------------- |
+| Producción (la imagen fija `NODE_ENV=production`) | sin definir         | `404`, como cualquier ruta desconocida                   |
+| Cualquiera                                        | 16 o más caracteres | `200` con `Authorization: Bearer <token>`; sin él, `401` |
+| Fuera de producción                               | sin definir         | `200`, sin cabecera                                      |
 
 ## `GET /health`
 

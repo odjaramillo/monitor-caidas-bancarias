@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   MAX_MEMORY_KEYS,
+  createFallbackRateLimiter,
   createMemoryRateLimiter,
   createRedisRateLimiter,
   type RateLimiter
@@ -331,5 +332,103 @@ describe('createRedisRateLimiter', () => {
     } finally {
       await down.close();
     }
+  });
+});
+
+describe('createFallbackRateLimiter', () => {
+  const failing = (): RateLimiter => ({
+    consume: () => Promise.reject(new Error('redis down')),
+    release: () => Promise.reject(new Error('redis down'))
+  });
+
+  it('uses only the primary while it answers', async () => {
+    const primary = createMemoryRateLimiter({ now: () => 5_000 });
+    const fallback = createMemoryRateLimiter({ now: () => 5_000 });
+    const consume = vi.spyOn(fallback, 'consume');
+    const release = vi.spyOn(fallback, 'release');
+    const onFallback = vi.fn();
+    const limiter = createFallbackRateLimiter(primary, fallback, { fallbackIpMax: 1, onFallback });
+
+    const results = [
+      await limiter.consume('ip:1.2.3.4', 2, WINDOW),
+      await limiter.consume('ip:1.2.3.4', 2, WINDOW),
+      await limiter.consume('ip:1.2.3.4', 2, WINDOW)
+    ];
+    await limiter.release('ip:1.2.3.4');
+
+    // The primary keeps its own limit of 2, and its release made room for one more call.
+    expect(results.map((result) => result.allowed)).toEqual([true, true, false]);
+    expect(await primary.consume('ip:1.2.3.4', 2, WINDOW)).toEqual({ allowed: true });
+    expect(consume).not.toHaveBeenCalled();
+    expect(release).not.toHaveBeenCalled();
+    expect(onFallback).not.toHaveBeenCalled();
+  });
+
+  it('counts an IP in the fallback with the lower limit when the primary fails', async () => {
+    const onFallback = vi.fn();
+    const limiter = createFallbackRateLimiter(
+      failing(),
+      createMemoryRateLimiter({ now: () => 5_000 }),
+      { fallbackIpMax: 2, onFallback }
+    );
+
+    const results = [
+      await limiter.consume('ip:1.2.3.4', 60, WINDOW),
+      await limiter.consume('ip:1.2.3.4', 60, WINDOW),
+      await limiter.consume('ip:1.2.3.4', 60, WINDOW)
+    ];
+
+    expect(results).toEqual([
+      { allowed: true },
+      { allowed: true },
+      { allowed: false, retryAfterSeconds: WINDOW }
+    ]);
+    expect(onFallback).toHaveBeenCalledTimes(3);
+    expect(onFallback).toHaveBeenCalledWith(new Error('redis down'));
+  });
+
+  it('keeps a limit below fallbackIpMax as it is', async () => {
+    const limiter = createFallbackRateLimiter(
+      failing(),
+      createMemoryRateLimiter({ now: () => 5_000 }),
+      { fallbackIpMax: 10 }
+    );
+
+    expect(await limiter.consume('ip:1.2.3.4', 1, WINDOW)).toEqual({ allowed: true });
+    expect(await limiter.consume('ip:1.2.3.4', 1, WINDOW)).toMatchObject({ allowed: false });
+  });
+
+  it('keeps the limit of a device key in the fallback', async () => {
+    const limiter = createFallbackRateLimiter(
+      failing(),
+      createMemoryRateLimiter({ now: () => 5_000 }),
+      { fallbackIpMax: 1 }
+    );
+    const key = 'device:id:banesco:mercantil';
+
+    const results = [
+      await limiter.consume(key, 2, WINDOW),
+      await limiter.consume(key, 2, WINDOW),
+      await limiter.consume(key, 2, WINDOW)
+    ];
+
+    expect(results.map((result) => result.allowed)).toEqual([true, true, false]);
+  });
+
+  it('gives the unit back to the fallback when the primary fails', async () => {
+    const onFallback = vi.fn();
+    const limiter = createFallbackRateLimiter(
+      failing(),
+      createMemoryRateLimiter({ now: () => 5_000 }),
+      { fallbackIpMax: 1, onFallback }
+    );
+    await limiter.consume('ip:1.2.3.4', 60, WINDOW);
+
+    await limiter.release('ip:1.2.3.4');
+
+    expect(await limiter.consume('ip:1.2.3.4', 60, WINDOW)).toEqual({ allowed: true });
+    expect(await limiter.consume('ip:1.2.3.4', 60, WINDOW)).toMatchObject({ allowed: false });
+    // One call for each consume and one for the release.
+    expect(onFallback).toHaveBeenCalledTimes(4);
   });
 });
