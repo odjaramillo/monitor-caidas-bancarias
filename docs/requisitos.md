@@ -87,7 +87,8 @@ Evidencia de lo que ya está `parcial` o `hecho`:
   página de estado que respondió 200 con «API /health» como _Operational_ el 2026-12-09 (#43). El panel de métricas
   existe y se probó en local: `GET /metrics` de la API y un tablero de Grafana con reportes por minuto, latencia p95,
   errores, 429, caché de `/status`, atraso del worker y pool de conexiones ([`observabilidad.md`](observabilidad.md),
-  D30, #44). Faltan la prueba de que una caída avisa a los otros
+  D30, #44). Una corrida local de k6 dio las cifras del panel, calculadas desde `/metrics` con un script y no
+  leídas del tablero ([`carga.md`](carga.md#métricas-del-panel-44)). Faltan la prueba de que una caída avisa a los otros
   cuatro integrantes (#43) y ver el panel sobre la API desplegada (#44); por eso sigue `parcial`. La sección 11 del
   [informe](informe/11-observabilidad.md) lo describe y marca lo pendiente (#60).
 - **E13.** El CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica (`pnpm audit`, #70).
@@ -187,7 +188,7 @@ Evidencia de R8:
 - **R8.** `tooling/k6/quincena.js` simula la quincena en 10 minutos, de 5 a 500 lecturas y de 1 a 50 reportes por
   segundo, con los reportes concentrados en un banco. La corrida completa contra la pila local pasó todos los
   umbrales (VM local, sin CDN, 2026-12-10; [`carga.md`](carga.md)). El script se niega a apuntar a producción sin una
-  confirmación, y no toca la cuota de Upstash. Faltan las métricas del panel (#44) y usarla en la demo (#66).
+  confirmación, y no toca la cuota de Upstash. Las métricas del panel de una corrida local están en `carga.md`, calculadas desde `/metrics` y no leídas del tablero; falta usarla en la demo (#66).
 
 Evidencia de R7:
 
