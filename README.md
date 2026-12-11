@@ -264,6 +264,7 @@ Qué administra cada plataforma y qué administra el equipo está en
 | [Decisiones](docs/decisiones.md)                             | Qué se eligió, por qué y qué se descartó                          |
 | [Informe técnico](docs/informe/README.md)                    | Las 16 secciones del informe final y cómo generar su PDF          |
 | [Infraestructura](infra/terraform/README.md)                 | Terraform de Vercel y Render: primer `plan`, estado y variables   |
+| [Ensayo](docs/ensayo/README.md)                              | Preguntas por pieza, simulación de fallos y hoja de la defensa    |
 
 ## Equipo
 
