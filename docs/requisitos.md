@@ -28,7 +28,7 @@ Es la única fuente del estado de un requisito: los issues no llevan labels de e
 | E12 | Logs, monitoreo de errores y estado del servicio visibles                                                          | p. 3, p. 5 | 2     | #42, #43, #44, #60                            | parcial   |
 | E13 | Medidas mínimas de seguridad                                                                                       | p. 5       | 2     | #27, #30, #32, #46, #57, #70                  | parcial   |
 | E14 | Análisis de cuellos de botella y propuesta ante demanda masiva                                                     | p. 3, p. 5 | 2     | #36, #39, #45, #58                            | pendiente |
-| E15 | Infraestructura como código (opcional, bonificación)                                                               | p. 3       | Final | #60, #63, #64                                 | pendiente |
+| E15 | Infraestructura como código (opcional, bonificación)                                                               | p. 3       | Final | #60, #63, #64                                 | parcial   |
 | E16 | Informe técnico final en PDF con las 16 secciones mínimas                                                          | p. 6       | Final | #55, #56, #57, #58, #59, #60, #61, #62, #68   | pendiente |
 | E17 | Demostración en vivo sobre la versión desplegada y defensa de 20 minutos                                           | p. 7       | Final | #13, #48, #65, #66, #67, #68                  | pendiente |
 | E18 | Participación verificable de todos: historial, revisiones y respuestas individuales (60 % equipo, 40 % individual) | p. 5, p. 7 | Todos | #2, #13, #48, #50, #61, #67, #68              | parcial   |
@@ -69,6 +69,12 @@ Evidencia de lo que ya está `parcial` o `hecho`:
 - **E13.** El CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica (`pnpm audit`, #70).
   La API rechaza un reporte con campos de más o con valores fuera de las listas (#5). Los límites por dispositivo e IP con
   respuesta 429 están hechos (#30). El CAPTCHA invisible de Turnstile está hecho en el código: el formulario manda su token y la API lo verifica antes de los límites (#27, D29). Falta activarlo en producción con las claves. Faltan las cabeceras.
+
+- **E15.** Terraform define el proyecto de Vercel y el servicio de Render en `infra/terraform`, con sus
+  variables sin valores secretos y un `import` de cada recurso que ya existe (#63). El estado no se versiona y
+  vive en un archivo local (D28). El CI revisa el formato y la validez, y compara con la plataforma real si están
+  los secretos. Falta correr el primer `plan` contra la infraestructura real, que necesita las credenciales de
+  Oscar, y Supabase y Upstash (#64). Se pasa a `hecho` cuando los dos issues cierran.
 
 ### Prácticas no aceptables (p. 8)
 

@@ -92,6 +92,7 @@ contadores de los límites viven solo en memoria; si no es una URL `redis://` o 
 código 1. `SENTRY_DSN` también es opcional: si falta o está vacía, la API arranca y no envía ningún error; si no tiene el formato de DSN de Sentry, termina con
 código 1 y no imprime el valor. Con `SENTRY_DSN`, una promesa rechazada sin capturar se envía a Sentry y después la API termina con código 1, como sin Sentry. Los valores
 reales nunca van en la imagen ni en el repositorio: en producción viven en las variables del servicio de Render.
+Terraform declara esas variables en [`infra/terraform/modules/render`](../infra/terraform/modules/render/main.tf), sin sus valores secretos (#63).
 
 Las variables del frontend no entran en la imagen: SvelteKit las lee al construir el sitio, y en
 producción las define Vercel.

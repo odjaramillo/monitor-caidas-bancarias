@@ -19,6 +19,18 @@ apps/api/reports
 .env.*
 !.env.example
 
+# Terraform: the state holds secrets, and terraform.tfvars holds the values (D28, #63).
+# The lock file of the providers is versioned. The example of the variables too.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
 # Editors and OS
 .DS_Store
 Thumbs.db
