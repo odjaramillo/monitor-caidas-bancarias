@@ -19,11 +19,17 @@ const view = buildStatusView(
 );
 
 function html(
-  options: { banco?: BankId; direction?: Direction; picked?: string; stale?: boolean } = {}
+  options: {
+    banco?: BankId;
+    direction?: Direction;
+    picked?: string;
+    stale?: boolean;
+    shareStatus?: 'idle' | 'copied' | 'error';
+  } = {}
 ) {
-  const { banco, direction = 'entrada', picked, stale = false } = options;
+  const { banco, direction = 'entrada', picked, stale = false, shareStatus } = options;
   const bank = banco && buildBankView(view.all, banco);
-  const props = { view, bank, direction, picked, ago: 'hace 20 s', stale };
+  const props = { view, bank, direction, picked, ago: 'hace 20 s', stale, shareStatus };
   return withoutComments(render(BankPanel, { props }).body);
 }
 
@@ -172,5 +178,77 @@ describe('BankPanel with a bank', () => {
     ]) {
       expect(textOf(body)).not.toMatch(/caíd/i);
     }
+  });
+});
+
+// The share button. The server render cannot click it, so the three states come from the test-only
+// shareStatus prop. share.test.ts tests the Web Share API and the clipboard fallback.
+describe('BankPanel share button', () => {
+  it('shows the bank selector when no bank is chosen', () => {
+    const body = html();
+
+    expect(body).toMatch(/<h2[^>]*>Tu banco<\/h2>/);
+    expect(body.match(/href="\?banco=[a-z]+"/g)).toHaveLength(10);
+    expect(textOf(body)).toContain('Elige tu banco');
+    // No share button when no bank selected
+    expect(body).not.toContain('Compartir');
+  });
+
+  it('shows the chosen bank with entrada, salida and share button', () => {
+    const page = textOf(html({ banco: 'mercantil' }));
+
+    expect(page).toContain('Mercantil');
+    expect(page).toContain('Pagos de los últimos 15 minutos');
+    expect(page).toContain('Entrada');
+    expect(page).toContain('Salida');
+    expect(page).toContain('Compartir');
+  });
+
+  it('names the bank in the label of the share button', () => {
+    const body = html({ banco: 'mercantil' });
+
+    expect(body).toMatch(
+      /<button [^>]*type="button"[^>]*aria-label="Compartir estado de Mercantil"[^>]*>\s*Compartir\s*<\/button>/
+    );
+  });
+
+  it('shows entrada summary with count and level', () => {
+    const page = textOf(html({ banco: 'mercantil' }));
+
+    expect(page).toContain('2 de 9 bancos tienen reportes enviando a Mercantil');
+    expect(page).toContain('Posibles problemas');
+  });
+
+  it('shows salida summary with count and level', () => {
+    const page = textOf(html({ banco: 'mercantil', direction: 'salida' }));
+
+    expect(page).toContain('1 de 9 bancos tiene reportes recibiendo de Mercantil');
+    expect(page).toContain('Posibles problemas');
+  });
+
+  it('renders the pairs for entrada and salida', () => {
+    const entrada = textOf(html({ banco: 'mercantil' }));
+    const salida = textOf(html({ banco: 'mercantil', direction: 'salida' }));
+
+    // Check that the pair with muchos_reportes appears in entrada
+    expect(entrada).toContain('Banesco → Mercantil');
+    expect(entrada).toContain('Muchos reportes');
+    // Check that the pair with posibles_problemas appears in salida
+    expect(salida).toContain('Mercantil → Banco Nacional de Crédito');
+    expect(salida).toContain('Posibles problemas');
+  });
+
+  it('shows copied state when shareStatus is copied', () => {
+    const page = textOf(html({ banco: 'mercantil', shareStatus: 'copied' }));
+
+    expect(page).toContain('¡Copiado!');
+    expect(page).not.toContain('Compartir');
+  });
+
+  it('shows error state when shareStatus is error', () => {
+    const page = textOf(html({ banco: 'mercantil', shareStatus: 'error' }));
+
+    expect(page).toContain('Error');
+    expect(page).not.toContain('Compartir');
   });
 });
