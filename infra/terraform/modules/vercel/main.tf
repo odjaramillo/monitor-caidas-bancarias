@@ -2,7 +2,7 @@
 
 resource "vercel_project" "web" {
   name           = var.name
-  framework      = "sveltekit"
+  framework      = "sveltekit-1"
   root_directory = "apps/web"
 
   git_repository = {
@@ -20,20 +20,31 @@ resource "vercel_project" "web" {
   # Destroying the resource deletes the project. A destroy must be a deliberate edit of this line.
   lifecycle {
     prevent_destroy = true
+
+    # The import sets these three attributes to true. The module sets them to false on purpose.
+    # Terraform ignores them, so a plan after the import shows no update.
+    ignore_changes = [
+      manage_deployment_protection,
+      manage_passport,
+      manage_trusted_sources,
+    ]
   }
 }
 
 locals {
+  # The target of every variable except the Turnstile site key.
   targets = ["production", "preview"]
 
   # The names are the ones of apps/web/src/env.ts. The DSN is public in the browser,
   # so Vercel does not need to hide it. Terraform still hides it, because it is a variable with sensitive = true.
   variables = concat(
     [
-      { key = "PUBLIC_API_URL", value = var.api_url },
-      { key = "PUBLIC_STATUS_URL", value = "/api/status" },
+      { key = "PUBLIC_API_URL", value = var.api_url, target = local.targets },
+      { key = "PUBLIC_STATUS_URL", value = "/api/status", target = local.targets },
     ],
-    var.sentry_dsn == "" ? [] : [{ key = "PUBLIC_SENTRY_DSN", value = var.sentry_dsn }],
+    var.sentry_dsn == "" ? [] : [{ key = "PUBLIC_SENTRY_DSN", value = var.sentry_dsn, target = local.targets }],
+    # The Cloudflare widget accepts only the production hostname, so the key has no preview target.
+    var.turnstile_site_key == "" ? [] : [{ key = "PUBLIC_TURNSTILE_SITE_KEY", value = var.turnstile_site_key, target = ["production"] }],
   )
 }
 
@@ -46,7 +57,7 @@ resource "vercel_project_environment_variables" "web" {
     for variable in local.variables : {
       key       = variable.key
       value     = variable.value
-      target    = local.targets
+      target    = variable.target
       sensitive = false
     }
   ]

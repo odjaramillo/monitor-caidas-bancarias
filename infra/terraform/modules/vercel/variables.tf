@@ -19,3 +19,9 @@ variable "sentry_dsn" {
   default     = ""
   sensitive   = true
 }
+
+variable "turnstile_site_key" {
+  description = "Cloudflare Turnstile site key, public. Empty: the variable is not defined."
+  type        = string
+  default     = ""
+}
