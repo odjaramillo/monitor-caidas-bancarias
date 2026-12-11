@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BANK_CODES, BANKS, parseBankId } from './banks.js';
+import { BANK_CODES, bankCode, BANKS, parseBankId } from './banks.js';
 
 describe('BANK_CODES', () => {
   it('gives each bank of the list the short code of the sketch', () => {
@@ -32,5 +32,19 @@ describe('parseBankId', () => {
     // Names that every object inherits are not banks.
     expect(parseBankId('toString')).toBeUndefined();
     expect(parseBankId('__proto__')).toBeUndefined();
+  });
+});
+
+describe('bankCode', () => {
+  it('gives the short code of a bank in the list', () => {
+    expect(bankCode('banesco')).toBe('BAN');
+    expect(bankCode('venezuela')).toBe('BDV');
+  });
+
+  it('shows a bank that the list does not know by the start of its id, in capitals', () => {
+    expect(bankCode('nuevobanco')).toBe('NUE');
+    expect(bankCode('x')).toBe('X');
+    // Names that every object inherits are not banks.
+    expect(bankCode('toString')).toBe('TOS');
   });
 });

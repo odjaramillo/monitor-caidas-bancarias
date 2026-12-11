@@ -57,3 +57,8 @@ export function parseBankId(value: string | null): BankId | undefined {
 export function bankName(id: string): string {
   return BANKS[id as BankId] ?? id;
 }
+
+// The short code of a bank for the round bubbles. An unknown bank shows the start of its id.
+export function bankCode(id: string): string {
+  return Object.hasOwn(BANK_CODES, id) ? BANK_CODES[id as BankId] : id.slice(0, 3).toUpperCase();
+}
