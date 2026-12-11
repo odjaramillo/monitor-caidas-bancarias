@@ -88,7 +88,12 @@ exige `METRICS_TOKEN` y, sin él, responde 404. Un tablero de Grafana, en `tooli
 reportes por minuto, latencia p95, tasa de errores y de 429, aciertos de caché, atraso del worker y uso del
 pool de conexiones. Cómo abrirlo está en [observabilidad](../observabilidad.md).
 
-[PENDIENTE: el panel se probó en local. Falta verlo sobre la API desplegada.]
+El 2026-12-11 el mismo tablero se importó en Grafana Cloud, que lee `GET /metrics` de la API de Render cada
+minuto, con el token. Mostró latencia p95, tasa de errores y atraso del worker con datos de la API desplegada
+([observabilidad](../observabilidad.md#ver-la-api-desplegada)).
+
+[PENDIENTE: ver las gráficas de reportes por minuto y de 429 sobre la API desplegada: en la prueba todavía no
+había reportes.]
 
 El workflow `Metrics` de GitHub Actions mide el proceso del equipo (PR integrados y tiempo de los issues),
 no el servicio. Está descrito en la sección 9.

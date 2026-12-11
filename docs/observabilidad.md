@@ -68,11 +68,25 @@ existe sin él.
          credentials_file: /etc/prometheus/metrics-token
    ```
 
-3. **Con Grafana Cloud.** Agrega un job que lea `https://monitor-caidas-bancarias.onrender.com/metrics`
-   con autenticación bearer (en su documentación aparece como "Metrics Endpoint"). Después importa
-   `tooling/observabilidad/grafana/dashboards/api.json` en Dashboards, New, Import, y elige la fuente
-   Prometheus de la cuenta. El tablero usa una variable de fuente de datos, así que no hace falta editarlo.
-   Esta ruta no se probó.
+3. **Con Grafana Cloud.** Se probó el 2026-12-11 y lee la API desplegada. Los pasos:
+   1. En Connections, Add new connection, busca Metrics Endpoint y abre Configuration details.
+   2. Escribe el nombre del job (`mcb-api`), la URL `https://monitor-caidas-bancarias.onrender.com/metrics`
+      (solo https y sin redirecciones), el intervalo de 1 minuto, que es el valor por defecto, y la
+      autenticación Bearer con el valor de `METRICS_TOKEN`, sin escribir la palabra «Bearer». Con la URL vacía,
+      «Test Connection» da un error genérico. Si Render dormía, despiértala con `GET /health` antes de probar.
+      Guarda el job.
+   3. En Explore, con la fuente `grafanacloud-<pila>-prom` y no `grafanacloud-usage`, la consulta
+      `mcb_http_requests_total` devuelve series con `scrape_job="mcb-api"`.
+   4. Importa `tooling/observabilidad/grafana/dashboards/api.json` en Dashboards, New, Import, y elige esa
+      fuente. El tablero usa una variable de fuente de datos y no filtra por `job`, así que no hace falta
+      editarlo.
+
+   Lo que se vio en esa prueba: latencia p95, tasa de errores y atraso del worker, con datos de la API
+   desplegada. Reportes por minuto, tasa de 429 y aciertos de la copia en memoria no tenían datos en ese
+   momento: todavía no había series de `POST /reports` ni de 429, que nacen con la primera petición. La
+   cuenta estaba en la prueba de 14 días de un plan de pago. Según su página de precios, el plan gratuito
+   permite 10 000 series activas y 14 días de retención, y la API genera unas 70. No se comprobó que el job
+   siga leyendo cuando termine la prueba.
 
 ## Quién puede leer `/metrics`
 
