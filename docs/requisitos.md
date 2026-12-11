@@ -25,7 +25,7 @@ Es la única fuente del estado de un requisito: los issues no llevan labels de e
 | E9  | Caché implementada o justificación técnica de no usarla                                                            | p. 5       | 2     | #37, D26, #59                                 | parcial   |
 | E10 | CI/CD o automatización equivalente funcionando                                                                     | p. 3, p. 5 | 2     | #28, #41, #46, #60, #70, #71                  | parcial   |
 | E11 | Secretos fuera del código; ninguna credencial en el repositorio                                                    | p. 3, p. 8 | 1     | #3, #20, #71, #117                            | hecho     |
-| E12 | Logs, monitoreo de errores y estado del servicio visibles                                                          | p. 3, p. 5 | 2     | #42, #43, #44, #60                            | pendiente |
+| E12 | Logs, monitoreo de errores y estado del servicio visibles                                                          | p. 3, p. 5 | 2     | #42, #43, #44, #60                            | parcial   |
 | E13 | Medidas mínimas de seguridad                                                                                       | p. 5       | 2     | #27, #30, #32, #46, #57, #70                  | parcial   |
 | E14 | Análisis de cuellos de botella y propuesta ante demanda masiva                                                     | p. 3, p. 5 | 2     | #36, #39, #45, #58                            | pendiente |
 | E15 | Infraestructura como código (opcional, bonificación)                                                               | p. 3       | Final | #60, #63, #64                                 | pendiente |
@@ -65,6 +65,7 @@ Evidencia de lo que ya está `parcial` o `hecho`:
 - **E11.** Solo se versiona `.env.example`. Las credenciales viven solo en las plataformas, bajo la cuenta del
   equipo (#3, D13). La API lee `DATABASE_URL` del entorno y no arranca sin ella (#20). gitleaks revisa cada commit
   de todas las ramas y tags en cada PR y en cada push a `main` (#117).
+- **E12.** Los logs son una línea JSON por evento y los errores 5xx van a Sentry con `SENTRY_DSN` (#42). Better Stack llama a `/health` (#43). El panel de métricas existe y se probó en local: `GET /metrics` de la API y un tablero de Grafana con reportes por minuto, latencia p95, errores, 429, caché de `/status`, atraso del worker y pool de conexiones ([`observabilidad.md`](observabilidad.md), D30, #44). Faltan el `METRICS_TOKEN` en Render para verlo sobre la API desplegada, el DSN real de Sentry y llevarlo al informe (#60).
 - **E13.** El CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica (`pnpm audit`, #70).
   La API rechaza un reporte con campos de más o con valores fuera de las listas (#5). Los límites por dispositivo e IP con
   respuesta 429 están hechos (#30). Faltan el CAPTCHA (#27) y las cabeceras.

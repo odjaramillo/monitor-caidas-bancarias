@@ -498,3 +498,64 @@ describe('createServer error reporting', () => {
     expect(pool.ended).toBe(true);
   });
 });
+
+describe('createServer metrics', () => {
+  const token = 'a-long-enough-token-0123456789';
+
+  it('serves /metrics with the pool of the server and the passes of its worker', async () => {
+    const { app, worker } = createServer(
+      { DATABASE_URL: TEST_DATABASE_URL, DB_POOL_MAX: '4', METRICS_TOKEN: token },
+      { logger: false }
+    );
+    await app.ready();
+    await worker.runOnce();
+
+    const res = await app.inject({
+      method: 'GET',
+      url: '/metrics',
+      headers: { authorization: `Bearer ${token}` }
+    });
+    await app.close();
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toContain('mcb_db_pool_max_connections 4\n');
+    expect(res.body).toContain('mcb_status_passes_total{result="ok"}');
+    expect(res.body).toMatch(/^mcb_status_age_seconds [0-9.]+$/m);
+  });
+
+  it('asks for the token that METRICS_TOKEN sets', async () => {
+    const { app } = createServer(
+      { DATABASE_URL: TEST_DATABASE_URL, METRICS_TOKEN: token },
+      { logger: false }
+    );
+
+    const res = await app.inject({ method: 'GET', url: '/metrics' });
+    await app.close();
+
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('hides /metrics in production when METRICS_TOKEN is not set', async () => {
+    const { app } = createServer(
+      { DATABASE_URL: TEST_DATABASE_URL, NODE_ENV: 'production' },
+      { logger: false }
+    );
+
+    const res = await app.inject({ method: 'GET', url: '/metrics' });
+    await app.close();
+
+    expect(res.statusCode).toBe(404);
+  });
+
+  it('counts the requests that the server answers', async () => {
+    const { app } = createServer({ DATABASE_URL: TEST_DATABASE_URL }, { logger: false });
+
+    await app.inject({ method: 'GET', url: '/health' });
+    const res = await app.inject({ method: 'GET', url: '/metrics' });
+    await app.close();
+
+    expect(res.body).toContain(
+      'mcb_http_requests_total{method="GET",route="/health",status="200"} 1\n'
+    );
+  });
+});

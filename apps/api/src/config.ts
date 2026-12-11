@@ -28,6 +28,11 @@ const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'
 export type LogLevel = (typeof LOG_LEVELS)[number];
 export const DEFAULT_LOG_LEVEL: LogLevel = 'info';
 
+// Who may read GET /metrics (docs/observabilidad.md). A token means a bearer header is required.
+// 'open' answers anyone: it is the default outside production. 'closed' hides the route: it is the
+// default in production, where the API address is public.
+export type MetricsAccess = { token: string } | 'open' | 'closed';
+
 export interface Config {
   databaseUrl: string;
   dbPoolMax: number;
@@ -52,6 +57,7 @@ export interface Config {
   rateLimitDeviceWindowSeconds: number;
   // How many proxies sit in front of the API, so request.ip is the client address (#30).
   trustProxyHops: number;
+  metricsAccess: MetricsAccess;
 }
 
 // Thrown when the environment is missing a value the API cannot start without.
@@ -80,8 +86,24 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     commit: optional(env.RENDER_GIT_COMMIT),
     redisUrl: parseRedisUrl(env.REDIS_URL),
     sentryDsn: parseSentryDsn(env.SENTRY_DSN),
+    metricsAccess: parseMetricsAccess(env),
     ...parseRateLimits(env)
   };
+}
+
+const MIN_METRICS_TOKEN_LENGTH = 16;
+
+// The message never prints the value: the token is a secret.
+function parseMetricsAccess(env: NodeJS.ProcessEnv): MetricsAccess {
+  const token = optional(env.METRICS_TOKEN);
+  if (token === undefined) return env.NODE_ENV === 'production' ? 'closed' : 'open';
+
+  if (token.length < MIN_METRICS_TOKEN_LENGTH) {
+    throw new ConfigError(
+      `METRICS_TOKEN must have at least ${MIN_METRICS_TOKEN_LENGTH} characters.`
+    );
+  }
+  return { token };
 }
 
 // An unset, empty or blank variable counts as not set.

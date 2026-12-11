@@ -88,6 +88,7 @@ flowchart LR
     T[Cloudflare Turnstile<br/>CAPTCHA]
     S[Sentry<br/>errores]
     B[Better Stack<br/>monitor]
+    M[Prometheus y Grafana<br/>panel de métricas]
   end
   G[GitHub Actions<br/>CI/CD]
   U -->|HTTPS| F
@@ -102,6 +103,7 @@ flowchart LR
   A -.->|con SENTRY_DSN · errores 5xx| S
   U -.->|con PUBLIC_SENTRY_DSN · errores del navegador| S
   B -.->|GET /health cada 3 min| A
+  M -.->|GET /metrics · token bearer| A
   G -.->|Deploy Hook| R1
 ```
 
@@ -125,6 +127,7 @@ API. Redis guarda solo los contadores de los límites de reportes (#30). El deta
 | Servicios Externos | Cloudflare Turnstile         | Corte 2: CAPTCHA invisible contra bots. La API verifica el token antes de guardar (#27)                                                               |
 | Servicios Externos | Sentry                       | Guarda los errores 5xx de la API y los del navegador con su ruta y su traza (#42). Sin su DSN no envía nada                                           |
 | Servicios Externos | Better Stack                 | Llama a `/health` cada 3 min, mantiene despierta la API (D5) y publica la [página de estado](https://monitor-caidas-bancarias.betteruptime.com) (#43) |
+| Servicios Externos | Prometheus y Grafana         | Panel de métricas de la API (#44): lee `GET /metrics`. Corre en local o en Grafana Cloud                                                              |
 | CI/CD              | GitHub Actions               | Revisa cada PR y despliega la API en Render al fusionar en `main` (D23)                                                                               |
 
 ### Si algo falla
@@ -193,6 +196,7 @@ Render define `PORT` para cada servicio. La API escucha en `0.0.0.0`: con `127.0
 | `RATE_LIMIT_IP_WINDOW_SECONDS`     | `900`                                        | Duración en segundos de la ventana del límite por IP, de 1 a 86400                                                                                                                                                                                                                                              |
 | `RATE_LIMIT_DEVICE_WINDOW_SECONDS` | `900`                                        | Duración en segundos de la ventana del límite por dispositivo y par de bancos, de 1 a 86400 (900 son los 15 minutos)                                                                                                                                                                                            |
 | `TRUST_PROXY_HOPS`                 | `1`                                          | Proxies delante de la API, de 0 a 5. Render agrega uno. Con `0`, todos los visitantes comparten la dirección del proxy y el límite por IP los contaría juntos                                                                                                                                                   |
+| `METRICS_TOKEN`                    | sin valor: ver Observabilidad                | Token que `GET /metrics` exige como `Authorization: Bearer`, de 16 caracteres o más. Otro valor más corto detiene el arranque. Se define en Render y no está en `.env.example`. Ver [Observabilidad](docs/observabilidad.md)                                                                                    |
 | `SENTRY_DSN`                       | sin valor: no envía ningún error             | DSN de Sentry del proyecto `api` (Node.js), con el formato `https://clave@host/id`. Con ella, la API envía a Sentry cada error que llega a su manejador de errores y termina en 5xx (no el 503 de `/health` ni de `/status`). Otro formato detiene el arranque. Se define en Render y no está en `.env.example` |
 
 Las variables del frontend no entran en la imagen: SvelteKit las lee al construir el sitio, y en
@@ -204,8 +208,8 @@ producción las define Vercel.
 | `PUBLIC_SENTRY_DSN`     | sin valor: no envía ningún error                         | DSN de Sentry del proyecto `web` (Svelte, navegador). El prefijo `PUBLIC_` la expone al navegador y su valor se fija al construir. Se define en Vercel, en Production y Preview, y no está en `.env.example`. El navegador no envía datos de sesión |
 | `PUBLIC_SENTRY_RELEASE` | sin valor: los errores no llevan `release`               | Opcional. Versión que el navegador pone como `release` en cada error, por ejemplo el commit desplegado. Su valor se fija al construir. No está en `.env.example`                                                                                    |
 
-`SENTRY_DSN` y `PUBLIC_SENTRY_DSN` no están en `.env.example`: ese archivo no se pudo editar en el PR
-de #42. Hay que agregarlas allí, vacías. Cómo se usan y qué se envía está en
+`SENTRY_DSN`, `PUBLIC_SENTRY_DSN` y `METRICS_TOKEN` no están en `.env.example`: ese archivo no se pudo editar en los PR
+de #42 y #44. Hay que agregarlas allí, vacías. Cómo se usan y qué se envía está en
 [Arquitectura](docs/arquitectura.md#errores-y-logs).
 
 Los valores reales viven en las variables del servicio de Render, nunca en la imagen ni en el
@@ -250,6 +254,7 @@ Qué administra cada plataforma y qué administra el equipo está en
 | [Arquitectura](docs/arquitectura.md)                         | Cada componente, cómo se comunica y su modelo de servicio         |
 | [Requisitos](docs/requisitos.md)                             | Cada requisito con su fuente, su corte, su issue y su estado      |
 | [Contrato de la API](docs/api.md)                            | Qué entra y qué sale de cada endpoint, con ejemplos JSON          |
+| [Observabilidad](docs/observabilidad.md)                     | El panel de métricas: qué mide, cómo abrirlo y qué no ve la API   |
 | [Contenedor](docs/contenedor.md)                             | La imagen de la API: etapas, puerto, variables y cómo ejecutarla  |
 | [Calidad](docs/calidad.md)                                   | Qué control hace cumplir cada regla y la prueba de que falla      |
 | [Datos](docs/datos.md)                                       | Qué guarda cada tabla de PostgreSQL y qué componente tiene estado |
@@ -292,7 +297,7 @@ que hace cumplir el CI.
 apps/
   api/      API en Fastify con TypeScript, empaquetada con Docker
   web/      Frontend en SvelteKit, compilado a archivos estáticos
-tooling/    Pruebas del contrato del repositorio y scripts de métricas
+tooling/    Pruebas del contrato del repositorio, scripts de métricas y el panel local (observabilidad/)
 docs/       Enunciado, propuesta, requisitos y decisiones
 ```
 

@@ -18,6 +18,7 @@ worker (#6, #21) programan contra este documento, así nadie espera a que otro t
 | `POST` | `/reports` | Guardar un reporte de una persona              | #5      |
 | `GET`  | `/status`  | Leer el nivel de cada par de bancos            | #6, #21 |
 | `GET`  | `/health`  | Saber si la API y la base de datos están vivas | #20     |
+| `GET`  | `/metrics` | Dar las métricas de la API a Prometheus        | #44     |
 
 ## Listas cerradas
 
@@ -351,6 +352,19 @@ Solo justo después de arrancar, antes de que termine el primer cálculo:
   "message": "Status has not been computed yet"
 }
 ```
+
+## `GET /metrics`
+
+Lo lee Prometheus (#44, D30). No es parte del contrato con el frontend y no devuelve JSON: responde
+texto en el formato de exposición de Prometheus (`Content-Type: text/plain; version=0.0.4`). Solo
+trae cantidades agregadas, sin dispositivos, direcciones IP ni contenido de reportes. La respuesta
+lleva `Cache-Control: no-store`.
+
+| Entorno                                           | `METRICS_TOKEN`     | Respuesta                                                |
+| ------------------------------------------------- | ------------------- | -------------------------------------------------------- |
+| Producción (la imagen fija `NODE_ENV=production`) | sin definir         | `404`, como cualquier ruta desconocida                   |
+| Cualquiera                                        | 16 o más caracteres | `200` con `Authorization: Bearer <token>`; sin él, `401` |
+| Fuera de producción                               | sin definir         | `200`, sin cabecera                                      |
 
 ## `GET /health`
 

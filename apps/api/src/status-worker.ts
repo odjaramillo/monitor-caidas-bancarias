@@ -13,6 +13,8 @@ export interface StatusWorkerDeps {
   log: WorkerLog;
   // Where each pass leaves its result. The routes read it from the same store.
   store: StatusStore;
+  // Hears the result of each pass, so the metrics can count it. It must not throw.
+  onPass?: (result: 'ok' | 'error') => void;
 }
 
 export interface StatusWorker {
@@ -27,13 +29,17 @@ export interface StatusWorker {
 async function runPass({
   readStatus,
   log,
-  store
-}: Pick<StatusWorkerDeps, 'readStatus' | 'log' | 'store'>) {
+  store,
+  onPass
+}: Pick<StatusWorkerDeps, 'readStatus' | 'log' | 'store' | 'onPass'>) {
+  let result: 'ok' | 'error' = 'ok';
   try {
     await store.set(await readStatus(new Date()));
   } catch (err) {
+    result = 'error';
     log.error({ err }, 'status pass failed');
   }
+  onPass?.(result);
 }
 
 // createStatusWorker recalculates every pair in one pass (R1) and saves the result in the status store.

@@ -1,7 +1,7 @@
 import type { FastifyServerOptions } from 'fastify';
 import { buildApp } from './app.js';
 import { loadConfig, type Config } from './config.js';
-import { createPool, type Db } from './db.js';
+import { createPool, poolStats, type Db } from './db.js';
 import {
   createNoopErrorReporter,
   createSentryErrorReporter,
@@ -9,6 +9,7 @@ import {
   type ErrorReporter,
   type SentryReporterOptions
 } from './error-reporter.js';
+import { createMetrics, type Metrics } from './metrics.js';
 import {
   createFallbackRateLimiter,
   createMemoryRateLimiter,
@@ -46,15 +47,18 @@ interface Wiring {
   store: StatusStore;
   redis: RedisClient | undefined;
   errorReporter: ErrorReporter;
+  metrics: Metrics;
   log: WorkerLog;
 }
 
 function appDeps(wiring: Wiring) {
-  const { config, pool, store, errorReporter } = wiring;
+  const { config, pool, store, errorReporter, metrics } = wiring;
   return {
     db: pool,
     statusStore: store,
     errorReporter,
+    metrics,
+    metricsAccess: config.metricsAccess,
     corsOrigin: config.corsOrigin,
     commit: config.commit,
     rateLimiter: createRateLimiter(wiring),
@@ -116,13 +120,15 @@ export function createServer(
   // The status lives in the memory of the process. Each instance runs its own worker, so no
   // instance needs a copy from Redis. The Vercel CDN caches GET /status (STATUS_CACHE_CONTROL).
   const store = createMemoryStatusStore();
+  const metrics = createMetrics({ pool: () => poolStats(pool, config.dbPoolMax), store });
   const worker = createStatusWorker({
     readStatus: (now) => readStatus(pool, now),
     intervalMs: config.statusIntervalMs,
     log,
-    store
+    store,
+    onPass: metrics.recordStatusPass
   });
-  const wiring = { config, pool, store, redis, errorReporter, log };
+  const wiring = { config, pool, store, redis, errorReporter, metrics, log };
   const app = buildApp(appDeps(wiring), serverOptions(config, opts));
 
   // An idle connection can drop (for example, when Supabase restarts). Log it instead of crashing.
