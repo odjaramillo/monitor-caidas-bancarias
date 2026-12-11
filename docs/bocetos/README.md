@@ -7,6 +7,14 @@ el detalle por banco (#25) en el Corte 2.
 Los bancos, los tipos de falla y los textos salen de [`docs/api.md`](../api.md). Las decisiones de
 abajo se acordaron en la revisión del PR #95.
 
+> **Estos bocetos son del primer corte.** Se hicieron antes de programar las pantallas y la de estado
+> ya no se parece a ellos. Se rediseñó (#159): hoy muestra «Tu banco» con su entrada y su salida, los
+> pares con reportes y una matriz de 10 × 10, y avisa cuando el estado está viejo. Esa pantalla se
+> describe en [Arquitectura](../arquitectura.md) y en el
+> [README](../../README.md#qué-hace-el-mvp), y la muestra la aplicación. El formulario sigue
+> pidiendo origen, destino y qué pasó, con otro aspecto. El detalle de 24 horas por banco sigue sin
+> hacerse (#25). [PENDIENTE] Capturas de las pantallas nuevas, en teléfono y en escritorio (#161).
+
 ## Pantalla de estado (R1, R4, R7)
 
 ![Pantalla de estado](estado.png)

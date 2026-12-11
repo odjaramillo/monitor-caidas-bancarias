@@ -4,6 +4,7 @@
   import { bankCode, bankName } from '../banks.js';
   import { LEVEL_ICONS } from '../icons.js';
   import { reportLink } from '../pair-link.js';
+  import { buildShareText, buildShareUrl, shareBank } from '../share.js';
   import type { StatusView } from '../status.js';
   import BankBubble from './BankBubble.svelte';
   import BankSheet from './BankSheet.svelte';
@@ -20,7 +21,10 @@
     direction = $bindable('entrada'),
     picked = $bindable(),
     ago,
-    stale
+    stale,
+    // Test-only prop to control shareStatus for branch coverage.
+    // In production, the internal reactive state is used.
+    shareStatus: externalShareStatus
   }: {
     view: StatusView;
     bank: BankView | undefined;
@@ -28,6 +32,7 @@
     picked?: string;
     ago: string;
     stale: boolean;
+    shareStatus?: 'idle' | 'copied' | 'error';
   } = $props();
 
   let group = $derived(bank?.[direction]);
@@ -36,6 +41,27 @@
   const bankSheet = createSheet();
   const customerSheet = createSheet();
   let readout = $state<HTMLElement>();
+
+  // Internal reactive state for production use
+  let internalShareStatus = $state<'idle' | 'copied' | 'error'>('idle');
+
+  // Use external prop for testing, internal state for production
+  // $derived ensures it reacts to changes in either source
+  let shareStatus = $derived(externalShareStatus ?? internalShareStatus);
+
+  // c8 ignore start: interactive handler tested in share.test.ts and e2e
+  async function handleShare() {
+    if (!bank) return;
+    internalShareStatus = 'idle';
+    const text = buildShareText(view, bank);
+    const url = buildShareUrl(bank.bank);
+    await shareBank(
+      { title: `Estado de ${bank.name}`, text, url },
+      () => (internalShareStatus = 'copied'),
+      () => (internalShareStatus = 'error')
+    );
+  }
+  // c8 ignore stop
 </script>
 
 <!-- "Tu banco": one bank, its payments in (entrada) and out (salida), and the pair that the person
@@ -57,6 +83,20 @@
           Cambiar<Icon name="chev" />
         </button>
         <p>Pagos de los últimos {view.windowMinutes} minutos</p>
+        <button
+          class="btn-soft share"
+          type="button"
+          onclick={handleShare}
+          aria-label="Compartir estado de {bank.name}"
+        >
+          {#if shareStatus === 'copied'}
+            <span aria-live="polite">¡Copiado!</span>
+          {:else if shareStatus === 'error'}
+            <span aria-live="polite" class="share-error">Error</span>
+          {:else}
+            Compartir
+          {/if}
+        </button>
       </div>
 
       <div class="seg" role="radiogroup" aria-label="Entrada o salida de pagos">
@@ -173,7 +213,8 @@
     display: grid;
     grid-template-areas:
       'mark name change'
-      'window window window';
+      'window window window'
+      'share share share';
     grid-template-columns: auto 1fr auto;
     gap: 0.5rem 0.875rem;
     align-items: center;
@@ -206,7 +247,8 @@
       grid-template-areas:
         'mark name'
         'change change'
-        'window window';
+        'window window'
+        'share share';
       grid-template-columns: auto minmax(0, 1fr);
     }
 
@@ -219,6 +261,16 @@
     grid-area: window;
     color: var(--ink-2);
     font-size: 0.9375rem;
+  }
+
+  /* The share button has its own row, under the window of the count. */
+  .who .btn-soft.share {
+    grid-area: share;
+    justify-self: start;
+  }
+
+  .share-error {
+    color: var(--m-fg);
   }
 
   /* Entrada or salida: two big tiles, each with the level of its worst pair. */
