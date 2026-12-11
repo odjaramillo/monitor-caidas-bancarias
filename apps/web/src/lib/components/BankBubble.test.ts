@@ -11,6 +11,18 @@ describe('BankBubble', () => {
   });
 });
 
+describe('BankBubble that waits for a bank', () => {
+  it('draws an empty bubble with a dashed line, as the report form shows an unchosen bank', () => {
+    const { body } = render(BankBubble, { props: { code: '?', empty: true } });
+
+    expect(body).toMatch(/<span class="[^"]*bk[^"]*\bempty\b[^"]*" aria-hidden="true">\?<\/span>/);
+  });
+
+  it('is not empty by default', () => {
+    expect(render(BankBubble, { props: { code: 'BAN' } }).body).not.toMatch(/\bempty\b/);
+  });
+});
+
 describe('Logo', () => {
   it('is a drawing: two bubbles and the pipe, hidden from a screen reader', () => {
     const { body } = render(Logo, {});

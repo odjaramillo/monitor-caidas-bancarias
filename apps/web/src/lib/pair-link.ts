@@ -6,7 +6,7 @@ export function reportLink(origin: string, destination: string): string {
 }
 
 // Reads those two banks back. A bank that is missing or unknown stays empty, never an error.
-export function prefillOf(params: URLSearchParams): {
+export function prefillOf(params: Pick<URLSearchParams, 'get'>): {
   origin: BankId | undefined;
   destination: BankId | undefined;
 } {
