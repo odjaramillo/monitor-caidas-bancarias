@@ -76,9 +76,8 @@ Redis se quitó del código.
   10 s de `stale-while-revalidate` (D26). El nivel cuenta los reportes de 15 minutos (D19), y D26 considera que
   50 s no cambian la lectura. La pantalla pide cada 30 s, así que lo que muestra puede ser todavía más viejo
   que lo que tiene la CDN.
-- **Estado viejo visible.** El aviso de estado viejo (#26) debe usar un umbral mayor que esos 50 s
-  ([datos](../datos.md#la-caché-del-estado-la-cdn-de-vercel)). [PENDIENTE: el PR #165 sigue abierto y no está en
-  `main`.]
+- **Estado viejo visible.** El aviso de estado viejo (#26, #165) usa un umbral de 3 minutos, mayor que esos 50 s
+  ([`freshness.ts`](../../apps/web/src/lib/freshness.ts), [datos](../datos.md#la-caché-del-estado-la-cdn-de-vercel)).
 - **Sin métrica de la CDN.** Los aciertos de la CDN no llegan a la API, así que ninguna métrica de `/metrics` los
   cuenta ([observabilidad](../observabilidad.md#qué-no-ve-la-api)).
 - **Límite del plan.** Vercel Hobby es solo para uso no comercial, y con 100 veces más tráfico sus 100 GB

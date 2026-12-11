@@ -8,41 +8,36 @@ stream de Redis (D21).
 
 ## Diagrama
 
-```mermaid
-flowchart LR
-  subgraph R1[Render · un contenedor Docker]
-    A[API<br/>Fastify]
-    W[Worker<br/>intervalo en el mismo proceso<br/>estado en memoria]
-  end
-  U[Usuario<br/>navegador] -->|HTTPS| F[Frontend<br/>SvelteKit estático<br/>Vercel · CDN]
-  U -->|HTTPS · JSON · POST /reports| A
-  U -->|GET /api/status| F
-  F -->|rewrite · caché 10 s · GET /status| A
-  U -.->|con PUBLIC_SENTRY_DSN · errores del navegador| S
-  U -.->|token del CAPTCHA| T[Cloudflare Turnstile]
-  A -.->|con REDIS_URL · protocolo Redis · TLS| R[(Upstash Redis<br/>límites)]
-  A -->|protocolo PostgreSQL · TLS| P[(Supabase PostgreSQL<br/>fuente de verdad)]
-  W -->|protocolo PostgreSQL · TLS| P
-  A -.->|verifica el token| T
-  A -.->|con SENTRY_DSN · errores 5xx| S[Sentry]
-  B[Better Stack] -.->|GET /health cada 3 min| A
-  M[Prometheus y Grafana<br/>panel de métricas] -.->|GET /metrics · token bearer| A
-  G[GitHub Actions<br/>CI/CD] -.->|despliegue| R1
-```
+![Arquitectura del sistema en capas: el navegador, el frontend y la CDN de Vercel, la API y el worker en Render, PostgreSQL en Supabase, Redis opcional y los servicios externos.](diagramas/arquitectura.svg)
 
-Figura 1. Las líneas continuas son el tráfico de la aplicación hoy. Las punteadas son servicios
-externos, el despliegue, lo que llega en el Corte 2, y las conexiones a Redis y a Sentry, que existen
-solo con `REDIS_URL`, con `SENTRY_DSN` o `PUBLIC_SENTRY_DSN`, y con `TURNSTILE_SECRET_KEY` o `PUBLIC_TURNSTILE_SITE_KEY`. Prometheus lee `GET /metrics` de la API (#44, D30): corre en local o en Grafana Cloud, no en Render. Con `REDIS_URL`, la API cuenta los
-límites de reportes en Redis (#30). El estado vive en la memoria del proceso, y la CDN de Vercel
-guarda `GET /status` 10 s (D26). En producción, el equipo define la variable en Render (#64 crea
-Upstash con Terraform). La API y el worker leen y escriben el estado por el puerto `StatusStore`
-(#113). Supabase, Upstash y el servicio de Render están en la
-misma región, Oregon (`us-west-2`), para que cada consulta de la API a sus datos no cruce el país.
+Figura 1. Las líneas continuas son el tráfico de la aplicación. Las punteadas son lo opcional, lo
+externo y la operación: los servicios externos, el despliegue y las conexiones a Redis, a Sentry y a
+Turnstile, que existen solo con `REDIS_URL`, con `SENTRY_DSN` o `PUBLIC_SENTRY_DSN`, y con
+`TURNSTILE_SECRET_KEY` o `PUBLIC_TURNSTILE_SITE_KEY`. El dibujo no traza la línea del navegador a Sentry
+(`PUBLIC_SENTRY_DSN`). Prometheus lee `GET /metrics` de la API (#44, D30): corre en local o en Grafana
+Cloud, no en Render. Con `REDIS_URL`, la API cuenta los límites de reportes en Redis (#30). El estado
+vive en la memoria del proceso, y la CDN de Vercel guarda `GET /status` 10 s (D26). En producción, el
+equipo define la variable en Render (#64 crea Upstash con Terraform). La API y el worker leen y
+escriben el estado por el puerto `StatusStore` (#113). Supabase, Upstash y el servicio de Render están
+en la misma región, Oregon (`us-west-2`), para que cada consulta de la API a sus datos no cruce el
+país. La fuente del diagrama es [`arquitectura.d2`](diagramas/arquitectura.d2).
 
 El navegador descarga el frontend desde la CDN de Vercel. El frontend no tiene servidor propio: son
 archivos estáticos (D3). Después llama a la API de dos maneras. El estado lo pide a `/api/status`,
 en el mismo origen: Vercel lo reescribe hacia `GET /status` de la API y guarda la respuesta 10 s
 (D26). `POST /reports` va directo a la API, sin pasar por ese rewrite.
+
+## Flujo de un reporte
+
+![Recorrido de un reporte: el formulario con el token de Turnstile, la API que valida y guarda, el worker que calcula el estado cada 30 s y la pantalla que lo pide a través de la CDN.](diagramas/flujo-de-un-reporte.svg)
+
+Figura 2. La API valida el cuerpo (`400`), verifica el token (`403`), aplica los límites (`429`) y
+después guarda el reporte. El worker corre aparte, cada 30 s: cuenta los reportes de los últimos 15
+minutos de cada par, calcula su nivel y deja el estado en memoria. `GET /status` lo lee de esa copia.
+La CDN de Vercel guarda la respuesta 10 s y la sirve vieja otros 10 s mientras pide la nueva
+(`stale-while-revalidate`). La pantalla pide el estado cada 30 s. Por eso el estado que se ve puede
+tener hasta unos 50 s ([Datos](datos.md#la-caché-del-estado-la-cdn-de-vercel)). La fuente del diagrama
+es [`flujo-de-un-reporte.d2`](diagramas/flujo-de-un-reporte.d2).
 
 ## Componentes
 
@@ -166,7 +161,7 @@ la CDN tiene una copia de menos de 10 s, responde sin llamar a la API. Si no, Ve
 (D26).
 
 Un estado que ya está en pantalla se queda mientras la página pide el siguiente. Si el siguiente
-falla, el estado envejece, y a los 2 minutos la pantalla avisa que puede estar desactualizado (#26).
+falla, el estado envejece, y a los 3 minutos la pantalla avisa que puede estar desactualizado (#26).
 El banco que mira la persona vive en la dirección, como `?banco=<id>`: un enlace abre el mismo banco
 en cualquier teléfono, y sin `?banco=` la pantalla abre en el último banco que se eligió en ese
 dispositivo. Eso pasa en el navegador: la API no recibe el banco.
@@ -181,7 +176,7 @@ stream de Redis, que salió con D21.
 | PostgreSQL no responde                       | `POST /reports` responde 503 y el reporte no se guarda: el formulario pide intentar de nuevo. El worker registra el error y conserva el último estado, así que `GET /status` sigue respondiendo. `GET /health` responde 503                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | El contenedor se reinicia o Render lo duerme | Se pierde el estado en memoria. `GET /status` responde 503 hasta que termina la primera pasada del worker; la CDN no guarda ese 503. Los reportes no se pierden: están en PostgreSQL                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Redis no responde                            | `GET /status` no usa Redis, así que no cambia: el worker recalcula el estado cada 30 s en memoria (D26). El cliente de Redis se reconecta solo. `POST /reports` sigue aceptando reportes: cada instancia cuenta los límites en su memoria, con un máximo por IP de `RATE_LIMIT_FALLBACK_IP_MAX` (10 por defecto), y registra cada fallo (#38, D27). El modo degradado de PostgreSQL todavía no existe                                                                                                                                                                                                                                                       |
-| La API no responde o Render la durmió        | El navegador espera hasta 8 s. Si la pantalla de estado no tenía un estado, muestra «No pudimos cargar el estado. Intenta de nuevo.»; si ya lo tenía, lo deja en pantalla y a los 2 minutos avisa que puede estar desactualizado (#26). El formulario muestra «No pudimos enviar tu reporte. Intenta de nuevo.». Los reportes enviados antes están en PostgreSQL. Al despertar, la API recupera el estado como en la fila del reinicio. Better Stack (#43) existe para que Render no la duerma (D5)                                                                                                                                                         |
+| La API no responde o Render la durmió        | El navegador espera hasta 8 s. Si la pantalla de estado no tenía un estado, muestra «No pudimos cargar el estado. Intenta de nuevo.»; si ya lo tenía, lo deja en pantalla y a los 3 minutos avisa que puede estar desactualizado (#26). El formulario muestra «No pudimos enviar tu reporte. Intenta de nuevo.». Los reportes enviados antes están en PostgreSQL. Al despertar, la API recupera el estado como en la fila del reinicio. Better Stack (#43) existe para que Render no la duerma (D5)                                                                                                                                                         |
 | Vercel no entrega el frontend                | El navegador no carga la aplicación y no hay nada que mostrar. La API y los datos siguen intactos, y quien ya tenía la página abierta puede seguir enviando reportes porque llama a la API directamente                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Cloudflare Turnstile no responde             | Con `TURNSTILE_SECRET_KEY`, la API espera 3 s a Cloudflare. Si no responde (tiempo agotado, red, 5xx o un error del servicio o de la clave), el reporte pasa con el límite por IP de `RATE_LIMIT_FALLBACK_IP_MAX` (10 por defecto) y la API registra el error (`turnstile verification failed, using the lower limit`), sin el token ni la clave (#27, D29). Un token que Cloudflare rechaza o que falta recibe 403. Si el navegador no carga el script de Cloudflare (un bloqueador, o Cloudflare caído), el formulario no manda el reporte y pide recargar la página: la API no acepta reportes sin token. Sin `TURNSTILE_SECRET_KEY` no se verifica nada |
 | Sentry no responde                           | La API y el navegador siguen igual: el reporte de un error nunca cambia la respuesta ni la retrasa. Los errores que no alcanzaron a salir se pierden, y al cerrar, la API espera hasta 2 s a que salgan los pendientes. No hay cola persistente                                                                                                                                                                                                                                                                                                                                                                                                             |

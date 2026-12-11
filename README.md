@@ -84,50 +84,14 @@ y sondeo automático de los servidores de los bancos (D22). El estado de cada re
 Un monolito con un worker: la API y el worker corren en el mismo proceso, dentro de un solo
 contenedor (D1). No hay Kubernetes ni microservicios.
 
-```mermaid
-flowchart LR
-  U[Usuario<br/>navegador]
-  subgraph FE["Frontend"]
-    F[SvelteKit estático<br/>Vercel · CDN]
-  end
-  subgraph BE["Backend/API"]
-    subgraph R1["Render · un contenedor Docker"]
-      A[API<br/>Fastify]
-      W[Worker<br/>cada 30 s<br/>estado en memoria]
-    end
-  end
-  subgraph DB["Persistencia"]
-    P[(Supabase PostgreSQL<br/>fuente de verdad)]
-  end
-  subgraph CA["Caché"]
-    R[(Upstash Redis<br/>límites)]
-  end
-  subgraph EX["Servicios Externos"]
-    T[Cloudflare Turnstile<br/>CAPTCHA]
-    S[Sentry<br/>errores]
-    B[Better Stack<br/>monitor]
-    M[Prometheus y Grafana<br/>panel de métricas]
-  end
-  G[GitHub Actions<br/>CI/CD]
-  U -->|HTTPS| F
-  U -->|HTTPS · JSON<br/>POST /reports| A
-  U -->|GET /api/status| F
-  F -->|rewrite · caché 10 s<br/>GET /status| A
-  A -->|guarda los reportes| P
-  W -->|lee los reportes| P
-  A -.->|con REDIS_URL| R
-  U -.->|con PUBLIC_TURNSTILE_SITE_KEY · token del CAPTCHA| T
-  A -.->|con TURNSTILE_SECRET_KEY · verifica el token| T
-  A -.->|con SENTRY_DSN · errores 5xx| S
-  U -.->|con PUBLIC_SENTRY_DSN · errores del navegador| S
-  B -.->|GET /health cada 3 min| A
-  M -.->|GET /metrics · token bearer| A
-  G -.->|Deploy Hook| R1
-```
+![Arquitectura del sistema en capas: el navegador, el frontend y la CDN de Vercel, la API y el worker en Render, PostgreSQL en Supabase, Redis opcional y los servicios externos.](docs/diagramas/arquitectura.svg)
 
-Figura 1. Las líneas continuas son el tráfico de la aplicación hoy. Las punteadas son el despliegue
-desde GitHub Actions, las conexiones a Redis y a Sentry (existen solo con `REDIS_URL` y con `SENTRY_DSN` o `PUBLIC_SENTRY_DSN`) el CAPTCHA, que existe solo con `PUBLIC_TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`, y el monitor.
-Supabase, Upstash y Render están en la misma región, Oregon (`us-west-2`).
+Figura 1. Las líneas continuas son el tráfico de la aplicación. Las punteadas son lo opcional, lo
+externo y la operación: Redis (existe solo con `REDIS_URL`), el CAPTCHA (solo con
+`PUBLIC_TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`), Sentry (con `SENTRY_DSN`; el navegador también
+le envía sus errores con `PUBLIC_SENTRY_DSN`, y esa línea no se dibuja), el monitor, las métricas y el
+despliegue desde GitHub Actions. Supabase, Upstash y Render están en la misma región, Oregon
+(`us-west-2`). La fuente del diagrama es [`arquitectura.d2`](docs/diagramas/arquitectura.d2).
 
 El navegador descarga el frontend desde la CDN de Vercel. Pide el estado a `/api/status` en el mismo
 origen: Vercel lo reescribe hacia `GET /status` de la API y guarda la respuesta 10 s en su CDN (D26).
@@ -376,6 +340,8 @@ docker compose exec redis redis-cli
 | `pnpm coverage:ratchet`  | Corre `pnpm test` y sube el piso de cobertura a lo medido, con la fecha de hoy                     |
 | `pnpm measure:functions` | Mide parámetros, niveles de bloques y líneas de cada función de producción (JSON)                  |
 | `pnpm informe:pdf`       | Genera `dist/informe.pdf` desde `docs/informe/`. Necesita Chrome o Edge                            |
+| `pnpm diagramas`         | Genera el SVG de cada `docs/diagramas/*.d2`. Necesita la `d2` que fija `d2.json`                   |
+| `pnpm diagramas:check`   | Falla si un SVG difiere de su fuente. Lo corre el CI; necesita la misma `d2`                       |
 
 Para construir y correr la imagen de la API, ver [Contenedor](#contenedor).
 
@@ -433,6 +399,35 @@ pnpm informe:pdf
 Imprime el PDF con Chrome, Chromium o Edge sin abrir ventanas, así que necesita uno instalado en su
 ruta estándar; Windows ya trae Edge. Si el navegador está en otra ruta, indícala en `CHROME_PATH`.
 Cómo escribir una sección está en [Informe técnico](docs/informe/README.md).
+
+### Cómo regenerar los diagramas
+
+Los diagramas de [`docs/diagramas`](docs/diagramas) se escriben en [D2](https://d2lang.com), y su SVG
+se versiona junto a la fuente (#161). Este README y [Arquitectura](docs/arquitectura.md) muestran el
+SVG.
+
+1. Instala la versión de `d2` que fija [`tooling/repo-contract/d2.json`](tooling/repo-contract/d2.json).
+   Descarga `d2-v<versión>-linux-amd64.tar.gz` de la
+   [release de GitHub](https://github.com/terrastruct/d2/releases) y compara su SHA-256 con
+   `linuxAmd64Sha256`, que sale del archivo `SHA256SUMS` de esa release. Después extrae el archivo y
+   pon `d2-v<versión>/bin` en el `PATH`. No ejecutes scripts de instalación.
+2. Edita el `.d2` y corre `pnpm diagramas`. El comando se niega a generar si `d2 --version` no es la
+   versión fijada, y escribe cada `.svg` junto a su fuente.
+3. Versiona el `.d2` y el `.svg` en el mismo PR.
+
+El archivo de la release v0.11.0 trae el motor TALA integrado: `d2 layout` lo lista como `built-in`
+(comprobado el 2026-12-11). El script corre `d2 layout tala` y se detiene con un mensaje claro si la
+`d2` instalada no lo tiene. [PENDIENTE: confirmar en la documentación de d2 los términos de licencia
+del motor TALA; el archivo de la release trae la LICENSE.txt MPL 2.0 y no dice otra cosa.]
+
+El job `checks` del CI instala esa misma versión y corre `pnpm diagramas:check`. Falla si un SVG
+difiere de lo que `d2` escribe desde su fuente, si un `.d2` no tiene `.svg` o si un `.svg` no tiene
+`.d2`, y el mensaje trae el comando para regenerar. `pnpm verify` no lo corre, porque exige `d2`
+instalada (ver [calidad](docs/calidad.md#comandos-del-ci-que-pnpm-verify-no-corre)).
+
+El SVG que se versiona sale de `d2` para Linux amd64, el mismo que usa el CI. La salida de `d2` puede
+cambiar con el sistema operativo o la arquitectura. [PENDIENTE: nadie comparó la salida en macOS ni en
+Windows. Quien regenere ahí corre `pnpm diagramas:check` y avisa si difiere.]
 
 ## Cómo trabajamos
 
@@ -501,8 +496,8 @@ El pipeline empieza con un PR hacia `main` y termina con la prueba de la API des
 
 1. **Checks del PR.** `.github/workflows/ci.yml` corre en cada PR y en cada push a `main`:
    - `checks`: instala con el lockfile, revisa los mensajes de commit, lint, typecheck, pruebas,
-     el piso de cobertura, build y las pruebas en navegador con Playwright contra el build y la
-     API con su PostgreSQL.
+     el piso de cobertura, build, las pruebas en navegador con Playwright contra el build y la
+     API con su PostgreSQL, y que los SVG de `docs/diagramas` salgan de su fuente D2.
    - `docker`: valida `compose.yaml`, construye la imagen de la API, comprueba que no arranca sin
      `DATABASE_URL`, la arranca con PostgreSQL y exige que `/health` responda
      `{"status":"ok","database":"ok"}` en 30 s.

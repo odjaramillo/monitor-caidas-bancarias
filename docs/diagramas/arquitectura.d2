@@ -1,0 +1,90 @@
+# Arquitectura del sistema (issue #161). Las líneas continuas son el tráfico de la aplicación.
+# Las punteadas son lo opcional, lo externo y la operación.
+# Los errores del navegador a Sentry (con PUBLIC_SENTRY_DSN) quedan en el pie de figura, para no cruzar el dibujo.
+direction: right
+
+classes: {
+  capa: {
+    style: {
+      fill: "#f4f6f8"
+      stroke: "#8a96a3"
+      border-radius: 8
+    }
+  }
+  opcional: {
+    style: {
+      stroke-dash: 4
+    }
+  }
+  punteada: {
+    style: {
+      stroke-dash: 4
+      stroke: "#6b7785"
+    }
+  }
+}
+
+usuario: "Usuario\n(navegador)" {
+  shape: person
+}
+
+frontend: "Frontend" {
+  class: capa
+  web: "SvelteKit estático\nVercel" {
+    shape: rectangle
+  }
+}
+
+cache: "Caché" {
+  class: capa
+  cdn: "CDN de Vercel\n/api/status: caché 10 s"
+  redis: "Redis (Upstash)\nopcional: límites con REDIS_URL" {
+    shape: cylinder
+    class: opcional
+  }
+}
+
+backend: "Backend/API" {
+  class: capa
+  render: "Render · un contenedor Docker" {
+    api: "API\nFastify"
+    worker: "Worker\ncada 30 s\nestado en memoria"
+  }
+}
+
+db: "Persistencia" {
+  class: capa
+  pg: "PostgreSQL (Supabase)\nfuente de verdad" {
+    shape: cylinder
+  }
+}
+
+ext: "Servicios Externos" {
+  class: capa
+  turnstile: "Cloudflare Turnstile\nCAPTCHA" { class: opcional }
+  sentry: "Sentry\nerrores" { class: opcional }
+  betterstack: "Better Stack\nmonitor" { class: opcional }
+  grafana: "Prometheus y Grafana\npanel de métricas" { class: opcional }
+}
+
+gha: "GitHub Actions\nCI/CD" { class: opcional }
+
+usuario -> frontend.web: "HTTPS"
+usuario -> cache.cdn: "GET /api/status"
+cache.cdn -> backend.render.api: "rewrite a GET /status"
+usuario -> backend.render.api: "POST /reports\n(directo)"
+backend.render.worker -> backend.render.api: "estado"
+backend.render.api -> db.pg: "guarda reportes"
+backend.render.worker -> db.pg: "cuenta reportes"
+backend.render.api -> cache.redis: "con REDIS_URL" { class: punteada }
+usuario -> ext.turnstile: "token del CAPTCHA" { class: punteada }
+backend.render.api -> ext.turnstile: "verifica el token" { class: punteada }
+backend.render.api -> ext.sentry: "errores 5xx" { class: punteada }
+ext.betterstack -> backend.render.api: "GET /health" { class: punteada }
+ext.grafana -> backend.render.api: "GET /metrics" { class: punteada }
+gha -> backend.render: "Deploy Hook" { class: punteada }
+
+leyenda: "Línea continua: tráfico de la aplicación · Línea punteada: opcional, externo u operación" {
+  shape: text
+  near: bottom-center
+}

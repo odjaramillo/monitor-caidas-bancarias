@@ -32,6 +32,12 @@ const GATES = [
   { job: 'checks', gate: 'coverage ratchet', run: /^pnpm coverage:check$/ },
   { job: 'checks', gate: 'build', run: /^pnpm build$/ },
   { job: 'checks', gate: 'browser tests', run: /^pnpm --filter web test:e2e$/ },
+  { job: 'checks', gate: 'diagram check', run: /^pnpm diagramas:check$/ },
+  {
+    job: 'checks',
+    gate: 'pinned d2 with a verified checksum',
+    run: /^printf '%s {2}%s\\n' "\$sha256" "\$archive" \| sha256sum -c -$/m
+  },
   { job: 'docker', gate: 'compose.yaml validation', run: /^docker compose config -q$/ },
   { job: 'docker', gate: 'API image build', uses: /^docker\/build-push-action@/ },
   { job: 'docker', gate: 'boot refusal without DATABASE_URL', run: /DATABASE_URL is not set/ },
@@ -89,7 +95,12 @@ const GATES = [
 const LOCAL_EXCEPTIONS = [
   { ci: /^pnpm exec commitlint /, docs: 'pnpm exec commitlint' },
   { ci: /^pnpm --filter web exec playwright install /, docs: 'playwright install --with-deps' },
-  { ci: /^pnpm --filter web test:e2e$/, docs: 'pnpm --filter web test:e2e' }
+  { ci: /^pnpm --filter web test:e2e$/, docs: 'pnpm --filter web test:e2e' },
+  {
+    ci: /^version=\$\(jq -er \.version tooling\/repo-contract\/d2\.json\)/,
+    docs: 'Install the pinned d2'
+  },
+  { ci: /^pnpm diagramas:check$/, docs: 'pnpm diagramas:check' }
 ];
 
 // A tag can move to another commit. A full commit SHA cannot. The comment keeps the tag readable.

@@ -124,7 +124,7 @@ La pantalla web no se apunta a esta pila. `compose.yaml` de k6 no define `CORS_O
 
 Vuelve a la pantalla de producción, a unos 2 minutos del paso 3. En «Todos los pares», la matriz de 10 × 10 marca el par del reporte, y «Con reportes ahora» lo lista. Si no aparece, la pantalla pide el estado cada 30 s con la pestaña visible; espera la siguiente petición.
 
-Si el estado tiene más de 2 minutos, la pantalla avisa «Estos datos pueden estar desactualizados.» y se ve en gris. Es el aviso de `main`. No digas «3 minutos» ni «naranja»: eso es #26 y no está integrado ([README](../../README.md#qué-hace-el-mvp)).
+Si el estado tiene más de 3 minutos, aparece una nota naranja con «Estos datos pueden estar desactualizados.», la hora de los datos y un botón para consultar de nuevo, y el resto de la pantalla se ve en gris ([README](../../README.md#qué-hace-el-mvp)).
 
 Qué decir: «Un reporte pone un par con reportes. Con más reportes en 15 minutos, el nivel sube». [PENDIENTE: el nivel exacto de un reporte depende de la línea base de producción (D20), que nadie comprobó con historial real; ver R1 en [requisitos](../requisitos.md)]
 
@@ -196,7 +196,6 @@ El estado completo está en la [hoja de defensa](hoja-de-defensa.md#lo-que-no-se
 
 - Turnstile no se probó en producción (#27).
 - Los totales por hora y la purga a los 30 días no están en `main` (#39).
-- El aviso de estado viejo es de 2 minutos y gris; #26 pide 3 minutos y naranja y no está integrado.
 - Redis es opcional y no se usa en producción (#178). [PENDIENTE: nadie lo comprobó en Render; di «los límites cuentan en la memoria de la API»]
 - La quincena simulada no mide Render ni la CDN ([carga](../carga.md#lo-que-estos-resultados-no-prueban)).
 

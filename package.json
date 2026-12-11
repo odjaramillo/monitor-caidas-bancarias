@@ -18,6 +18,8 @@
     "coverage:ratchet": "pnpm test && node tooling/repo-contract/coverage-ratchet.js --write",
     "measure:functions": "node tooling/repo-contract/function-shape.js",
     "informe:pdf": "node tooling/repo-contract/informe.js",
+    "diagramas": "node tooling/repo-contract/diagramas.js",
+    "diagramas:check": "node tooling/repo-contract/diagramas.js --check",
     "verify": "pnpm install --frozen-lockfile && pnpm audit:prod && pnpm lint && pnpm typecheck && pnpm test && pnpm coverage:check && pnpm build",
     "prepare": "husky"
   },
