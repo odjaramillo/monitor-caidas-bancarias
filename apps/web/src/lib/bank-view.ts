@@ -45,6 +45,25 @@ function summary(withReports: number, total: number, phrase: string): string {
   return `${withReports} de ${total} bancos ${verb} reportes ${phrase}`;
 }
 
+// Under a pair without reports. A level of Normal is never a promise that a payment arrived.
+export const NO_REPORTS_NOTE = 'Sin reportes no significa que el pago haya llegado.';
+
+export function pairNote(pair: PairView): string {
+  return pair.reports === 0 ? NO_REPORTS_NOTE : '';
+}
+
+// The other bank of a pair, seen from the bank of the panel: the one that pays it in entrada, the
+// one that receives from it in salida.
+export function counterpart(pair: PairView, direction: Direction): string {
+  return direction === 'entrada' ? pair.origin : pair.destination;
+}
+
+// The pair that the panel shows open: the one the person chose, or the most severe one while
+// they have chosen none, or after they change bank or direction.
+export function openPair(group: BankGroup, key: string | undefined): PairView | undefined {
+  return group.pairs.find((pair) => pair.key === key) ?? group.pairs[0];
+}
+
 function group(all: PairView[], bank: BankId, direction: Direction): BankGroup {
   const { title, caption, phrase, side } = DIRECTIONS[direction];
   const name = bankName(bank);

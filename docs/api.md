@@ -137,6 +137,10 @@ Este contrato va antes que el código: el frontend y la API se programan contra 
   navegador o inventar un UUID, y así obtener otro identificador. Por eso el límite por dispositivo
   no es la única defensa: el límite por IP lo acota y el CAPTCHA invisible de Turnstile
   ([ver abajo](#verificación-de-turnstile)) lo completa.
+- **El banco que la persona elige.** La pantalla de estado guarda en `localStorage`, con la clave
+  `mcb-my-bank`, el último banco que la persona elige en la lista «Elige un banco». No se manda a la
+  API y ningún endpoint lo lee. Sirve para abrir la pantalla en ese banco cuando el enlace no trae
+  `?banco=`. Un enlace con `?banco=` siempre manda sobre el valor guardado.
 
 ## `POST /reports`
 

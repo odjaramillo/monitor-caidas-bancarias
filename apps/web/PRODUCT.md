@@ -37,7 +37,7 @@ It reports by bank pair (origin → destination), not by bank. That is the only 
 
 ## Brand Commitments
 
-- Name: "Monitor de caídas bancarias". No logo, palette, or typography to keep: the current look is discarded.
+- Name: "Monitor de caídas bancarias". The look is the soft "tubería de pago" design: logo, palette, and Ubuntu type are in `DESIGN.md`.
 - Voice: sober, like a public-service status page. Clear data, no alarmism, no slang. Spanish (Venezuela).
 
 ## Evidence on Hand
