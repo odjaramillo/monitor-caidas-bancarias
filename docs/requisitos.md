@@ -167,13 +167,11 @@ Evidencia de R1, R3 y R6:
   `RATE_LIMIT_FALLBACK_IP_MAX`, y `GET /status` no usa Redis (#38, D27, D26). CAPTCHA: si Cloudflare no
   responde, el reporte pasa con ese mismo límite y la API lo registra (#27, D29); sin las claves en
   producción, la API no verifica nada (R5). Worker: si deja de contar, la API sigue sirviendo el último
-  estado, y a los 2 minutos la pantalla avisa que puede estar desactualizado, con la hora de los datos y
-  un botón para consultar de nuevo (#26, #159; `apps/web/src/lib/freshness.ts`). PostgreSQL: `POST /reports`
-  responde 503 y `GET /status` sigue con el último estado ([`arquitectura.md`](arquitectura.md#si-algo-falla)).
+  estado, y a los 3 minutos la pantalla avisa que puede estar desactualizado, en una nota naranja con la
+  hora de los datos y un botón para consultar de nuevo (#26, #165, #159;
+  `apps/web/src/lib/freshness.ts`). PostgreSQL: `POST /reports` responde 503 y `GET /status` sigue con el último estado ([`arquitectura.md`](arquitectura.md#si-algo-falla)).
   Por eso sigue `parcial`. [PENDIENTE] El modo degradado de PostgreSQL de la sección 7 de la
-  [propuesta](propuesta.md) no existe y ningún issue lo cubre. [PENDIENTE] El issue #26 pedía el aviso a los
-  3 minutos y en naranja, y sigue abierto: la pantalla usa 2 minutos y una banda oscura, y falta confirmar
-  el cambio.
+  [propuesta](propuesta.md) no existe y ningún issue lo cubre.
 
 Evidencia de R5:
 
