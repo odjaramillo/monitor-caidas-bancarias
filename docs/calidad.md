@@ -112,6 +112,10 @@ salvo en estos comandos:
 parte de `checks`. `issue` lee la descripción del PR, que solo existe en GitHub. `deploy` despliega producción
 y solo corre en GitHub.
 
+Tampoco corre la prueba de carga de k6 ([Prueba de carga](carga.md)): escribe miles de reportes y dura
+10 minutos, así que se corre a mano contra una pila local. No es un control de una regla. Las pruebas
+de sus funciones puras corren con `node --test tooling/k6/support.test.js`.
+
 ## Reglas sin control: convenciones aceptadas
 
 Estas reglas no tienen un control automático. El equipo las acepta como convención: cada una se
