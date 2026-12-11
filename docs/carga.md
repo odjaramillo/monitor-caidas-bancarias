@@ -225,25 +225,80 @@ reportes y las peticiones fallidas de reportes. Pasan solo las peticiones fallid
   limita el tiempo de CPU, pero no reproduce a Render.
 - **Los límites cuentan en memoria**, no en Redis. Los comandos a Redis se midieron aparte
   ([Cuidar la cuota](#cuidar-la-cuota-de-upstash)); su latencia hacia Upstash no.
-- **Una sola corrida de cada tipo.** No hay repetición ni intervalo de confianza.
+- **Pocas corridas.** Hay una de humo, una con 0,1 CPU y dos completas con 1 CPU (2026-12-10 y
+  2026-12-11, esta última en [Métricas del panel](#métricas-del-panel-44)). No hay intervalo de confianza.
 - **PostgreSQL está en memoria** (`tmpfs`) y no es Supabase.
 
 ## Métricas del panel (#44)
 
-> **Pendiente.** El panel de #44 todavía no existe en esta rama, así que no hay números del panel.
-> Cuando llegue, corre la quincena completa contra la pila que el panel observa y copia estos valores
-> con la hora de inicio y de fin de la corrida. Las dos horas salen en el log de k6: la línea
-> `target ... profile full` marca el inicio y la línea `status after the load` marca el final.
+Una corrida local de la quincena completa (`PROFILE=full`), el 2026-12-11, de las 11:20:18 a las
+11:30:18 UTC (07:20 a 07:30 en la máquina). La API y el script salen del commit `1b85b68` de `main`
+(`tooling/k6` no cambia desde `adafa29`). La pila es la de [`compose.yaml`](../tooling/k6/compose.yaml)
+con sus valores por defecto: 1 CPU (`API_CPUS`), 512 MB, `STATUS_INTERVAL_MS=5000` y PostgreSQL en
+memoria. **No hubo Redis**: `REDIS_URL` iba vacío en el contenedor, así que la corrida no gastó
+comandos de Upstash. La carga de la máquina al arrancar (1 minuto) era 2,20.
 
-| Métrica del panel          | Valor en la corrida completa |
-| -------------------------- | ---------------------------- |
-| Reportes por minuto        | pendiente (#44)              |
-| Latencia p95               | pendiente (#44)              |
-| Tasa de errores            | pendiente (#44)              |
-| Tasa de 429                | pendiente (#44)              |
-| Aciertos de caché          | pendiente (#44)              |
-| Atraso del worker          | pendiente (#44)              |
-| Uso del pool de conexiones | pendiente (#44)              |
+**Estos valores no son una captura del panel.** No se levantó Prometheus ni Grafana
+([`observabilidad.md`](observabilidad.md)). Un script local pidió `GET /metrics` cada 5 s, el
+intervalo de `prometheus.yml` (124 lecturas), y calculó con ellas lo que piden las consultas de
+[`api.json`](../tooling/observabilidad/grafana/dashboards/api.json): `rate` como la diferencia entre
+dos lecturas a 20 s de distancia, sin la extrapolación de Prometheus, y `histogram_quantile` con su
+misma interpolación. Grafana elige su ventana según el zoom, así que sus curvas pueden mostrar picos
+distintos. Ese script no está en el repositorio.
+
+| Métrica del panel          | Valor en la corrida completa                                                                                                                                                                                                                                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reportes por minuto        | Aceptados (201): 1.636 por minuto de promedio en los 10 minutos (16.417 en total). Máximo en una ventana de 20 s: 2.959 por minuto, unos 49 por segundo, a los 507 s. Subió de 57 por minuto en el minuto 1 a 2.946 en el minuto 9. Rechazados por límite (429): 353 en total y 78 por minuto como máximo              |
+| Latencia p95               | Como máximo 5 ms en `GET /status` y en `POST /reports`. El panel dibujaría unos 4,75 ms, pero es un valor interpolado dentro del primer cubo del histograma (0 a 5 ms), no una medida: cayeron en ese cubo 166.351 de 166.352 lecturas y 16.757 de 16.770 reportes. El panel no distingue latencias por debajo de 5 ms |
+| Tasa de errores            | 0 %: ninguna respuesta 5xx entre las 183.143 que la API contó                                                                                                                                                                                                                                                          |
+| Tasa de 429                | 2,1 % de los `POST /reports` en toda la corrida (353 de 16.770), el mismo conteo que k6 llama `reports_limited_device`. Por ventana de 20 s, de 0,5 % a 3,7 % desde el minuto 2 y hasta 10 % en los dos primeros minutos, cuando llegan pocos reportes por ventana                                                     |
+| Aciertos de caché          | 100 % (166.352 aciertos y ningún fallo). `GET /status` llegó a la API a 276 por segundo de promedio y 500 por segundo como máximo                                                                                                                                                                                      |
+| Atraso del worker          | 120 pasadas correctas y 0 fallidas en 10 minutos, una cada 5 s como pide `STATUS_INTERVAL_MS`. La edad del estado, leída cada 5 s, fue de 1,0 a 2,8 s (ver abajo)                                                                                                                                                      |
+| Uso del pool de conexiones | En uso (abiertas menos libres): 1 conexión como máximo. Abiertas: 4 como máximo, y 2 libres como mínimo. Esperando: 0 en todas las lecturas. Máximo del pool: 10 (`DB_POOL_MAX`)                                                                                                                                       |
+
+- **La edad del estado no muestra su pico.** El worker renueva cada 5 s y la lectura también es cada
+  5 s, así que cae casi siempre en la misma fase del ciclo. Entre dos lecturas seguidas, el estado
+  guardado se separó de 4,1 a 5,9 s (se calculó con la misma métrica): la edad real llegó a unos 5 s
+  antes de cada renovación. No se midió directamente. El pool y la edad son fotos cada 5 s: un pico
+  más corto no aparece.
+- **Los números de k6 coinciden con los de la API.** k6 mandó 166.350 lecturas y 16.770 reportes: 16.417
+  respondieron 201 y 353, 429 por dispositivo (ninguno por IP). La API contó los mismos 16.417 y 353.
+- **Desde el cliente.** k6 terminó con código 0: pasan los 6 grupos de umbrales y `dropped_iterations`
+  fue 0. Lecturas p95 / p99 / máximo: 0,56 ms / 0,90 ms / 29 ms. Reportes: 1,21 ms / 2,09 ms / 31 ms.
+  Al terminar, 10 pares en `muchos_reportes`, todos de `banesco`. La API usó como máximo el 17,1 % de
+  un núcleo y 144 MiB (`docker stats` cada 10 s, 57 lecturas). Son números del mismo orden que los de
+  la corrida completa con 1 CPU del 2026-12-10 ([Resultados](#resultados)).
+
+### Cómo leer `/metrics` de esta pila
+
+La imagen fija `NODE_ENV=production` y `compose.yaml` no define `METRICS_TOKEN`. Sin token, en
+producción `/metrics` no existe ([`observabilidad.md`](observabilidad.md#quién-puede-leer-metrics)).
+Para leerla sin editar el compose, arranca la API con `docker compose run` en lugar del paso 3 de
+[Cómo correrla](#cómo-correrla). El token queda en el entorno del shell y nunca en un archivo:
+
+```sh
+export METRICS_TOKEN="$(openssl rand -hex 24)"
+docker compose -f tooling/k6/compose.yaml build api
+docker compose -f tooling/k6/compose.yaml run -d --no-deps --service-ports \
+  --name mcb-carga-api-1 -e METRICS_TOKEN api
+
+# Una lectura (sin la cabecera responde 401):
+curl -s -H "Authorization: Bearer $METRICS_TOKEN" http://127.0.0.1:56300/metrics
+
+# Limpieza: `down -v` no borra este contenedor, así que se borra aparte
+docker rm -f mcb-carga-api-1
+docker compose -f tooling/k6/compose.yaml down -v
+```
+
+### Lo que esta corrida no mide
+
+- **No es Render, ni la CDN, ni Grafana Cloud.** La API, k6 y PostgreSQL comparten la máquina, sin
+  red ni proxy en medio. Grafana Cloud lee con otro intervalo, más largo que los 5 s de aquí.
+  Los aciertos de la CDN de Vercel no llegan a la API ([`observabilidad.md`](observabilidad.md#qué-no-ve-la-api)).
+- **Una sola corrida, con 1 CPU.** No hay una lectura de `/metrics` con 0,1 CPU, la configuración que
+  se acerca a Render y que saturó la API en la tabla de [Resultados](#resultados).
+- **El panel real.** [PENDIENTE] La captura del tablero de #44 con una corrida completa: hace falta
+  apuntar `prometheus.yml` al puerto 56300 y darle el token por `credentials_file`.
 
 ## Contra un entorno remoto
 
