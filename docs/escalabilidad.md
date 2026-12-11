@@ -60,6 +60,7 @@ El orden sigue la evidencia. Primero va lo que la prueba mostró fallar o acerca
 
 ### 3. La cuota de comandos de Upstash
 
+- **Hoy producción no usa Redis.** Según el issue #178, `REDIS_URL` no está definida en Render: los límites cuentan en la memoria de la API y no gastan comandos de Upstash. [PENDIENTE] Nadie lo comprobó en Render desde este repositorio. Las cuentas de abajo valen si se activa Redis.
 - **Medida, en un Redis local.** Una corrida de humo de 96 reportes dejó 788 comandos: 8,2 por reporte en total, o 2,1 si solo se cuenta cada `EVAL` ([carga.md](carga.md#cuidar-la-cuota-de-upstash)).
 - **Cálculo.** La corrida completa (16.769 reportes) costaría entre unos 35.000 comandos (7 % de los 500.000 del mes) y unos 138.000 (28 %). `carga.md` da el mismo rango y avisa que es una extrapolación: no se midió cómo cuenta Upstash [PENDIENTE].
 - **Qué pasa al agotarse.** Si Redis rechaza los comandos, la API cuenta los límites en su memoria, con un máximo por IP más bajo, y sigue aceptando reportes ([D27](decisiones.md)). Cómo responde Upstash al pasar la cuota no se comprobó [PENDIENTE].
@@ -100,7 +101,7 @@ La fuente es [datos](datos.md#qué-tiene-estado) y [arquitectura](arquitectura.m
 Tres detalles del estado de la API:
 
 - **La copia del estado** vive en una variable del proceso (`apps/api/src/status-store.ts`). Cada instancia calcula la suya desde PostgreSQL con la misma regla. Como mucho difieren en una pasada.
-- **Los contadores de límites en memoria** solo cuentan sin `REDIS_URL` o mientras Redis no responde (D27). No se comparten entre instancias. Guardan hasta 20.000 llaves por instancia (`MAX_MEMORY_KEYS`): al llenarse, borran las más viejas y esas llaves pierden su límite. La corrida de 1 CPU contó en memoria y abrió unas 18.400 llaves (cálculo: 16.414 dispositivos distintos y hasta 2.000 IP), por debajo del tope.
+- **Los contadores de límites en memoria** solo cuentan sin `REDIS_URL` o mientras Redis no responde (D27). En producción `REDIS_URL` no está definida, según #178, así que hoy cuentan todos los límites. No se comparten entre instancias. Guardan hasta 20.000 llaves por instancia (`MAX_MEMORY_KEYS`): al llenarse, borran las más viejas y esas llaves pierden su límite. La corrida de 1 CPU contó en memoria y abrió unas 18.400 llaves (cálculo: 16.414 dispositivos distintos y hasta 2.000 IP), por debajo del tope.
 - **Los contadores de métricas** viven en memoria y un reinicio los pone en cero ([observabilidad](observabilidad.md)).
 
 ## Qué cambia con 100 veces más tráfico
@@ -111,7 +112,7 @@ Tres detalles del estado de la API:
 
 - El frontend es estático y la CDN lo sirve sin ejecutar código ([D3](decisiones.md)).
 - Las lecturas que llegan a la API no dependen del tráfico: una petición cada 10 s por región ([D26](decisiones.md)). Esto sale del diseño y la CDN no se midió [PENDIENTE].
-- La API no guarda datos propios: se puede reiniciar o agregar otra instancia sin perder nada. Los límites se comparten entre instancias solo con `REDIS_URL`.
+- La API no guarda datos propios: se puede reiniciar o agregar otra instancia sin perder nada. Los límites se comparten entre instancias solo con `REDIS_URL`, que hoy no está definida en producción (#178).
 
 **Lo que cede, con la cuenta.** Por segundo, a 50.000 lecturas y 5.000 reportes.
 
