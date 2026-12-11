@@ -9,6 +9,7 @@ import {
   type ErrorReporter,
   type SentryReporterOptions
 } from './error-reporter.js';
+import { createMaintenanceJob, MAINTENANCE_INTERVAL_MS, runMaintenance } from './maintenance.js';
 import { createMetrics, type Metrics } from './metrics.js';
 import {
   createFallbackRateLimiter,
@@ -87,15 +88,16 @@ function serverOptions(config: Config, opts: FastifyServerOptions): FastifyServe
 
 interface Resources {
   worker: ReturnType<typeof createStatusWorker>;
+  maintenance: ReturnType<typeof createMaintenanceJob>;
   errorReporter: ErrorReporter;
   redis: RedisClient | undefined;
   pool: ReturnType<typeof createPool>;
 }
 
-// The flush and the closes run even when the worker fails to stop. That error still reaches app.close().
-async function shutDown({ worker, errorReporter, redis, pool }: Resources) {
+// The flush and the closes run even when a job fails to stop. That error still reaches app.close().
+async function shutDown({ worker, maintenance, errorReporter, redis, pool }: Resources) {
   try {
-    await worker.stop();
+    await Promise.all([worker.stop(), maintenance.stop()]);
   } finally {
     // The last errors leave before the process ends. The flush never fails and waits at most 2 s.
     await errorReporter.flush?.(SENTRY_FLUSH_TIMEOUT_MS);
@@ -106,6 +108,30 @@ async function shutDown({ worker, errorReporter, redis, pool }: Resources) {
       await pool.end();
     }
   }
+}
+
+// The two intervals that run inside the API process (D1).
+function createJobs({
+  config,
+  pool,
+  store,
+  log,
+  onPass
+}: Pick<Wiring, 'config' | 'pool' | 'store' | 'log'> & { onPass: Metrics['recordStatusPass'] }) {
+  const worker = createStatusWorker({
+    readStatus: (now) => readStatus(pool, now),
+    intervalMs: config.statusIntervalMs,
+    log,
+    store,
+    onPass
+  });
+  // Totals the closed hours and deletes the reports older than 30 days, once an hour (#39).
+  const maintenance = createMaintenanceJob({
+    run: (now) => runMaintenance(pool, now),
+    intervalMs: MAINTENANCE_INTERVAL_MS,
+    log
+  });
+  return { worker, maintenance };
 }
 
 // Said once, at start: a production without the key accepts every report without a CAPTCHA.
@@ -134,11 +160,11 @@ export function createServer(
   // instance needs a copy from Redis. The Vercel CDN caches GET /status (STATUS_CACHE_CONTROL).
   const store = createMemoryStatusStore();
   const metrics = createMetrics({ pool: () => poolStats(pool, config.dbPoolMax), store });
-  const worker = createStatusWorker({
-    readStatus: (now) => readStatus(pool, now),
-    intervalMs: config.statusIntervalMs,
-    log,
+  const { worker, maintenance } = createJobs({
+    config,
+    pool,
     store,
+    log,
     onPass: metrics.recordStatusPass
   });
   const wiring = { config, pool, store, redis, errorReporter, metrics, log };
@@ -151,9 +177,10 @@ export function createServer(
     warnWithoutTurnstile(config, app.log);
     if (redis) connectInBackground(redis, log);
     worker.start();
+    maintenance.start();
   });
-  // app.close() runs this hook, so SIGTERM stops the interval first and then closes the pools.
-  app.addHook('onClose', () => shutDown({ worker, errorReporter, redis, pool }));
+  // app.close() runs this hook, so SIGTERM stops the intervals first and then closes the pools.
+  app.addHook('onClose', () => shutDown({ worker, maintenance, errorReporter, redis, pool }));
 
-  return { app, pool, worker, config, redis, errorReporter };
+  return { app, pool, worker, maintenance, config, redis, errorReporter };
 }

@@ -2,6 +2,7 @@ import pg from 'pg';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from './db.js';
 import type { Status } from './levels.js';
+import { rollupHourlyTotals } from './reports-repository.js';
 import { readStatus } from './status-reader.js';
 import { TEST_DATABASE_URL } from './testing/database.js';
 
@@ -75,8 +76,13 @@ describe('readStatus against PostgreSQL', () => {
     return status.pairs.find((p) => p.origin === origin && p.destination === destination);
   }
 
+  // The baseline reads the hourly totals, so the history is totalled first, as the maintenance job
+  // does every hour (#39).
   async function readBanescoToMercantil() {
-    return pairOf(await readStatus(client as unknown as Db, new Date()), 'banesco', 'mercantil');
+    const db = client as unknown as Db;
+    const now = new Date();
+    await rollupHourlyTotals(db, now);
+    return pairOf(await readStatus(db, now), 'banesco', 'mercantil');
   }
 
   it('counts the recent reports of the seeded banks and ignores the old ones', async () => {

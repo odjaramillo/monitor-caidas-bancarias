@@ -7,6 +7,13 @@ import { createRedisClient } from './redis.js';
 import { createServer } from './start.js';
 import { TEST_DATABASE_URL } from './testing/database.js';
 import { TEST_REDIS_URL } from './testing/redis.js';
+import { runMaintenance } from './maintenance.js';
+
+// A real maintenance pass would commit totals and delete reports in the shared test database.
+vi.mock('./maintenance.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./maintenance.js')>()),
+  runMaintenance: vi.fn(async () => ({ deleted: 0, dropped: [] }))
+}));
 
 describe('createServer', () => {
   it('refuses to build the server without DATABASE_URL', () => {
@@ -123,6 +130,26 @@ describe('createServer status worker', () => {
     await app.close();
     expect(stop).toHaveBeenCalledOnce();
   });
+
+  it('starts the maintenance job when the server is ready and stops it when the server closes', async () => {
+    const { app, maintenance, pool } = createServer(
+      { DATABASE_URL: TEST_DATABASE_URL },
+      { logger: false }
+    );
+    const start = vi.spyOn(maintenance, 'start');
+    const stop = vi.spyOn(maintenance, 'stop');
+    vi.mocked(runMaintenance).mockClear();
+
+    await app.ready();
+    expect(start).toHaveBeenCalledOnce();
+    expect(stop).not.toHaveBeenCalled();
+
+    await app.close();
+    expect(stop).toHaveBeenCalledOnce();
+    // The first pass ran at start, with the database pool of the server.
+    expect(runMaintenance).toHaveBeenCalledOnce();
+    expect(runMaintenance).toHaveBeenCalledWith(pool, expect.any(Date));
+  });
 });
 
 describe('createServer status store', () => {
@@ -204,7 +231,8 @@ describe('createServer status store', () => {
   });
 });
 
-// The real database is not rolled back here, so every saved report is deleted at once.
+// The real database is not rolled back here, so every saved report is deleted at once. Other test
+// files run at the same time and could see it meanwhile, so it uses a pair no other test uses.
 async function postReport(
   server: ReturnType<typeof createServer>,
   headers: Record<string, string>,
@@ -213,7 +241,7 @@ async function postReport(
   const res = await server.app.inject({
     method: 'POST',
     url: '/reports',
-    payload: { origin: 'banesco', destination: 'mercantil', type: 'no_sale' },
+    payload: { origin: 'bdt', destination: 'venezuela', type: 'no_sale' },
     remoteAddress,
     headers
   });

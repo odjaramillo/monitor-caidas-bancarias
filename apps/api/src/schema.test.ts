@@ -1,5 +1,7 @@
 import pg from 'pg';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Db } from './db.js';
+import { ensureMonthPartitions } from './reports-repository.js';
 import { TEST_DATABASE_URL } from './testing/database.js';
 
 // The same banks and failure types as docs/api.md (issue #15).
@@ -21,6 +23,7 @@ const FAILURE_TYPES = ['no_sale', 'sale_no_llega', 'error_app', 'punto_de_venta'
 const FOREIGN_KEY_VIOLATION = '23503';
 const CHECK_VIOLATION = '23514';
 const NOT_NULL_VIOLATION = '23502';
+const UNIQUE_VIOLATION = '23505';
 
 describe('database schema', () => {
   const pool = new pg.Pool({ connectionString: TEST_DATABASE_URL, max: 1 });
@@ -118,5 +121,65 @@ describe('database schema', () => {
     );
 
     expect(rows.some((row) => /\(created_at\)/.test(row.indexdef))).toBe(true);
+  });
+
+  // The raw reports are deleted at 30 days, and a whole month drops as one table (#39).
+  it('partitions reports by range of created_at', async () => {
+    const { rows } = await client.query<{ key: string }>(
+      `select pg_get_partkeydef('reports'::regclass) as key`
+    );
+
+    expect(rows).toEqual([{ key: 'RANGE (created_at)' }]);
+  });
+
+  it('keeps a default partition, so a report outside every month is still saved', async () => {
+    const { rows } = await client.query<{ bound: string }>(
+      `select pg_get_expr(relpartbound, oid) as bound from pg_class where relname = 'reports_default'`
+    );
+
+    expect(rows).toEqual([{ bound: 'DEFAULT' }]);
+  });
+
+  it('saves a new report in the partition of its month', async () => {
+    // The migration covers up to the month after it ran; the maintenance job creates later months.
+    await ensureMonthPartitions(client as unknown as Db, new Date());
+
+    const { rows } = await client.query<{ partition: string }>(
+      `insert into reports (origin, destination, type) values ('banesco', 'mercantil', 'no_sale')
+       returning tableoid::regclass::text as partition`
+    );
+
+    const month = new Date().toISOString().slice(0, 7).replace('-', '_');
+    expect(rows).toEqual([{ partition: `reports_${month}` }]);
+  });
+
+  it('stores one hourly total per pair and hour', async () => {
+    const insertTotal = () =>
+      client.query(
+        `insert into report_hourly_totals (origin, destination, hour_start, reports)
+         values ('banesco', 'mercantil', '2026-12-01T10:00:00Z', 3)`
+      );
+
+    await insertTotal();
+
+    await expect(insertTotal()).rejects.toMatchObject({ code: UNIQUE_VIOLATION });
+  });
+
+  it('rejects an hourly total for an unknown bank', async () => {
+    await expect(
+      client.query(
+        `insert into report_hourly_totals (origin, destination, hour_start, reports)
+         values ('nope', 'mercantil', '2026-12-01T10:00:00Z', 3)`
+      )
+    ).rejects.toMatchObject({ code: FOREIGN_KEY_VIOLATION });
+  });
+
+  it('rejects an hourly total of zero reports', async () => {
+    await expect(
+      client.query(
+        `insert into report_hourly_totals (origin, destination, hour_start, reports)
+         values ('banesco', 'mercantil', '2026-12-01T10:00:00Z', 0)`
+      )
+    ).rejects.toMatchObject({ code: CHECK_VIOLATION });
   });
 });

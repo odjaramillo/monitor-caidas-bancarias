@@ -57,8 +57,9 @@ Evidencia de lo que ya está `parcial` o `hecho`:
   índice para la ventana de 15 minutos ([`datos.md`](datos.md), #4). La migración corre en Supabase y la API la usa en
   producción desde el 22-10-2026 (#8). El plan gratuito de Supabase no respalda la base, así que el equipo saca un
   respaldo con `pg_dump`; restaurarlo se ensayó en una base local el 2026-12-11, con las mismas filas, los mismos
-  datos y las migraciones al día ([`respaldo.md`](respaldo.md), #40). Faltan los totales por hora con la purga a los
-  30 días (#39) y llevarlo al informe (#59).
+  datos y las migraciones al día ([`respaldo.md`](respaldo.md), #40). La tabla de reportes se parte por mes, guarda 30 días y
+  deja los totales por hora para la línea base (#39, [`datos.md`](datos.md#retención-30-días-de-reportes-totales-por-hora-para-siempre)).
+  Falta llevarlo al informe (#59).
 - **E9.** La caché del estado es la CDN de Vercel, y D26 explica por qué no es Redis. La pantalla pide `/api/status`,
   que [`apps/web/vercel.json`](../apps/web/vercel.json) reescribe hacia `GET /status` de la API, y la API responde
   `Cache-Control: public, max-age=0, s-maxage=10, stale-while-revalidate=10` (`STATUS_CACHE_CONTROL` en
@@ -104,7 +105,7 @@ Evidencia de lo que ya está `parcial` o `hecho`:
   límite a 500 lecturas y 50 reportes por segundo, y con 0,1 CPU (el plan gratuito de Render) se satura cerca de 405
   lecturas y 41 reportes por segundo (#45). [`escalabilidad.md`](escalabilidad.md) ordena los cuellos de botella con
   esos datos, dice qué componentes tienen estado, qué cambia con 100 veces más tráfico y deja el stream de Redis como
-  siguiente paso (#36, D21, D26). Las corridas son locales: no miden Render, la CDN, Supabase ni Upstash, y
+  siguiente paso (#36, D21, D26). Con #39 el almacenamiento tampoco crece sin límite: los reportes crudos se borran a los 30 días y la línea base lee totales por hora. Las corridas son locales: no miden Render, la CDN, Supabase ni Upstash, y
   `escalabilidad.md` marca lo que falta medir como [PENDIENTE]. Sobre la cuota de Upstash: según `carga.md`, las
   corridas usaron la pila local sin Redis o un Redis local, así que no gastaron comandos de Upstash, y el script se
   niega a apuntar a producción sin `CONFIRM_PRODUCTION`. Lo que costaría una corrida contra Upstash (de unos 35.000 a
