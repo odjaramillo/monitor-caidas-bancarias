@@ -22,7 +22,7 @@ Es la única fuente del estado de un requisito: los issues no llevan labels de e
 | E6  | Docker en un componente clave, con explicación de imagen, contenedor, puertos, variables y ejecución               | p. 3, p. 5 | 1     | #8, #9, #19, #60                              | hecho     |
 | E7  | Modelos de servicio cloud identificados y justificados                                                             | p. 5       | 1     | #10, #58                                      | parcial   |
 | E8  | Base de datos administrada en la nube, adaptada al caso de uso y operativa en producción                           | p. 3, p. 5 | 1, 2  | #3, #4, #20, #39, #40, #59                    | parcial   |
-| E9  | Caché implementada o justificación técnica de no usarla                                                            | p. 5       | 2     | #37, D26, #59                                 | parcial   |
+| E9  | Caché implementada o justificación técnica de no usarla                                                            | p. 5       | 2     | #37, #157, D26, #59                           | hecho     |
 | E10 | CI/CD o automatización equivalente funcionando                                                                     | p. 3, p. 5 | 2     | #28, #41, #46, #60, #70, #71                  | hecho     |
 | E11 | Secretos fuera del código; ninguna credencial en el repositorio                                                    | p. 3, p. 8 | 1     | #3, #20, #71, #117                            | hecho     |
 | E12 | Logs, monitoreo de errores y estado del servicio visibles                                                          | p. 3, p. 5 | 2     | #42, #43, #44, #60                            | parcial   |
@@ -59,28 +59,56 @@ Evidencia de lo que ya está `parcial` o `hecho`:
   respaldo con `pg_dump`; restaurarlo se ensayó en una base local el 2026-12-11, con las mismas filas, los mismos
   datos y las migraciones al día ([`respaldo.md`](respaldo.md), #40). Faltan los totales por hora con la purga a los
   30 días (#39) y llevarlo al informe (#59).
+- **E9.** La caché del estado es la CDN de Vercel, y D26 explica por qué no es Redis. La pantalla pide `/api/status`,
+  que [`apps/web/vercel.json`](../apps/web/vercel.json) reescribe hacia `GET /status` de la API, y la API responde
+  `Cache-Control: public, max-age=0, s-maxage=10, stale-while-revalidate=10` (`STATUS_CACHE_CONTROL` en
+  `apps/api/src/app.ts`; el 503 lleva `no-store`). [`datos.md`](datos.md#la-caché-del-estado-la-cdn-de-vercel) dice
+  qué se guarda, cuánto vive, qué cuesta (hasta unos 50 s de atraso) y por qué se quitó la copia en Redis (#37, D26).
+  Redis queda solo para los contadores de límites (#30). Se comprobó en producción: dos peticiones seguidas a
+  `https://monitor-caidas-bancarias.vercel.app/api/status` dieron `x-vercel-cache: MISS` y luego `HIT`, el 2026-12-09
+  y otra vez el 2026-12-10 (#157). Ninguna prueba de carga midió la CDN ([`carga.md`](carga.md)). #157 sigue abierto
+  por la variable `PUBLIC_STATUS_URL` en Preview y la comprobación en una vista previa. La sección 8 del
+  [informe](informe/08-cache.md) sigue pendiente (#59).
 - **E10.** El CI corre lint, typecheck, pruebas, build de Docker y gitleaks en cada PR. Las pruebas cubren la API y el
   frontend, y `pnpm test` falla si un proyecto no tiene ninguna (#78) o si su cobertura baja del piso medido (#70).
   Vercel despliega `main` y una vista previa por PR (#22). El job `deploy` del CI despliega `main` en Render con su
   Deploy Hook cuando pasan los checks, y falla si `/health` no responde 200 con el commit desplegado (#8, #41, D23). El
   README describe el disparador y cada etapa, y la sección 9 del [informe](informe/09-ci-cd.md) los resume (#60).
+  Las seis corridas de `ci.yml` en `main` que ya habían terminado el 2026-12-11 dieron `success`, y la del commit
+  `1b85b68` incluye el job `deploy` en verde.
 - **E11.** Solo se versiona `.env.example`. Las credenciales viven solo en las plataformas, bajo la cuenta del
   equipo (#3, D13). La API lee `DATABASE_URL` del entorno y no arranca sin ella (#20). gitleaks revisa cada commit
   de todas las ramas y tags en cada PR y en cada push a `main` (#117).
-- **E12.** La API escribe logs JSON con nivel, ruta y duración, que se ven en Render (#42). Envía a Sentry cada
-  error 5xx, y el frontend los suyos, cuando tienen su DSN (#42). Better Stack llama a `/health` cada 3 minutos y
-  publica una página de estado (#43). El panel de métricas existe y se probó en local: `GET /metrics` de la API y un
-  tablero de Grafana con reportes por minuto, latencia p95, errores, 429, caché de `/status`, atraso del worker y pool
-  de conexiones ([`observabilidad.md`](observabilidad.md), D30, #44). Faltan el DSN real con un error provocado visible
-  en Sentry (#42), la prueba de que una caída avisa al equipo (#43) y ver el panel sobre la API desplegada (#44). La
-  sección 11 del [informe](informe/11-observabilidad.md) lo describe y marca lo pendiente (#60).
+- **E12.** La API escribe logs JSON con nivel, ruta y duración, que se ven en Render (#42). Envía a Sentry cada error
+  5xx, y el frontend los suyos. El 2026-12-09 se comprobó en el despliegue: `pnpm --filter api sentry:check` creó el
+  issue API-1, con la ruta `/sentry-check`, el método y una traza legible, y un error lanzado en la página publicada
+  creó WEB-1 (#42). De la web llega una traza minificada, porque no se suben los source maps, y un bloqueador de
+  anuncios impide el envío. Better Stack llama a `/health` cada 3 minutos, con 1 minuto de confirmación, y publica una
+  página de estado que respondió 200 con «API /health» como _Operational_ el 2026-12-09 (#43). El panel de métricas
+  existe y se probó en local: `GET /metrics` de la API y un tablero de Grafana con reportes por minuto, latencia p95,
+  errores, 429, caché de `/status`, atraso del worker y pool de conexiones ([`observabilidad.md`](observabilidad.md),
+  D30, #44). Faltan la prueba de que una caída avisa a los otros
+  cuatro integrantes (#43) y ver el panel sobre la API desplegada (#44); por eso sigue `parcial`. La sección 11 del
+  [informe](informe/11-observabilidad.md) lo describe y marca lo pendiente (#60).
 - **E13.** El CI falla si una dependencia de producción tiene una vulnerabilidad alta o crítica (`pnpm audit`, #70).
-  La API rechaza un reporte con campos de más o con valores fuera de las listas (#5). Los límites por dispositivo e IP con
-  respuesta 429 están hechos (#30). El CAPTCHA invisible de Turnstile está hecho en el código: el formulario manda su token y la API lo verifica antes de los límites (#27, D29). Falta activarlo en producción con las claves. Faltan las cabeceras.
+  La API rechaza un reporte con campos de más o con valores fuera de las listas (#5). Los límites por dispositivo e IP
+  con respuesta 429 están hechos (#30). El CAPTCHA invisible de Turnstile está hecho en el código: el formulario manda
+  su token y la API lo verifica antes de los límites (#27, D29). La API y el sitio (`apps/web/vercel.json`) mandan
+  cabeceras de seguridad, y un error 5xx responde con un mensaje fijo, sin el detalle del error
+  ([`seguridad.md`](seguridad.md), #32). `seguridad.md` lista cada control con su prueba y lo que no cubre: no hay
+  `Content-Security-Policy`, y las cabeceras no se comprobaron sobre el despliegue. Falta activar Turnstile en
+  producción con las claves y probarlo ahí (#27, D29) [PENDIENTE]; sin `TURNSTILE_SECRET_KEY` la API no verifica el
+  token. Por eso sigue `parcial`.
 - **E14.** [`carga.md`](carga.md) trae la prueba de carga y sus números medidos: con 1 CPU la API no se acerca a su
   límite a 500 lecturas y 50 reportes por segundo, y con 0,1 CPU (el plan gratuito de Render) se satura cerca de 405
-  lecturas y 41 reportes por segundo (#45). Falta el análisis de cuellos de botella con esos datos (#36) y el plan
-  ante demanda masiva en el informe (#58).
+  lecturas y 41 reportes por segundo (#45). [`escalabilidad.md`](escalabilidad.md) ordena los cuellos de botella con
+  esos datos, dice qué componentes tienen estado, qué cambia con 100 veces más tráfico y deja el stream de Redis como
+  siguiente paso (#36, D21, D26). Las corridas son locales: no miden Render, la CDN, Supabase ni Upstash, y
+  `escalabilidad.md` marca lo que falta medir como [PENDIENTE]. Sobre la cuota de Upstash: según `carga.md`, las
+  corridas usaron la pila local sin Redis o un Redis local, así que no gastaron comandos de Upstash, y el script se
+  niega a apuntar a producción sin `CONFIRM_PRODUCTION`. Lo que costaría una corrida contra Upstash (de unos 35.000 a
+  unos 138.000 de los 500.000 comandos del mes) sale de un conteo en un Redis local, y no se midió en Upstash. Falta
+  llevar el plan ante demanda masiva al informe (#58); por eso sigue `parcial`.
 
 - **E15.** Terraform define el proyecto de Vercel y el servicio de Render en `infra/terraform`, con sus
   variables sin valores secretos y un `import` de cada recurso que ya existe (#63). El estado no se versiona y
