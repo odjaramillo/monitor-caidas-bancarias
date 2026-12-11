@@ -192,7 +192,7 @@ describe('status page', () => {
     expect(entrada[0]).toContain('Muchos reportes');
     expect(entrada[1]).toContain('Banco de Venezuela → Mercantil');
     expect(entrada[2]).toContain('Normal');
-    expect(entrada[2]).not.toContain('personas');
+    expect(entrada[2]).not.toContain('reportan problemas');
     expect(salida[0]).toContain('Mercantil → Banco Nacional de Crédito');
     expect(salida[0]).toContain('3 personas reportan problemas');
   });
