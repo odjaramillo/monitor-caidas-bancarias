@@ -58,12 +58,15 @@ escrita en D4: ver "Huecos" al final.
 R. Las lecturas, que son la mayoría, ya pasan por la CDN de Vercel: Render recibe una petición de estado
 cada 10 s por región, sin importar cuánta gente mire. Lo que escala con el tráfico son los reportes, que
 se escriben en PostgreSQL uno por uno. La propuesta anticipa que lo primero en ceder serían la instancia
-única del plan gratuito de Render y el pool de 15 conexiones de Supabase; no está medido todavía. Los
+única del plan gratuito de Render y el pool de 15 conexiones de Supabase. La prueba de carga
+([carga](../carga.md)) midió la instancia: con 1 CPU la API no se acercó a su límite, y con 0,1 CPU, lo que
+Render da gratis, se saturó cerca de 405 lecturas y 41 reportes por segundo. El pool no se midió contra
+Supabase. Los
 pasos son: más instancias de la API (cada una con su
 worker y un `DB_POOL_MAX` que no pase 15 en total), y como paso siguiente el stream de Redis delante de
 PostgreSQL, que se descartó para el MVP (D21).
-[PENDIENTE: el análisis con datos de la prueba de carga llega con #45 y #36. No cites números de
-capacidad hasta tenerlos.]
+[PENDIENTE: el análisis de cuellos de botella con esos datos es #36. No cites esos números como capacidad de
+Render: la prueba corrió en local y no mide la CDN.]
 Fuente: [datos](../datos.md#la-caché-del-estado-la-cdn-de-vercel), [arquitectura](../arquitectura.md#dónde-vive-el-estado).
 
 ## API (Luis Torres)
@@ -84,8 +87,11 @@ la misma forma JSON de Fastify. Fuente: [api](../api.md#errores), `apps/api/src/
 
 **¿Cómo evita que una persona o un bot llene la base de reportes falsos?**
 R. Con dos límites antes de guardar: un reporte por dispositivo, par de bancos y 15 minutos, y 60 reportes por
-IP en 15 minutos. Al pasarlos responde 429. El CAPTCHA invisible de Turnstile completaría la defensa.
-[PENDIENTE: Turnstile se completa al integrar #27; hoy no existe en el código.]
+IP en 15 minutos. Al pasarlos responde 429. Antes de los límites va el CAPTCHA invisible de Turnstile: la API
+verifica el token del formulario contra Cloudflare y responde 403 si falta o lo rechazan. Si Cloudflare no
+responde, el reporte pasa con un límite por IP más bajo (10) y el error queda en el log. Sin
+`TURNSTILE_SECRET_KEY`, la API no verifica nada.
+[PENDIENTE: las claves de Turnstile todavía no están en producción (#27).]
 Fuente: [api](../api.md#límites).
 
 **¿Cómo sabe la API la IP real de quien llama, si Render pone un proxy delante?**
@@ -275,16 +281,18 @@ plan gratuito), mantiene despierto el servicio de Render y publica una página d
 [PENDIENTE: la prueba de que una caída avisa al equipo por correo se cierra con #43.]
 
 **¿Qué métricas tienen?**
-R. Hoy, ninguna propia del servicio: solo el `responseTime` de cada solicitud en el log y el historial de
-Better Stack. [PENDIENTE: el panel de reportes por minuto, latencia p95, tasa de errores y de 429, atraso del
-worker y uso del pool es #44.] No describas ese panel como existente.
+R. La API publica `GET /metrics` en el formato de Prometheus, y un tablero de Grafana muestra reportes por
+minuto, latencia p95, tasa de errores y de 429, aciertos de caché, atraso del worker y uso del pool
+([observabilidad](../observabilidad.md), #44). En producción la ruta exige `METRICS_TOKEN`. Se probó en local.
+[PENDIENTE: verlo sobre la API desplegada.]
 
 ## IaC (Oscar Jaramillo)
 
 **¿Usan infraestructura como código?**
 R. Parcialmente. Están como código el Dockerfile, `compose.yaml`, los workflows, `vercel.json` y las
-migraciones. Las plataformas (Vercel, Render, Supabase, Upstash) se configuran a mano en sus paneles.
-[PENDIENTE: Terraform para esas plataformas es #63 y #64; hoy no hay archivos de Terraform.]
+migraciones. Terraform describe Vercel y Render en `infra/terraform` y adopta lo que ya existe con bloques
+`import`. Supabase y Upstash se configuran a mano en sus paneles.
+[PENDIENTE: falta el primer `terraform plan` contra la infraestructura real (#63) y Supabase y Upstash (#64).]
 Fuente: [sección 13 del informe](../informe/13-infraestructura-como-codigo.md).
 
 ## Huecos que el ensayo debe cerrar

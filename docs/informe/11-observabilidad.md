@@ -1,7 +1,7 @@
 # 11. Observabilidad
 
 El sistema se observa por cuatro vías: los logs de la API, Sentry para los errores, Better Stack para
-saber si la API responde, y las rutas `/health` y `/status`. Las métricas del servicio todavía no existen.
+saber si la API responde, y las rutas `/health` y `/status`. La API publica además sus propias métricas para Prometheus.
 Este texto resume la sección [errores y logs](../arquitectura.md#errores-y-logs) de la arquitectura y el
 [contrato de la API](../api.md).
 
@@ -78,13 +78,12 @@ de estado ya existen.]
 
 ## Métricas
 
-Hoy el servicio no publica métricas propias. Lo más cercano es el `responseTime` de cada línea de
-`request completed` y el historial del monitor de Better Stack. Ni la API ni el worker exponen un
-contador, una latencia agregada ni el atraso del worker.
+La API publica sus métricas en `GET /metrics`, en el formato de Prometheus (#44, D30). En producción la ruta
+exige `METRICS_TOKEN` y, sin él, responde 404. Un tablero de Grafana, en `tooling/observabilidad/`, muestra
+reportes por minuto, latencia p95, tasa de errores y de 429, aciertos de caché, atraso del worker y uso del
+pool de conexiones. Cómo abrirlo está en [observabilidad](../observabilidad.md).
 
-[PENDIENTE: se completa al integrar #44. El panel debe mostrar reportes por minuto, latencia p95, tasa de
-errores y de 429, aciertos de caché, atraso del worker y uso del pool de conexiones. Hasta entonces esta
-sección no describe ninguna de esas métricas.]
+[PENDIENTE: el panel se probó en local. Falta verlo sobre la API desplegada.]
 
 El workflow `Metrics` de GitHub Actions mide el proceso del equipo (PR integrados y tiempo de los issues),
 no el servicio. Está descrito en la sección 9.

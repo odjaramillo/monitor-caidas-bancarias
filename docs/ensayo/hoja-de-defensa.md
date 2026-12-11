@@ -44,16 +44,16 @@ operación, 15 a 20 preguntas). Los roles salen de la tabla de [Equipo](../../RE
 
 Cada punto se cambia por su evidencia cuando se integre:
 
-| Pendiente                                 | Issue    | Qué decir hoy                                                       |
-| ----------------------------------------- | -------- | ------------------------------------------------------------------- |
-| CAPTCHA de Turnstile                      | #27      | Los límites con 429 están hechos; el CAPTCHA no                     |
-| Panel de métricas                         | #44      | Hoy hay logs con duración por solicitud y Better Stack, sin panel   |
-| Prueba de carga con k6 y guion de la demo | #45, #66 | La demo usa un reporte real; la quincena simulada no existe todavía |
-| Terraform                                 | #63, #64 | La infraestructura se configura a mano en cada panel                |
-| Error provocado visible en Sentry         | #42      | El código envía los 5xx; falta la evidencia en el panel             |
-| Aviso de una caída por correo             | #43      | El monitor y la página de estado existen; falta la prueba del aviso |
-| Respaldo y purga de reportes              | #39, #40 | Supabase respalda la base; el plan de recuperación no está escrito  |
-| Aviso de estado viejo a los 3 minutos     | #26      | La pantalla todavía no avisa si el estado está atrasado             |
+| Pendiente                                 | Issue    | Qué decir hoy                                                                                                      |
+| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
+| CAPTCHA de Turnstile                      | #27      | El código está y la API lo verifica; las claves no están en producción                                             |
+| Panel de métricas                         | #44      | `GET /metrics` y el tablero existen y se probaron en local; falta verlos sobre la API desplegada                   |
+| Prueba de carga con k6 y guion de la demo | #45, #66 | La demo usa un reporte real; la quincena simulada existe como prueba local de k6, con números que no son de Render |
+| Terraform                                 | #63, #64 | Vercel y Render están descritos en Terraform; falta el primer `plan` real. Supabase y Upstash siguen a mano        |
+| Error provocado visible en Sentry         | #42      | El código envía los 5xx; falta la evidencia en el panel                                                            |
+| Aviso de una caída por correo             | #43      | El monitor y la página de estado existen; falta la prueba del aviso                                                |
+| Respaldo y purga de reportes              | #39, #40 | Supabase respalda la base; el plan de recuperación no está escrito                                                 |
+| Aviso de estado viejo a los 3 minutos     | #26      | La pantalla todavía no avisa si el estado está atrasado                                                            |
 
 ## Las seis preguntas del enunciado
 

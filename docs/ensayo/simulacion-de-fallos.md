@@ -212,7 +212,9 @@ Recuperación: la API despierta y recupera el estado como en el fallo 3.
 
 ### Otros fallos (se explican, no se provocan)
 
-- **Turnstile no responde:** [PENDIENTE: se completa al integrar #27. Hoy no existe en el código.]
+- **Turnstile no responde:** con `TURNSTILE_SECRET_KEY`, la API espera 3 s a Cloudflare. Si no responde, el
+  reporte pasa con el límite por IP más bajo (`RATE_LIMIT_FALLBACK_IP_MAX`, 10) y el error queda en el log, sin
+  el token ni la clave. [PENDIENTE: las claves no están en producción todavía, así que hoy no se ve ahí.]
 - **Sentry no responde:** la API no cambia su respuesta ni se retrasa. Los errores que no salieron se
   pierden, y al cerrar espera hasta 2 s a que salgan los pendientes.
 - **Better Stack no responde:** no cambia la API. Se pierde el aviso y la llamada que la mantiene despierta.
