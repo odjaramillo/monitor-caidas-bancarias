@@ -99,7 +99,8 @@ Evidencia de lo que ya está `parcial` o `hecho`:
   su token y la API lo verifica antes de los límites (#27, D29). La API y el sitio (`apps/web/vercel.json`) mandan
   cabeceras de seguridad, y un error 5xx responde con un mensaje fijo, sin el detalle del error
   ([`seguridad.md`](seguridad.md), #32). `seguridad.md` lista cada control con su prueba y lo que no cubre: no hay
-  `Content-Security-Policy`, y las cabeceras no se comprobaron sobre el despliegue. Falta activar Turnstile en
+  `Content-Security-Policy`; las cabeceras se comprobaron con una solicitud HEAD sobre el despliegue el
+  2026-12-11, y el mensaje fijo de los 5xx no se comprobó ahí. Falta activar Turnstile en
   producción con las claves y probarlo ahí (#27, D29) [PENDIENTE]; sin `TURNSTILE_SECRET_KEY` la API no verifica el
   token. Por eso sigue `parcial`.
 - **E14.** [`carga.md`](carga.md) trae la prueba de carga y sus números medidos: con 1 CPU la API no se acerca a su
