@@ -83,8 +83,11 @@ Evidencia de lo que ya está `parcial` o `hecho`:
 - **E15.** Terraform define el proyecto de Vercel y el servicio de Render en `infra/terraform`, con sus
   variables sin valores secretos y un `import` de cada recurso que ya existe (#63). El estado no se versiona y
   vive en un archivo local (D28). El CI revisa el formato y la validez, y compara con la plataforma real si están
-  los secretos. Falta correr el primer `plan` contra la infraestructura real, que necesita las credenciales de
-  Oscar, y Supabase y Upstash (#64). Se pasa a `hecho` cuando los dos issues cierran.
+  los secretos. El primer `plan` real (2026-12-10) dio 2 por importar, 1 por agregar, 2 por cambiar y 0 por destruir,
+  por diferencias entre los módulos y la plataforma, y los módulos ya las declaran. El segundo dio 2 por importar,
+  1 por agregar, 1 por cambiar y 0 por destruir: el cambio es solo la marca de sensible de `env_vars` en Render.
+  Faltan un primer `apply`, que corre Oscar con sus credenciales, y Supabase y Upstash (#64). Se pasa a `hecho`
+  cuando los dos issues cierran.
 
 ### Prácticas no aceptables (p. 8)
 

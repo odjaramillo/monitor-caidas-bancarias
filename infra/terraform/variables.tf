@@ -29,6 +29,12 @@ variable "render_owner_id" {
   type        = string
 }
 
+variable "render_environment_id" {
+  description = "Render environment ID (evm-...). Null: the service has none."
+  type        = string
+  default     = null
+}
+
 # Identifiers of the resources that exist today. The import blocks use them.
 
 variable "vercel_project_id" {
@@ -61,6 +67,12 @@ variable "web_url" {
   default     = "https://monitor-caidas-bancarias.vercel.app"
 }
 
+variable "turnstile_site_key" {
+  description = "Cloudflare Turnstile site key. It is public. Empty: the form shows no CAPTCHA."
+  type        = string
+  default     = ""
+}
+
 # Secret settings
 
 variable "database_url" {
@@ -85,6 +97,20 @@ variable "sentry_dsn_api" {
 
 variable "sentry_dsn_web" {
   description = "Sentry DSN of the web project. Empty: the browser sends no error."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "metrics_token" {
+  description = "Bearer token of GET /metrics on the API, 16 characters or more. Empty: the variable is not defined."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "turnstile_secret_key" {
+  description = "Cloudflare Turnstile secret key of the API. Empty: the API does not check the CAPTCHA."
   type        = string
   default     = ""
   sensitive   = true

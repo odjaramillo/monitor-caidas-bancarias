@@ -20,6 +20,12 @@ variable "plan" {
   default     = "free"
 }
 
+variable "environment_id" {
+  description = "Render environment ID (evm-...). Null: the service has none."
+  type        = string
+  default     = null
+}
+
 variable "cors_origin" {
   description = "Origin of the frontend, for CORS_ORIGIN."
   type        = string
@@ -40,6 +46,20 @@ variable "redis_url" {
 
 variable "sentry_dsn" {
   description = "SENTRY_DSN. Empty: the variable is not defined."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "metrics_token" {
+  description = "METRICS_TOKEN: the bearer token of GET /metrics. Empty: the variable is not defined."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "turnstile_secret_key" {
+  description = "TURNSTILE_SECRET_KEY: the Cloudflare Turnstile secret. Empty: the variable is not defined."
   type        = string
   default     = ""
   sensitive   = true

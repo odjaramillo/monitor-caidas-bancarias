@@ -1,6 +1,6 @@
 # The project and the service exist today. These blocks adopt them without recreating them.
 # After the first apply, the state has them and the blocks do nothing.
-# terraform plan must show the imports and "0 to add, 0 to change, 0 to destroy".
+# terraform plan must show the two imports, the Vercel variables to create, and no change or destroy.
 
 import {
   to = module.vercel.vercel_project.web
