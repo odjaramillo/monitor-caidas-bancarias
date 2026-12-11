@@ -55,8 +55,10 @@ Evidencia de lo que ya está `parcial` o `hecho`:
   (#10). Falta llevarlo al informe (#58).
 - **E8.** El esquema está adaptado al caso de uso: llaves foráneas a los bancos, tipos de falla cerrados e
   índice para la ventana de 15 minutos ([`datos.md`](datos.md), #4). La migración corre en Supabase y la API la usa en
-  producción desde el 22-10-2026 (#8). Faltan los totales por hora con la purga a los 30 días (#39), el respaldo (#40)
-  y llevarlo al informe (#59).
+  producción desde el 22-10-2026 (#8). El plan gratuito de Supabase no respalda la base, así que el equipo saca un
+  respaldo con `pg_dump`; restaurarlo se ensayó en una base local el 2026-12-11, con las mismas filas, los mismos
+  datos y las migraciones al día ([`respaldo.md`](respaldo.md), #40). Faltan los totales por hora con la purga a los
+  30 días (#39) y llevarlo al informe (#59).
 - **E10.** El CI corre lint, typecheck, pruebas, build de Docker y gitleaks en cada PR. Las pruebas cubren la API y el
   frontend, y `pnpm test` falla si un proyecto no tiene ninguna (#78) o si su cobertura baja del piso medido (#70).
   Vercel despliega `main` y una vista previa por PR (#22). El job `deploy` del CI despliega `main` en Render con su
