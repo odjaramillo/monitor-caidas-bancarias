@@ -4,8 +4,14 @@ La infraestructura como código es opcional en el enunciado (p. 3). Terraform de
 servicio de Render en [`infra/terraform`](../../infra/terraform/README.md) (#63, D28). Supabase y Upstash se
 siguen configurando a mano en sus paneles hasta #64.
 
-[PENDIENTE: se completa al correr el primer `terraform plan` contra la infraestructura real (#63) y al integrar
-#64. Hasta entonces, Terraform describe lo que existe, pero no se aplicó nada.]
+El 2026-12-10 se corrió el primer `terraform plan` contra la infraestructura real. Dio 2 por importar, 1 por
+agregar, 2 por cambiar y 0 por destruir. Las diferencias reales eran el entorno del servicio de Render, las
+variables `METRICS_TOKEN` y `TURNSTILE_SECRET_KEY`, el nombre del framework de Vercel, la ruta del Dockerfile y la
+variable `PUBLIC_TURNSTILE_SITE_KEY`. Los módulos ya las declaran. No se aplicó nada.
+
+[PENDIENTE: un segundo `plan` real que muestre solo los `import` (lo corre Oscar con sus credenciales), que
+confirme que `ignore_changes` quita el cambio de los tres atributos `manage_*` del proyecto de Vercel, y la
+integración de #64. Hasta entonces no se afirma que el `plan` esté limpio.]
 
 ## Lo que ya está como código
 
@@ -40,17 +46,17 @@ compartido (D13). Ninguna está en el repositorio.
 
 Dos issues definen el trabajo. Los criterios son los del tracker.
 
-| Issue                                 | Qué debe definir                                                                      | Estado                                                |
-| ------------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| #63, Vercel y Render con Terraform    | El proyecto de Vercel y el servicio de Render, con sus variables sin valores secretos | El código está integrado. Falta el primer `plan` real |
-| #64, Supabase y Upstash con Terraform | El proyecto de Supabase y la base de Upstash, con el mismo manejo de estado que #63   | [PENDIENTE: se completa al integrar #64]              |
+| Issue                                 | Qué debe definir                                                                      | Estado                                                                                                                                                           |
+| ------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #63, Vercel y Render con Terraform    | El proyecto de Vercel y el servicio de Render, con sus variables sin valores secretos | El código está integrado. El primer `plan` real dio diferencias y los módulos ya las declaran. [PENDIENTE: un segundo `plan` real que muestre solo los `import`] |
+| #64, Supabase y Upstash con Terraform | El proyecto de Supabase y la base de Upstash, con el mismo manejo de estado que #63   | [PENDIENTE: se completa al integrar #64]                                                                                                                         |
 
 Los dos issues piden además:
 
 - El estado de Terraform no se versiona, porque guarda secretos. Vive en un archivo local fuera del repositorio
   y se registra en [decisiones](../decisiones.md) (D28).
-- `terraform plan` contra la infraestructura real no muestra cambios. [PENDIENTE: falta correr el primer
-  `plan` con las credenciales (#63) y definir Supabase y Upstash (#64).]
+- `terraform plan` contra la infraestructura real no muestra cambios. [PENDIENTE: falta un segundo
+  `plan` real que muestre solo los `import` (#63) y definir Supabase y Upstash (#64).]
 
 Fuentes: [requisitos](../requisitos.md) (E15), [decisiones](../decisiones.md) (D13, D14, D18, D23, D26, D28),
 [arquitectura](../arquitectura.md) y [`infra/terraform/README.md`](../../infra/terraform/README.md).

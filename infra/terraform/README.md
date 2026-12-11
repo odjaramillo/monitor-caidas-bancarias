@@ -22,8 +22,27 @@ con bloques `import` y, desde ahí, un cambio en la plataforma pasa por un PR.
 | `modules/render`           | Servicio de la API (Docker, plan gratuito, Oregon, `/health`) y sus variables |
 
 Los secretos no tienen valor en el código: `database_url`, `redis_url`, `sentry_dsn_api`,
-`sentry_dsn_web` y las dos credenciales son variables con `sensitive = true`. Las URL públicas
-tienen su valor por defecto, porque ya están en el README.
+`sentry_dsn_web`, `metrics_token`, `turnstile_secret_key` y las dos credenciales son variables con
+`sensitive = true`. Las URL públicas tienen su valor por defecto, porque ya están en el README.
+`turnstile_site_key` también es pública: el navegador la recibe.
+
+## Variables opcionales
+
+Si la plataforma ya usa una de estas variables, llena su valor aquí. Si no, el `plan` propone un cambio.
+
+| Variable                | Qué define                                                        | Vacía o `null`               |
+| ----------------------- | ----------------------------------------------------------------- | ---------------------------- |
+| `vercel_team`           | ID (`team_...`) o slug del equipo de Vercel                       | La cuenta personal           |
+| `render_environment_id` | ID del entorno de Render (`evm-...`) al que pertenece el servicio | El servicio no tiene entorno |
+| `redis_url`             | `REDIS_URL` en Render                                             | La variable no se define     |
+| `sentry_dsn_api`        | `SENTRY_DSN` en Render                                            | La variable no se define     |
+| `sentry_dsn_web`        | `PUBLIC_SENTRY_DSN` en Vercel                                     | La variable no se define     |
+| `metrics_token`         | `METRICS_TOKEN` en Render: el token de `GET /metrics`             | La variable no se define     |
+| `turnstile_secret_key`  | `TURNSTILE_SECRET_KEY` en Render                                  | La variable no se define     |
+| `turnstile_site_key`    | `PUBLIC_TURNSTILE_SITE_KEY` en Vercel, solo en Production         | La variable no se define     |
+
+Un proyecto dentro de un equipo de Vercel necesita `vercel_team`. Sin él, el proveedor busca en la cuenta
+personal y no encuentra el proyecto.
 
 ## Agregar una plataforma (#64)
 
@@ -47,15 +66,19 @@ terraform init -backend-config="path=$HOME/.local/state/monitor-caidas-bancarias
 terraform plan
 ```
 
-El `plan` debe mostrar los dos `import`. Léelo antes de aplicar:
+Con las variables opcionales que la plataforma ya tiene, llenas, el primer `plan` local debe mostrar solo los dos
+`import` y la variable de Vercel por crear (ver abajo). Léelo antes de aplicar:
 
 - Si el servicio de Render o el proyecto de Vercel muestran un cambio, la plataforma manda: copia su
   valor real al módulo hasta que el `plan` no muestre cambios. No apliques un cambio que no entiendes.
 - El `plan` muestra una variable de Vercel por crear (`vercel_project_environment_variables`).
   El proveedor no puede importarlas, y Vercel puede rechazar una variable que ya existe. Si `terraform apply` falla por eso, borra
-  `PUBLIC_API_URL`, `PUBLIC_STATUS_URL` y `PUBLIC_SENTRY_DSN` en Vercel (Settings, Environment Variables)
+  `PUBLIC_API_URL`, `PUBLIC_STATUS_URL`, `PUBLIC_SENTRY_DSN` y `PUBLIC_TURNSTILE_SITE_KEY` en Vercel (Settings, Environment Variables)
   y corre `terraform apply` otra vez: las crea con los mismos valores. Después, el `plan` no muestra
   cambios.
+- El proyecto de Vercel ignora `manage_deployment_protection`, `manage_passport` y `manage_trusted_sources`:
+  el `import` los pone en `true` y el módulo los deja en `false` a propósito, porque Terraform no es dueño de la
+  protección. Si un `plan` real todavía muestra un cambio en ellos, revisa `ignore_changes` en `modules/vercel/main.tf`.
 - `apply` no despliega la API. Render solo despliega desde el job `deploy` del CI (D23).
 - `prevent_destroy` protege el proyecto y el servicio: `terraform destroy` falla a propósito.
 
@@ -81,6 +104,7 @@ Después del `init`, usa el mismo comando con `plan` o `apply` en vez de `init -
 - `apply` no corre en el CI nunca. Lo corre una persona, desde su máquina.
 
 Los secretos del repositorio son `VERCEL_API_TOKEN`, `RENDER_API_KEY`, `RENDER_OWNER_ID`,
-`VERCEL_PROJECT_ID`, `RENDER_SERVICE_ID` y `DATABASE_URL`. `REDIS_URL`, `SENTRY_DSN`, `PUBLIC_SENTRY_DSN` y
-`VERCEL_TEAM` son opcionales: si la plataforma ya los tiene, el `plan` los necesita para no ver una
-diferencia.
+`VERCEL_PROJECT_ID`, `RENDER_SERVICE_ID` y `DATABASE_URL`. `REDIS_URL`, `SENTRY_DSN`, `PUBLIC_SENTRY_DSN`,
+`VERCEL_TEAM`, `RENDER_ENVIRONMENT_ID`, `METRICS_TOKEN`, `TURNSTILE_SECRET_KEY` y `PUBLIC_TURNSTILE_SITE_KEY` son
+opcionales: si la plataforma ya los tiene, el `plan` los necesita para no ver una diferencia. Un secreto vacío
+cuenta como ausente.
