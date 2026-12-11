@@ -216,9 +216,13 @@ R. Cada reporte prueba Redis primero, así que los contadores vuelven a Redis ap
 contó en memoria durante la caída no se traslada. Fuente: [datos](../datos.md#redis-los-contadores-de-límites), D27.
 
 **¿Hay respaldo y cuánto crecen los datos?**
-R. [PENDIENTE: el plan de recuperación está en #40 y la purga de reportes a los 30 días con los totales por
-hora, en #39. Hoy se sabe que Supabase respalda la base, según [datos](../datos.md#qué-tiene-estado); no
-afirmes frecuencia ni tiempo de recuperación hasta tener la evidencia.]
+R. El plan gratuito de Supabase no trae respaldos automáticos ni recuperación a un momento; son de los
+planes pagos. El equipo saca un respaldo con `pg_dump` de `banks`, `reports` y `pgmigrations` cada semana,
+antes de cada corte o demo y antes de una migración que cambie datos, y lo guarda fuera de Supabase. La
+restauración se ensayó en la base local el 2026-12-11: mismas filas, mismos datos y migraciones al día. Si
+se pierde la base, se pierden los reportes posteriores al último respaldo. El tiempo de recuperación con los
+datos de producción no se midió. [PENDIENTE: cuánto crecen los datos depende de la purga a los 30 días con
+los totales por hora (#39).] Fuente: [respaldo](../respaldo.md), [datos](../datos.md#respaldo-y-recuperación).
 
 ## Contenedor, CI/CD y despliegue (Oscar Jaramillo)
 
@@ -301,7 +305,7 @@ Preguntas cuya respuesta no está escrita en el repositorio. Cada una que siga s
 ensayo se abre como issue (ver el [README del ensayo](README.md)).
 
 1. ¿Qué alternativa a PostgreSQL se descartó y por qué? D4 tiene "Descartado" vacío.
-2. ¿Cuánto tarda recuperar la base si se pierde y qué respaldo hay? Depende de #40.
+2. ¿Cuánto tarda recuperar la base de producción? El ensayo de #40 fue en local; con los datos de producción no se midió.
 3. ¿Cuántos reportes por segundo aguanta una instancia? Depende de #45 y #36.
 4. ¿Qué hace la API si Turnstile no responde? Depende de #27.
 5. ¿Una caída de la API avisa al equipo? Falta la prueba de #43.

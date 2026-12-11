@@ -55,9 +55,11 @@ Evidencia de lo que ya está `parcial` o `hecho`:
   (#10). Falta llevarlo al informe (#58).
 - **E8.** El esquema está adaptado al caso de uso: llaves foráneas a los bancos, tipos de falla cerrados e
   índice para la ventana de 15 minutos ([`datos.md`](datos.md), #4). La migración corre en Supabase y la API la usa en
-  producción desde el 22-10-2026 (#8). La tabla de reportes se parte por mes, guarda 30 días y
+  producción desde el 22-10-2026 (#8). El plan gratuito de Supabase no respalda la base, así que el equipo saca un
+  respaldo con `pg_dump`; restaurarlo se ensayó en una base local el 2026-12-11, con las mismas filas, los mismos
+  datos y las migraciones al día ([`respaldo.md`](respaldo.md), #40). La tabla de reportes se parte por mes, guarda 30 días y
   deja los totales por hora para la línea base (#39, [`datos.md`](datos.md#retención-30-días-de-reportes-totales-por-hora-para-siempre)).
-  Faltan el respaldo (#40) y llevarlo al informe (#59).
+  Falta llevarlo al informe (#59).
 - **E14.** El almacenamiento no crece sin límite: los reportes crudos se borran a los 30 días y la línea base
   lee totales por hora (#39). Faltan el análisis de cuellos de botella (#36), la prueba de carga (#45) y llevarlo al
   informe (#58).

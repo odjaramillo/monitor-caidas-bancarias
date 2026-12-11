@@ -90,12 +90,37 @@ desde la primera pasada del worker.
 
 ## Qué tiene estado
 
-| Componente | ¿Tiene estado? | Qué pasa si se reinicia o se pierde                                          |
-| ---------- | -------------- | ---------------------------------------------------------------------------- |
-| PostgreSQL | Sí             | Es la fuente de verdad. Supabase lo respalda; el plan de recuperación es #40 |
-| Redis      | Temporal       | Contadores de límites (#30). Todo se puede reconstruir desde PostgreSQL      |
-| API/worker | No             | Se reinicia sin perder nada: el worker recalcula el estado desde PostgreSQL  |
-| Frontend   | No             | Son archivos estáticos                                                       |
+| Componente | ¿Tiene estado? | Qué pasa si se reinicia o se pierde                                                                                         |
+| ---------- | -------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| PostgreSQL | Sí             | Es la fuente de verdad. El plan gratuito de Supabase no la respalda: el equipo saca los respaldos ([respaldo](respaldo.md)) |
+| Redis      | Temporal       | Contadores de límites (#30). Si se pierden, vuelven a empezar; no hay nada que reconstruir                                  |
+| API/worker | No             | Se reinicia sin perder nada: el worker recalcula el estado desde PostgreSQL                                                 |
+| Frontend   | No             | Son archivos estáticos                                                                                                      |
+
+## Respaldo y recuperación
+
+**Qué respalda Supabase.** En el plan gratuito, nada de forma automática: no hay respaldo diario ni
+recuperación a un momento (Point-in-Time Recovery). Los dos son de los planes pagos. Supabase pausa un
+proyecto gratuito tras 7 días de poca actividad, sin borrar los datos, y se puede reactivar hasta 1
+año después. Fuentes y detalle en [respaldo](respaldo.md#qué-ofrece-supabase-en-el-plan-gratuito).
+
+**Qué hace el equipo.** Saca un respaldo de `banks`, `reports` y `pgmigrations` con `pg_dump` y lo
+guarda fuera de Supabase. El procedimiento para sacarlo y restaurarlo, y el ensayo en la base local, están
+en [respaldo](respaldo.md).
+
+**Qué se pierde si se pierde la base.** Los reportes que llegaron después del último respaldo. `banks`
+también la crea la migración, y el estado lo recalcula el worker desde `reports`.
+
+**Si cae Redis.**
+
+- Lo único que se pierde son los contadores de límites (#30). Nada de PostgreSQL depende de ellos.
+- No se reconstruyen desde PostgreSQL, ni hace falta: PostgreSQL no guarda la IP ni el dispositivo. Los
+  contadores vuelven a empezar con los reportes nuevos. Lo peor que pasa es que alguien reporte una vez
+  más de lo permitido en esa ventana.
+- Mientras Redis no responde, la API cuenta los límites en su memoria, con un máximo por IP más bajo
+  (D27). Al volver Redis, esas cuentas no pasan a Redis.
+- El estado de `GET /status` no depende de Redis: el worker lo recalcula desde PostgreSQL cada 30 s, en
+  memoria (D26).
 
 ## La caché del estado: la CDN de Vercel
 
