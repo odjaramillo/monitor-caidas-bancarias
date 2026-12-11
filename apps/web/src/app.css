@@ -26,6 +26,7 @@
   --ink-2: #4b5a56;
   --line: #e2d4bc;
   --dash: #bbaa8d;
+  --edge: #8c7b5a;
   /* The brand colour is neither blue nor purple: counter teal. White on it holds 6.4:1. */
   --brand: #0d6b63;
   --brand-d: #0a524c;
@@ -236,7 +237,7 @@ a {
   justify-content: center;
   min-height: 2.75rem;
   padding: 0.5rem 1rem;
-  border: 2px solid var(--line);
+  border: 2px solid var(--edge);
   border-radius: 99px;
   background: var(--card);
   box-shadow: var(--shadow-1);

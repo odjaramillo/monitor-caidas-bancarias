@@ -256,6 +256,7 @@
   /* The main content. On a phone it is one column: "Tu banco" first, because it is the answer. */
   .grid {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
     padding-block: 1rem 8rem;
   }

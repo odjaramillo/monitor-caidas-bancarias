@@ -189,6 +189,7 @@
   .who h3 {
     grid-area: name;
     min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 1.75rem;
     font-weight: 800;
     letter-spacing: -0.02em;
@@ -197,6 +198,21 @@
 
   .who .btn-soft {
     grid-area: change;
+  }
+
+  /* On a narrow phone the name needs the width: the change button goes under it. */
+  @media (max-width: 23.5rem) {
+    .who {
+      grid-template-areas:
+        'mark name'
+        'change change'
+        'window window';
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .who .btn-soft {
+      justify-self: start;
+    }
   }
 
   .who p {
@@ -208,7 +224,7 @@
   /* Entrada or salida: two big tiles, each with the level of its worst pair. */
   .seg {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.25rem;
     padding: 0.25rem;
     margin-top: 1.125rem;
@@ -254,10 +270,10 @@
     font-style: normal;
     font-weight: 600;
     line-height: 1.2;
-    white-space: nowrap;
   }
 
   .seg-b em :global(.ic) {
+    flex: none;
     color: var(--mark);
   }
 

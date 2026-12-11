@@ -293,7 +293,7 @@
     width: 2.75rem;
     height: 2.75rem;
     margin-top: 0.25rem;
-    border: 2px solid var(--line);
+    border: 2px solid var(--edge);
     border-radius: 50%;
     background: var(--card);
   }
@@ -375,7 +375,7 @@
     width: 100%;
     min-height: 3.75rem;
     padding: 0.5rem 3.25rem 0.5rem 1.125rem;
-    border: 2px solid var(--line);
+    border: 2px solid var(--edge);
     border-radius: 1.25rem;
     appearance: none;
     background: var(--card);
@@ -425,7 +425,7 @@
     justify-content: space-between;
     min-height: 6.25rem;
     padding: 0.875rem;
-    border: 2px solid var(--line);
+    border: 2px solid var(--edge);
     border-radius: 1.5rem;
     background: var(--card);
     box-shadow: var(--shadow-1);

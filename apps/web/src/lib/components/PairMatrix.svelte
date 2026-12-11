@@ -232,7 +232,7 @@
   .cell {
     display: inline-grid;
     place-items: center;
-    width: 1.75rem;
+    width: min(1.75rem, 100%);
     height: 2.25rem;
     border-radius: 0.75rem;
     color: var(--ink);
@@ -313,6 +313,17 @@
     --onmark: #fff;
 
     color: var(--m-mark);
+  }
+
+  /* On the narrowest phones the ten columns need every pixel to stay 24 px wide or more. */
+  @media (max-width: 23.5rem) {
+    .card {
+      padding-inline: 0.25rem;
+    }
+
+    thead th:first-child {
+      width: 2.25rem;
+    }
   }
 
   @media (min-width: 43.75rem) {

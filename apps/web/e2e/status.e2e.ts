@@ -101,3 +101,18 @@ test('a bank of the list opens as a pair that can be reported or shown to the cu
   await expect(show).toBeHidden();
   await expect(pair.getByRole('button', { name: 'Mostrar al cliente' })).toBeFocused();
 });
+
+// The narrowest phone: the ten columns of the matrix and the row of the bank must not push the page.
+for (const path of ['/?banco=banesco', '/', '/reportar']) {
+  test(`no horizontal scroll at 320 px on ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('main')).toBeVisible();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+    expect(overflow).toBe(0);
+  });
+}
