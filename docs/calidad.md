@@ -102,11 +102,13 @@ Para cambiar un tope, mide otra vez y actualiza esta tabla en el mismo PR.
 el PostgreSQL de `docker compose up -d`. La prueba de paridad falla si los dos listados se separan,
 salvo en estos comandos:
 
-| Comando del CI                                                   | Por qué no corre en local                                                                                                                                          |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm exec commitlint`                                           | Revisa los commits del PR entre dos SHA que solo trae el evento del PR. En local, `.husky/commit-msg` revisa cada commit                                           |
-| `pnpm --filter web exec playwright install --with-deps chromium` | Instala Chromium y paquetes del sistema con permisos de administrador. En local se instala una vez: `pnpm --filter web exec playwright install chromium`           |
-| `pnpm --filter web test:e2e`                                     | Deja reportes reales en la base, y esos reportes hacen fallar las pruebas de la API durante 15 minutos. En local se corre aparte, con la base `mcb_e2e` del README |
+| Comando del CI                                                   | Por qué no corre en local                                                                                                                                                                    |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm exec commitlint`                                           | Revisa los commits del PR entre dos SHA que solo trae el evento del PR. En local, `.husky/commit-msg` revisa cada commit                                                                     |
+| `pnpm --filter web exec playwright install --with-deps chromium` | Instala Chromium y paquetes del sistema con permisos de administrador. En local se instala una vez: `pnpm --filter web exec playwright install chromium`                                     |
+| `pnpm --filter web test:e2e`                                     | Deja reportes reales en la base, y esos reportes hacen fallar las pruebas de la API durante 15 minutos. En local se corre aparte, con la base `mcb_e2e` del README                           |
+| Paso `Install the pinned d2`                                     | Descarga `d2` de la release de GitHub con la versión y el SHA-256 de `tooling/repo-contract/d2.json`. Es un paso del runner de Linux amd64. En local se instala una vez, como dice el README |
+| `pnpm diagramas:check`                                           | Exige la `d2` que fija `d2.json`, y el equipo no la tiene instalada. En local corre `pnpm diagramas`, que genera los SVG con esa misma `d2`                                                  |
 
 `pnpm verify` tampoco corre los jobs `docker`, `secrets`, `issue`, `deploy` y `mutation`, porque no son
 parte de `checks`. `issue` lee la descripción del PR, que solo existe en GitHub. `deploy` despliega producción

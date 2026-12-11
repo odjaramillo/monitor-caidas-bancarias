@@ -54,6 +54,22 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The SVG diagrams in docs/diagramas come from the D2 sources, and the SVG bytes depend on the d2
+      # version. tooling/repo-contract/d2.json pins the version and the SHA-256 of the Linux amd64
+      # archive. The hash comes from the SHA256SUMS file of that release, checked on 2026-12-11.
+      - name: Install the pinned d2
+        run: |
+          version=$(jq -er .version tooling/repo-contract/d2.json)
+          sha256=$(jq -er .linuxAmd64Sha256 tooling/repo-contract/d2.json)
+          archive="$RUNNER_TEMP/d2.tar.gz"
+          curl -sSfL --max-time 60 -o "$archive" \
+            "https://github.com/terrastruct/d2/releases/download/v${version}/d2-v${version}-linux-amd64.tar.gz"
+          printf '%s  %s\n' "$sha256" "$archive" | sha256sum -c -
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/d2-v${version}/bin" >> "$GITHUB_PATH"
+      # Fails when an SVG differs from what d2 writes for its source, or when a pair is incomplete (#161).
+      - name: The SVG diagrams match their D2 sources
+        run: pnpm diagramas:check
       # The gate fails closed and reads the accepted advisories from audit-allowlist.json (#117).
       - name: Production dependencies have no high or critical advisories
         run: pnpm audit:prod

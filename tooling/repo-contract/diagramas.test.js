@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { afterEach, describe, expect, it } from 'vitest';
 import { check, d2Version, generate, listDiagrams, readPin, runCli } from './diagramas.js';
+import { jobByContext, readWorkflows } from './workflows.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const script = fileURLToPath(new URL('./diagramas.js', import.meta.url));
@@ -260,5 +261,79 @@ describe('command line', () => {
     });
     expect(result.status).toBe(1);
     expect(result.stderr + result.stdout).toContain('uno.d2 has no uno.svg');
+  });
+});
+
+describe('repository contract', () => {
+  const read = (path) => readFileSync(join(root, path), 'utf8');
+  const diagramsDir = join(root, 'docs/diagramas');
+  const diagrams = () => listDiagrams(diagramsDir);
+
+  it('has the architecture diagram and the report flow diagram', () => {
+    expect(diagrams().sources).toEqual(['arquitectura', 'flujo-de-un-reporte']);
+  });
+
+  it('has one SVG for each source and one source for each SVG', () => {
+    expect(diagrams().svgs).toEqual(diagrams().sources);
+  });
+
+  it('shows the architecture SVG in the README and both SVG files in docs/arquitectura.md', () => {
+    expect(read('README.md')).toMatch(/!\[[^\]]+\]\(docs\/diagramas\/arquitectura\.svg\)/);
+    for (const name of diagrams().sources) {
+      expect(read('docs/arquitectura.md')).toMatch(
+        new RegExp('!\\[[^\\]]+\\]\\(diagramas/' + name + '\\.svg\\)')
+      );
+    }
+  });
+
+  it('has no Mermaid block in the README or in docs/arquitectura.md', () => {
+    for (const path of ['README.md', 'docs/arquitectura.md']) {
+      expect(read(path), path).not.toMatch(/^\s*```mermaid/m);
+    }
+  });
+
+  it('explains in the README how to regenerate the diagrams', () => {
+    const readme = read('README.md');
+    expect(readme).toContain('## Cómo regenerar los diagramas');
+    expect(readme).toContain('tooling/repo-contract/d2.json');
+    expect(readme).toContain('pnpm diagramas');
+  });
+
+  it('runs the script in pnpm diagramas and pnpm diagramas:check', () => {
+    const scripts = JSON.parse(read('package.json')).scripts;
+    expect(scripts.diagramas).toBe('node tooling/repo-contract/diagramas.js');
+    expect(scripts['diagramas:check']).toBe('node tooling/repo-contract/diagramas.js --check');
+  });
+
+  describe('CI steps', () => {
+    const checks = jobByContext(readWorkflows(join(root, '.github/workflows')), 'checks');
+    const names = checks.steps.map((step) => step.name ?? step.run);
+    const install = checks.steps.find((step) => step.name === 'Install the pinned d2');
+
+    it('installs d2 and checks the SVG files right after the dependencies', () => {
+      expect(names.indexOf('Install the pinned d2')).toBe(
+        names.indexOf('pnpm install --frozen-lockfile') + 1
+      );
+      expect(names[names.indexOf('Install the pinned d2') + 1]).toBe(
+        'The SVG diagrams match their D2 sources'
+      );
+      expect(checks.steps.find((s) => s.run === 'pnpm diagramas:check')).toBeDefined();
+    });
+
+    it('reads the version and the SHA-256 from d2.json and checks the archive before it extracts it', () => {
+      const run = install.run;
+      expect(run).toContain('jq -er .version tooling/repo-contract/d2.json');
+      expect(run).toContain('jq -er .linuxAmd64Sha256 tooling/repo-contract/d2.json');
+      expect(run).toContain('curl -sSfL --max-time 60');
+      expect(run.indexOf('sha256sum -c -')).toBeGreaterThan(run.indexOf('curl'));
+      expect(run.indexOf('tar -xzf')).toBeGreaterThan(run.indexOf('sha256sum -c -'));
+      expect(run).toContain('>> "$GITHUB_PATH"');
+    });
+
+    it('does not repeat the version or the hash of d2.json in ci.yml', () => {
+      const ci = read('.github/workflows/ci.yml');
+      expect(ci).not.toContain(pin.linuxAmd64Sha256);
+      expect(ci).not.toMatch(new RegExp('\\b' + pin.version.replaceAll('.', '\\.') + '\\b'));
+    });
   });
 });
